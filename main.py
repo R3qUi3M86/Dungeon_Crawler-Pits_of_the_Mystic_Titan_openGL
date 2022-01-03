@@ -209,6 +209,9 @@ def draw_sprites():
         for entity in row:
             entity.draw(screen)
 
+    # for projectile in entity_manager.far_proximity_projectile_sprites_list:
+    #     screen.blit(projectile.projectile_collider.image, projectile.projectile_collider.screen_rect)
+
     if wall_drawing_mode == VISIBLE:
         for tile in entity_manager.far_proximity_secondary_wall_sprites_list:
             if tile.is_hiding_player_prim:
@@ -317,11 +320,11 @@ def main_game_loop():
         ################
         ####Debuging####
         ################
-        debug_text(f"{entity_manager.hero.map_position}")
+        #debug_text(f"{entity_manager.hero.map_position}")
         debug_text(f"{entity_manager.hero.tile_index}",x = 10, y = 30)
         #debug_text(f"109 pos: {entity_manager.hero.direct_proximity_collision_tiles[1].map_position}",x = 10, y = 30)
         #debug_text(f"{entity_manager.hero.tile_index}", x=10, y=30)
-        #debug_text(f"hero map pos: {entity_manager.hero.map_position}",x = 10, y = 45)
+        debug_text(f"hero map pos: {entity_manager.hero.map_position}",x = 10, y = 45)
         #debug_text(f"mon 0 pos: {entity_manager.get_entity_sprite_by_id(1).position}",x = 10, y = 45)
         #debug_text(f"mon 0 map_pos: {entity_manager.get_entity_sprite_by_id(1).map_position}",x = 10, y = 60)
         #debug_text(f"mon 0 tile_index: {entity_manager.get_entity_sprite_by_id(1).tile_index}", x=10, y=75)
@@ -341,7 +344,7 @@ def main_game_loop():
             cutscene_manager.playing_cutscene = True
             level_painter.cutscene_tile_indices = []
 
-        clock.tick(50)
+        clock.tick(60)
         t_ctrl.adjust_delta_time()
 
 def main():
