@@ -34,17 +34,20 @@ in vec2 v_texture;
 
 out vec4 out_color;
 uniform int switcher;
-
+uniform float alpha;
 uniform sampler2D s_texture;
 
 void main()
 {
     if (switcher == 0){
-        out_color = texture(s_texture, v_texture); // * vec4(v_color, 1.0);
+        out_color = texture(s_texture, v_texture);
     }
     else if (switcher == 1){
         out_color = vec4(v_color, 1.0);
-    } 
+    }
+    else if (switcher == 2){
+        out_color = texture(s_texture, v_texture) * vec4(1.0f,1.0f,1.0f, alpha);
+    }
 }
 """
 
@@ -61,7 +64,7 @@ def prepare_GL_env():
     shader = compileProgram(compileShader(vertex_src, GL_VERTEX_SHADER), compileShader(fragment_src, GL_FRAGMENT_SHADER))
 
     projection = pyrr.matrix44.create_orthogonal_projection_matrix(0, 1280, 0, -720, 0, 3000)
-    look_at_matrix = pyrr.matrix44.create_look_at(pyrr.Vector3([0, 0, 2500]), pyrr.Vector3([0, 0, 0]), pyrr.Vector3([0, 1, 0]))
+    look_at_matrix = pyrr.matrix44.create_look_at(pyrr.Vector3([0, 0, 3000]), pyrr.Vector3([0, 0, 0]), pyrr.Vector3([0, 1, 0]))
 
     glUseProgram(shader)
     glClearColor(0,0.1,0.1,1)

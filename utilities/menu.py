@@ -38,73 +38,73 @@ background_velocity = 0,0
 angle = 0
 
 #Text images
-title_img = game_title_text
-title_rect = title_img.get_rect()
+game_title_text_w = None
+title_rect = game_title_text.get_rect()
 title_rect.center = (screen_width//2, 134)
 
-settings_text_img = settings_text
-settings_text_rect = settings_text_img.get_rect()
+game_paused_text_w = None
+settings_text_rect = settings_text.get_rect()
 settings_text_rect.center = (screen_width//2, 134)
 
-game_paused_img = game_paused_text
-game_paused_rect = game_paused_img.get_rect()
+settings_text_w = None
+game_paused_rect = game_paused_text.get_rect()
 game_paused_rect.center = (screen_width//2, 134)
 
-sound_volume_img = sound_volume_text
-sound_volume_rect = sound_volume_img.get_rect()
+sound_volume_text_w = None
+sound_volume_rect = sound_volume_text.get_rect()
 sound_volume_rect.center = (screen_width//2+100, 280)
 
-leave_question_img = leave_question_text
-leave_question_rect = leave_question_img.get_rect()
+leave_question_text_w = None
+leave_question_rect = leave_question_text.get_rect()
 leave_question_rect.center = (screen_width//2, 300)
 
-quit_question_img = quit_question_text
-quit_question_rect = quit_question_img.get_rect()
+quit_question_text_w = None
+quit_question_rect = quit_question_text.get_rect()
 quit_question_rect.center = (screen_width//2, 280)
 
-scores_img = scores_text
-scores_rect = scores_img.get_rect()
+scores_text_w = None
+scores_rect = scores_text.get_rect()
 scores_rect.center = (screen_width//2, screen_height//2)
 
 #Button images and rects
-new_game_button_img = new_game_button[0]
-new_game_rect = new_game_button_img.get_rect()
+new_game_button_w = None
+new_game_rect = new_game_button[0].get_rect()
 new_game_rect.center = (screen_width//2,310)
 
-settings_button_img = settings_button[0]
-settings_rect = settings_button_img.get_rect()
+settings_button_w = None
+settings_rect = settings_button[0].get_rect()
 settings_rect.center = (screen_width//2,400)
 
-quit_button_img = quit_button[0]
-quit_rect = quit_button_img.get_rect()
+quit_button_w = None
+quit_rect = quit_button[0].get_rect()
 quit_rect.center = (screen_width//2,490)
 
-effects_button_img = effects_button[0]
-effects_rect = effects_button_img.get_rect()
+effects_button_w = None
+effects_rect = effects_button[0].get_rect()
 effects_rect.center = (screen_width//2-400,380)
 
-music_button_img = music_button[0]
-music_rect = music_button_img.get_rect()
+music_button_w = None
+music_rect = music_button[0].get_rect()
 music_rect.center = (screen_width//2-400,470)
 
-back_button_img = back_button[0]
-back_rect = back_button_img.get_rect()
+back_button_w = None
+back_rect = back_button[0].get_rect()
 back_rect.center = (screen_width-120,screen_height-80)
 
-resume_button_img = resume_button[0]
-resume_rect = resume_button_img.get_rect()
+resume_button_w = None
+resume_rect = resume_button[0].get_rect()
 resume_rect.center = (screen_width//2,310)
 
-leave_game_button_img = leave_game_button[0]
-leave_game_rect = leave_game_button_img.get_rect()
+leave_game_button_w = None
+leave_game_rect = leave_game_button[0].get_rect()
 leave_game_rect.center = (screen_width//2,490)
 
-yes_button_img = yes_button[0]
-yes_rect = yes_button_img.get_rect()
+yes_button_w = None
+yes_rect = yes_button[0].get_rect()
 yes_rect.center = (screen_width//2-120,440)
 
-no_button_img = no_button[0]
-no_rect = no_button_img.get_rect()
+no_button_w = None
+no_rect = no_button[0].get_rect()
 no_rect.center = (screen_width//2+150,440)
 
 #Button animation
@@ -122,16 +122,18 @@ no_button_index = 0
 ASCENDING = "ascending"
 DESCENDING = "descending"
 
-BUTTON_IMAGES = {NEW_GAME_BUTTON:new_game_button_img, 
-                 SETTINGS_BUTTON:settings_button_img, 
-                 QUIT_BUTTON: quit_button_img, 
-                 BACK_BUTTON:back_button_img,
-                 RESUME_BUTTON:resume_button_img,
-                 LEAVE_GAME_BUTTON:leave_game_button_img,
-                 EFFECTS_BUTTON:effects_button_img,
-                 MUSIC_BUTTON:music_button_img,
-                 YES_BUTTON:yes_button_img,
-                 NO_BUTTON:no_button_img}
+# BUTTON_IMAGES = {NEW_GAME_BUTTON:new_game_button_img, 
+#                  SETTINGS_BUTTON:settings_button_img, 
+#                  QUIT_BUTTON: quit_button_img, 
+#                  BACK_BUTTON:back_button_img,
+#                  RESUME_BUTTON:resume_button_img,
+#                  LEAVE_GAME_BUTTON:leave_game_button_img,
+#                  EFFECTS_BUTTON:effects_button_img,
+#                  MUSIC_BUTTON:music_button_img,
+#                  YES_BUTTON:yes_button_img,
+#                  NO_BUTTON:no_button_img}
+
+BUTTON_GL_W = {}
 
 BUTTON_ANIM_INDICES = {NEW_GAME_BUTTON:new_game_button_index,
                        SETTINGS_BUTTON:settings_button_index, 
@@ -145,106 +147,187 @@ BUTTON_ANIM_INDICES = {NEW_GAME_BUTTON:new_game_button_index,
                        NO_BUTTON:no_button_index}
 
 #Slider
-sfx_slider_bar = slider_bar
+sfx_slider_bar_w = None
 sfx_slider_bar_rect = slider_bar.get_rect()
 sfx_slider_bar_rect.center = effects_rect.center[0]+500, effects_rect.center[1]+2
 
 sfx_slider_fill = None
-
+sfx_slider_fill_w = None
 dragging_sfx_pip = False
-sfx_slider_pip = slider_pip
+sfx_slider_pip_w = None
 SFX_PIP = "sfx pip"
 sfx_slider_pip_rect = slider_pip.get_rect()
 sfx_slider_pip_rect.center = sfx_slider_bar_rect.center
 
-dragging_music_pip = False
-music_slider_bar = slider_bar
+music_slider_bar_w = None
 MUSIC_PIP = "music pip"
 music_slider_bar_rect = slider_bar.get_rect()
 music_slider_bar_rect.center = music_rect.center[0]+500, music_rect.center[1]+2
 
 music_slider_fill = None
-
-music_slider_pip = slider_pip
+music_slider_fill_w = None
+dragging_music_pip = False
+music_slider_pip_w = slider_pip
 music_slider_pip_rect = slider_pip.get_rect()
 music_slider_pip_rect.center = music_slider_bar_rect.center
 
 #GL object wraping
 def GL_wrap_menu_objects():
     global menu_bg_w
+    global game_title_text_w
+    global game_paused_text_w
+    global settings_text_w
+    global sound_volume_text_w
+    global leave_question_text_w
+    global quit_question_text_w
+    global scores_text_w
+
+    global new_game_button_w
+    global settings_button_w
+    global quit_button_w
+    global back_button_w
+    global resume_button_w
+    global leave_game_button_w
+    global effects_button_w
+    global music_button_w
+    global yes_button_w
+    global no_button_w
+
+    global sfx_slider_bar_w
+    global music_slider_bar_w
+    global sfx_slider_fill_w
+    global music_slider_fill_w
+    global sfx_slider_pip_w
+    global music_slider_pip_w
+
+    global BUTTON_GL_W
 
     menu_bg_w = GL_wraper(menu_bg_img_rect, menu_background_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
-    menu_bg_w.bind_buffer_data()
+    game_title_text_w = GL_wraper(title_rect, game_title_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    game_paused_text_w = GL_wraper(game_paused_rect, game_paused_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    settings_text_w = GL_wraper(settings_text_rect, settings_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    sound_volume_text_w = GL_wraper(sound_volume_rect, sound_volume_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    leave_question_text_w = GL_wraper(leave_question_rect, leave_question_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    quit_question_text_w = GL_wraper(quit_question_rect, quit_question_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    scores_text_w = GL_wraper(scores_rect, scores_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+
+    new_game_button_w = GL_wraper(new_game_rect, new_game_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
+    settings_button_w = GL_wraper(settings_rect, settings_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
+    quit_button_w = GL_wraper(quit_rect, quit_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
+    back_button_w = GL_wraper(back_rect, back_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
+    resume_button_w = GL_wraper(resume_rect, resume_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
+    leave_game_button_w = GL_wraper(leave_game_rect, leave_game_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
+    effects_button_w = GL_wraper(effects_rect, effects_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
+    music_button_w = GL_wraper(music_rect, music_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
+    yes_button_w = GL_wraper(yes_rect, yes_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
+    no_button_w = GL_wraper(no_rect, no_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
+
+    sfx_slider_bar_w = GL_wraper(sfx_slider_bar_rect, slider_bar_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    music_slider_bar_w = GL_wraper(music_slider_bar_rect, slider_bar_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+
+    mask_slider_fill(sfx_slider_fill)
+    mask_slider_fill(music_slider_fill)
+
+    texture = glGenTextures(2)
+    sfx_slider_fill_texel = get_texture(sfx_slider_fill, texture[0])
+    music_slider_fill_texel = get_texture(music_slider_fill, texture[1])
+
+    sfx_slider_fill_w = GL_wraper(sfx_slider_bar_rect, sfx_slider_fill_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    music_slider_fill_w = GL_wraper(music_slider_bar_rect, music_slider_fill_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+
+    sfx_slider_pip_w = GL_wraper(sfx_slider_pip_rect, slider_pip_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    music_slider_pip_w = GL_wraper(music_slider_pip_rect, slider_pip_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+
+    BUTTON_GL_W = {NEW_GAME_BUTTON:new_game_button_w,
+                   SETTINGS_BUTTON:settings_button_w,
+                   QUIT_BUTTON: quit_button_w,
+                   BACK_BUTTON:back_button_w,
+                   RESUME_BUTTON:resume_button_w,
+                   LEAVE_GAME_BUTTON:leave_game_button_w,
+                   EFFECTS_BUTTON:effects_button_w,
+                   MUSIC_BUTTON:music_button_w,
+                   YES_BUTTON:yes_button_w,
+                   NO_BUTTON:no_button_w}
 
 #Drawing
 def draw_menu_elements():
     menu_bg_w.draw_object(1)
-    screen.blit(menu_background_image,menu_bg_img_rect)
 
     if main_menu:
-        screen.blit(title_img,title_rect)
+        game_title_text_w.draw_object(1000)
         draw_main_menu_buttons()
     
     elif settings_menu:
-        screen.blit(settings_text_img,settings_text_rect)
+        settings_text_w.draw_object(1000)
         draw_settings_menu_elements()
     
     elif yes_or_no_menu:
         if in_game:
-            screen.blit(leave_question_img,leave_question_rect)
+            leave_question_text_w.draw_object(1000)
         else:
-            screen.blit(quit_question_img,quit_question_rect)
+            quit_question_text_w.draw_object(1000)
         draw_yes_no_menu_buttons()
     
     elif pause_menu:
-        screen.blit(game_paused_img,game_paused_rect)
+        game_paused_text_w.draw_object(1000)
         draw_pause_menu_buttons()
 
     elif scores_menu:
-        screen.blit(scores_img,scores_rect)
+        scores_text_w.draw_object(1000)
         draw_scores_menu_buttons()
 
 def draw_main_menu_buttons():
-    screen.blit(BUTTON_IMAGES[NEW_GAME_BUTTON],new_game_rect)
-    screen.blit(BUTTON_IMAGES[SETTINGS_BUTTON],settings_rect)
-    screen.blit(BUTTON_IMAGES[QUIT_BUTTON],quit_rect)
+    new_game_button_w.draw_object(1000)
+    settings_button_w.draw_object(1000)
+    quit_button_w.draw_object(1000)
 
 def draw_settings_menu_elements():
-    screen.blit(sound_volume_img,sound_volume_rect)
-    screen.blit(BUTTON_IMAGES[EFFECTS_BUTTON],effects_rect)
-    screen.blit(BUTTON_IMAGES[MUSIC_BUTTON],music_rect)
-    screen.blit(BUTTON_IMAGES[BACK_BUTTON],back_rect)
+    sound_volume_text_w.draw_object(1000)
+    effects_button_w.draw_object(1000)
+    music_button_w.draw_object(1000)
+    back_button_w.draw_object(1000)
     
-    mask_slider_fill(sfx_slider_fill)
-    mask_slider_fill(music_slider_fill)
-    screen.blit(sfx_slider_bar,sfx_slider_bar_rect)
-    screen.blit(music_slider_bar,music_slider_bar_rect)
-    screen.blit(sfx_slider_fill,sfx_slider_bar_rect)
-    screen.blit(music_slider_fill,music_slider_bar_rect)
-    sfx_slider_pip_rect.center = get_slider_pip_rect_pos(SFX_PIP)
-    music_slider_pip_rect.center = get_slider_pip_rect_pos(MUSIC_PIP)
-    screen.blit(sfx_slider_pip,sfx_slider_pip_rect)
-    screen.blit(music_slider_pip,music_slider_pip_rect)
+    sfx_slider_bar_w.draw_object(900)
+    music_slider_bar_w.draw_object(900)
+    if int(sfx_slider_pip_rect.center[0]) != int(get_slider_pip_rect_pos(SFX_PIP)[0]):
+        sfx_slider_pip_rect.center = get_slider_pip_rect_pos(SFX_PIP)
+        mask_slider_fill(sfx_slider_fill)
+        texture = glGenTextures(1)
+        sfx_slider_fill_texel = get_texture(sfx_slider_fill, texture)
+        sfx_slider_fill_w.update_textures(sfx_slider_fill_texel)
+    
+    if int(music_slider_pip_rect.center[0]) != int(get_slider_pip_rect_pos(MUSIC_PIP)[0]):
+        music_slider_pip_rect.center = get_slider_pip_rect_pos(MUSIC_PIP)
+        mask_slider_fill(music_slider_fill)
+        texture = glGenTextures(1)
+        music_slider_fill_texel = get_texture(music_slider_fill, texture)
+        music_slider_fill_w.update_textures(music_slider_fill_texel)
+
+    sfx_slider_fill_w.draw_object(950)
+    music_slider_fill_w.draw_object(950)
+
+    sfx_slider_pip_w.draw_object(1000)
+    music_slider_pip_w.draw_object(1000)
 
 def draw_yes_no_menu_buttons():
-    screen.blit(BUTTON_IMAGES[YES_BUTTON],yes_rect)
-    screen.blit(BUTTON_IMAGES[NO_BUTTON],no_rect)
+    yes_button_w.draw_object(1000)
+    no_button_w.draw_object(1000)
 
 def draw_pause_menu_buttons():
-    screen.blit(BUTTON_IMAGES[RESUME_BUTTON],resume_rect)
-    screen.blit(BUTTON_IMAGES[SETTINGS_BUTTON],settings_rect)
-    screen.blit(BUTTON_IMAGES[LEAVE_GAME_BUTTON],leave_game_rect)
+    resume_button_w.draw_object(1000)
+    settings_button_w.draw_object(1000)
+    leave_game_button_w.draw_object(1000)
 
 def draw_scores_menu_buttons():
-    screen.blit(BUTTON_IMAGES[BACK_BUTTON], back_rect)
+    back_button_w.draw_object(1000)
 
 def animate_button(button_name, direction):
     index = BUTTON_ANIM_INDICES[button_name]
         
     if direction == ASCENDING:
         index += 0.5
-        if index >= len(MENU_BUTTON_IMGAGE_SETS[button_name]):
-            index = len(MENU_BUTTON_IMGAGE_SETS[button_name]) - 1
+        if index >= len(MENU_BUTTON_IMAGE_SETS[button_name]):
+            index = len(MENU_BUTTON_IMAGE_SETS[button_name]) - 1
 
     elif direction == DESCENDING:
         index -= 0.5
@@ -252,7 +335,8 @@ def animate_button(button_name, direction):
             index = 0
 
     BUTTON_ANIM_INDICES[button_name] = index
-    BUTTON_IMAGES[button_name] = MENU_BUTTON_IMGAGE_SETS[button_name][int(index)]
+    #BUTTON_IMAGES[button_name] = MENU_BUTTON_IMAGE_SETS[button_name][int(index)]
+    BUTTON_GL_W[button_name].update(int(index))
 
 def descend_animation_on_not_selected_buttons(m_x, m_y):
     if not new_game_rect.collidepoint(m_x, m_y) and not selected_button == NEW_GAME_BUTTON:
@@ -388,13 +472,15 @@ def mask_slider_fill(slider_type):
 
     if slider_type == sfx_slider_fill:
         x_position = sound_player.SFX_VOLUME*665+25-695
-        sfx_slider_fill = pygame.Surface(slider_bar.get_size(), pygame.SRCALPHA)
+        sfx_slider_fill = pygame.Surface(slider_bar.get_size())
+        sfx_slider_fill.fill((0,0,255))
         sfx_slider_fill.blit(slider_fill,(x_position,0))
         sfx_slider_fill.blit(slider_mask,(0,0))
         sfx_slider_fill.set_colorkey((0,0,255))
     elif slider_type == music_slider_fill:
         x_position = sound_player.MUSIC_VOLUME*665+25-695
-        music_slider_fill = pygame.Surface(slider_bar.get_size(), pygame.SRCALPHA)
+        music_slider_fill = pygame.Surface(slider_bar.get_size())
+        music_slider_fill.fill((0,0,255))
         music_slider_fill.blit(slider_fill,(x_position,0))
         music_slider_fill.blit(slider_mask,(0,0))
         music_slider_fill.set_colorkey((0,0,255))
@@ -517,6 +603,7 @@ def enter_selected_option(used_button):
     global entering_game
     global going_to_main_menu
     global game_won
+    global selected_button
 
     if used_button == NEW_GAME_BUTTON:
         sound_player.play_menu_push_sound(new_game=True)
@@ -526,6 +613,8 @@ def enter_selected_option(used_button):
     if used_button == SETTINGS_BUTTON:
         main_menu = False
         settings_menu = True
+        mask_slider_fill(sfx_slider_fill)
+        mask_slider_fill(music_slider_fill)
     
     elif used_button == QUIT_BUTTON:
         main_menu = False
@@ -574,6 +663,8 @@ def enter_selected_option(used_button):
         else:
             pygame.quit()
             exit()
+
+    selected_button = None
 
 def menu():
     global selected_button
@@ -778,7 +869,7 @@ def menu():
         #Drawing
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
         draw_menu_elements()
-        cursor.cursor.cursor_w.draw_object(100)
+        cursor.cursor.cursor_w.draw_object(2950)
         if ui_elements.fading_out:
             ui_elements.fade_out()
         elif ui_elements.fading_in:

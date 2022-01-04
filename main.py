@@ -355,6 +355,7 @@ def main():
     shader.prepare_GL_env()
     cursor.cursor.GL_wrap_cursor_object()
     menu.GL_wrap_menu_objects()
+    ui_elements.GL_wrap_ui_elements()
     menu.menu()
     start_new_game()
 

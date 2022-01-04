@@ -1,5 +1,7 @@
 from time import time
+from OpenGL.GL import glGenTextures
 import pygame
+from pygame.constants import SRCALPHA
 from settings import *
 from images.ui import ui
 from utilities.constants import *
@@ -7,6 +9,9 @@ from utilities import entity_manager
 from utilities.text_printer import *
 from utilities import cutscene_manager
 from utilities import t_ctrl
+from utilities.opengl_wraper import GL_wraper
+from utilities import texture_loader
+from utilities import shader
 
 pickup_text_display_timer = 0
 pickup_text_display_timer_limit = 210
@@ -18,9 +23,14 @@ consumable_use_image_index = 0
 
 fading_in = False
 fading_out = False
+fade_alpha = 0
 fade_overlay = pygame.Surface((screen_width, screen_height))
 fade_overlay.fill((0,0,0))
-fade_overlay.set_alpha(0)
+fade_overlay_rect = fade_overlay.get_rect()
+fade_overlay_rect.center = (screen_width//2, screen_height//2)
+texture = glGenTextures(1)
+fade_overlay_texel = texture_loader.get_texture(fade_overlay, texture)
+fade_overlay_w = None
 
 PALE_WHITE_COLOR = (180,200,200)
 PALE_ORANGE_COLOR = (210,200,150)
@@ -215,33 +225,35 @@ def format_consumable_text(uses):
 def fade_in():
     global fading_in
     global fade_overlay
+    global fade_alpha
 
-    alpha = fade_overlay.get_alpha()
-
-    if alpha == 0:
+    if fade_alpha == 0:
         fading_in = False
     else:
-        alpha = alpha - int(5*t_ctrl.dt)
-        if alpha < 0:
-            alpha = 0
-        fade_overlay.set_alpha(alpha)
-  
-    screen.blit(fade_overlay,(0,0))
+        fade_alpha = fade_alpha - int(5*t_ctrl.dt)
+        if fade_alpha < 0:
+            fade_alpha = 0
+    
+    alpha = fade_alpha/255
+    fade_overlay_w.draw_object(2990, alpha, switcher=2)
 
 def fade_out():
     global fading_out
     global fading_in
-    global fade_overlay
+    global fade_alpha
 
-    alpha = fade_overlay.get_alpha()
-
-    if alpha == 255:
+    if fade_alpha == 255:
         fading_out = False
         fading_in = True
     else:
-        alpha = alpha + int(5*t_ctrl.dt)
-        if alpha > 255:
-            alpha = 255
-        fade_overlay.set_alpha(alpha+int(5*t_ctrl.dt))
-  
-    screen.blit(fade_overlay,(0,0))
+        fade_alpha = fade_alpha + int(1*t_ctrl.dt)
+        if fade_alpha > 255:
+            fade_alpha = 255
+
+    alpha = fade_alpha/255
+    fade_overlay_w.draw_object(2990, alpha, switcher=2)
+
+def GL_wrap_ui_elements():
+    global fade_overlay_w
+
+    fade_overlay_w = GL_wraper(fade_overlay_rect, fade_overlay_texel, None, shader.shader, shader.projection, shader.look_at_matrix)

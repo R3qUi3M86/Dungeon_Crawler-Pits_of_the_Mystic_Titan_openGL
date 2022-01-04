@@ -22,22 +22,28 @@ class GL_wraper():
         self.shader = shader
         self.projection = proj_matrix
         self.look_at_matrix = look_at_matrix
-        self.scale = pyrr.matrix44.create_from_scale(pyrr.Vector3([rect.width, rect.height, 200]))
+        self.scale = pyrr.matrix44.create_from_scale(pyrr.Vector3([rect.width, rect.height, 1]))
 
         self.model_loc = glGetUniformLocation(self.shader, "model")
         self.view_loc = glGetUniformLocation(self.shader, "view")
         self.proj_loc = glGetUniformLocation(self.shader, "projection")
         self.switcher_loc = glGetUniformLocation(self.shader, "switcher")
+        self.alpha_loc = glGetUniformLocation(self.shader, "alpha")
 
         self.VAO = glGenVertexArrays(1)
         self.VBO = glGenBuffers(1)
         self.EBO = glGenBuffers(1)
 
+        self.bind_buffer_data()
+
     def update(self, anim_indices):
         #self.rect = rect
         self.anim_indices = anim_indices
 
-    def draw_object(self, depth):
+    def update_textures(self, textures):
+        self.textures = textures
+
+    def draw_object(self, depth, alpha=1.0, switcher=0):
         translation = pyrr.matrix44.create_from_translation(pyrr.Vector3([self.rect.centerx,self.rect.centery-screen_height,depth]))
         model = pyrr.matrix44.multiply(self.scale,translation)
 
@@ -45,7 +51,8 @@ class GL_wraper():
 
         glUniformMatrix4fv(self.view_loc, 1, GL_FALSE, self.look_at_matrix)
 
-        glUniform1i(self.switcher_loc, 0)
+        glUniform1i(self.switcher_loc, switcher)
+        glUniform1f(self.alpha_loc, alpha)
         
         glBindVertexArray(self.VAO)
         glBindTexture(GL_TEXTURE_2D, self.get_current_texel())
@@ -53,7 +60,7 @@ class GL_wraper():
         glDrawElements(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None)
 
     #Quad buffer bindings and atrib pointers
-    def bind_buffer_data(self):
+    def bind_buffer_data(self, alpha=1, switcher=0):
         glBindVertexArray(self.VAO)
         glBindBuffer(GL_ARRAY_BUFFER, self.VBO)
         glBufferData(GL_ARRAY_BUFFER, quad_vertices.nbytes, quad_vertices, GL_STATIC_DRAW)
