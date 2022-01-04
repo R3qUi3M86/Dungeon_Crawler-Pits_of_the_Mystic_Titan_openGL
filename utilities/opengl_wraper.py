@@ -1,0 +1,78 @@
+import pyrr
+from OpenGL.GL import *
+import numpy as np
+from settings import *
+
+#Geometry definitions
+quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,
+                  0.5, -0.5, 0.0,   1.0, 0.0,
+                  0.5,  0.5, 0.0,   1.0, 1.0,
+                 -0.5,  0.5, 0.0,   0.0, 1.0]
+
+quad_indices = [0, 1, 2, 2, 3, 0]
+
+quad_vertices = np.array(quad_vertices, dtype=np.float32)
+quad_indices = np.array(quad_indices, dtype=np.uint32)
+
+class GL_wraper():
+    def __init__(self, rect, textures, anim_indices, shader, proj_matrix, look_at_matrix):
+        self.rect = rect
+        self.textures = textures
+        self.anim_indices = anim_indices
+        self.shader = shader
+        self.projection = proj_matrix
+        self.look_at_matrix = look_at_matrix
+        self.scale = pyrr.matrix44.create_from_scale(pyrr.Vector3([rect.width, rect.height, 200]))
+
+        self.model_loc = glGetUniformLocation(self.shader, "model")
+        self.view_loc = glGetUniformLocation(self.shader, "view")
+        self.proj_loc = glGetUniformLocation(self.shader, "projection")
+        self.switcher_loc = glGetUniformLocation(self.shader, "switcher")
+
+        self.VAO = glGenVertexArrays(1)
+        self.VBO = glGenBuffers(1)
+        self.EBO = glGenBuffers(1)
+
+    def update(self, anim_indices):
+        #self.rect = rect
+        self.anim_indices = anim_indices
+
+    def draw_object(self, depth):
+        translation = pyrr.matrix44.create_from_translation(pyrr.Vector3([self.rect.centerx,self.rect.centery-screen_height,depth]))
+        model = pyrr.matrix44.multiply(self.scale,translation)
+
+        glUniformMatrix4fv(self.proj_loc, 1, GL_FALSE, self.projection)
+
+        glUniformMatrix4fv(self.view_loc, 1, GL_FALSE, self.look_at_matrix)
+
+        glUniform1i(self.switcher_loc, 0)
+        
+        glBindVertexArray(self.VAO)
+        glBindTexture(GL_TEXTURE_2D, self.get_current_texel())
+        glUniformMatrix4fv(self.model_loc, 1, GL_FALSE, model) 
+        glDrawElements(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None)
+
+    #Quad buffer bindings and atrib pointers
+    def bind_buffer_data(self):
+        glBindVertexArray(self.VAO)
+        glBindBuffer(GL_ARRAY_BUFFER, self.VBO)
+        glBufferData(GL_ARRAY_BUFFER, quad_vertices.nbytes, quad_vertices, GL_STATIC_DRAW)
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, self.EBO)
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, quad_indices.nbytes, quad_indices, GL_STATIC_DRAW)
+
+        glEnableVertexAttribArray(0)
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(0))
+
+        glEnableVertexAttribArray(2)
+        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(12))
+
+    def get_current_texel(self):
+        if self.anim_indices == None:
+            return self.textures
+        elif type(self.anim_indices) is int:
+            return self.textures[self.anim_indices]
+        elif type(self.anim_indices) is list:
+            if len(self.anim_indices) == 2:
+                return self.textures[self.anim_indices[0]][self.anim_indices[1]]
+            elif len(self.anim_indices) == 3:
+                return self.textures[self.anim_indices[0]][self.anim_indices[1]][self.anim_indices[2]]

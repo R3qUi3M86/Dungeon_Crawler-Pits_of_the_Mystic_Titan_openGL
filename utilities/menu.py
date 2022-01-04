@@ -2,11 +2,14 @@ import random
 import pygame
 import math
 import settings
+from OpenGL.GL import glClear, GL_COLOR_BUFFER_BIT, GL_DEPTH_BUFFER_BIT
 from sys import exit
 from entities import cursor
 from images.menu.menu_images import *
 from sounds import sound_player
 from utilities import ui_elements
+from utilities import shader
+from utilities.opengl_wraper import GL_wraper
 
 pygame.init()
 clock = pygame.time.Clock()
@@ -26,7 +29,10 @@ entering_game = False
 going_to_main_menu = False
 
 #Background image
+menu_bg_w = None
 menu_background_image = pygame.transform.scale(menu_background,(1480,854))
+menu_bg_img_rect = menu_background_image.get_rect()
+menu_bg_img_rect.center = screen_width//2, screen_height//2
 background_pos = -100,-67
 background_velocity = 0,0
 angle = 0
@@ -163,9 +169,17 @@ music_slider_pip = slider_pip
 music_slider_pip_rect = slider_pip.get_rect()
 music_slider_pip_rect.center = music_slider_bar_rect.center
 
+#GL object wraping
+def GL_wrap_menu_objects():
+    global menu_bg_w
+
+    menu_bg_w = GL_wraper(menu_bg_img_rect, menu_background_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    menu_bg_w.bind_buffer_data()
+
 #Drawing
 def draw_menu_elements():
-    screen.blit(menu_background_image,(background_pos))
+    menu_bg_w.draw_object(1)
+    screen.blit(menu_background_image,menu_bg_img_rect)
 
     if main_menu:
         screen.blit(title_img,title_rect)
@@ -365,6 +379,8 @@ def animate_background():
     elif int(background_pos[1]) == 0 and int(dist_y) == 0:
         background_pos = background_pos[0], 0
         background_velocity = 0, 0
+    
+    menu_bg_img_rect.center = menu_background_image.get_size()[0]//2 + background_pos[0], menu_background_image.get_size()[1]//2 + background_pos[1]
 
 def mask_slider_fill(slider_type):
     global sfx_slider_fill
@@ -594,6 +610,7 @@ def menu():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 exit()
+                
             if not ui_elements.fading_out:
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_UP:
@@ -759,8 +776,9 @@ def menu():
             animate_background()
 
         #Drawing
+        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
         draw_menu_elements()
-        cursor.cursor.draw(screen)
+        cursor.cursor.cursor_w.draw_object(100)
         if ui_elements.fading_out:
             ui_elements.fade_out()
         elif ui_elements.fading_in:
@@ -768,4 +786,4 @@ def menu():
 
         #Other
         pygame.display.flip()
-        clock.tick(50)
+        clock.tick(60)

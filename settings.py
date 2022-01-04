@@ -1,5 +1,5 @@
 import pygame
-from pygame.constants import DOUBLEBUF, FULLSCREEN, SCALED
+from pygame.constants import DOUBLEBUF, FULLSCREEN, SCALED, OPENGL
 
 starting_new_game = False
 
@@ -12,7 +12,8 @@ starting_new_game = False
 screen_width = 1280
 screen_height = 720
 
-screen = pygame.display.set_mode((screen_width, screen_height)) #FULLSCREEN
+#screen = pygame.display.set_mode((screen_width, screen_height)) #FULLSCREEN
+screen = pygame.display.set_mode((1280,720), DOUBLEBUF|OPENGL)
 screen_info = pygame.display.Info()
 driver = pygame.display.get_driver()
 #print(screen_info)

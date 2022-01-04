@@ -1,7 +1,11 @@
 import pygame
 from utilities.constants import *
+from OpenGL.GL import glGenTextures
+from utilities.texture_loader import get_texture
 
 menu_background = pygame.image.load("images/menu/main.png").convert()
+texture = glGenTextures(1)
+menu_background_texel = get_texture(menu_background, texture)
 
 #Slider
 slider_pip = pygame.image.load("images/menu/slider/slider_pip.png").convert_alpha()

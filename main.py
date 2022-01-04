@@ -1,4 +1,5 @@
 import pygame
+from OpenGL.GL import *
 from pygame.constants import BLEND_ALPHA_SDL2
 from utilities.text_printer import *
 from utilities.constants import *
@@ -10,6 +11,7 @@ from utilities import ui_elements
 from utilities import menu
 from utilities import cutscene_manager
 from utilities import t_ctrl
+from utilities import shader
 from sys import exit
 import settings
 from entities import cursor
@@ -284,6 +286,7 @@ def main_game_loop():
         #Eventsa
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
+                glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
                 pygame.quit()
                 exit()
             
@@ -349,6 +352,9 @@ def main_game_loop():
 
 def main():
     play_music(-1)
+    shader.prepare_GL_env()
+    cursor.cursor.GL_wrap_cursor_object()
+    menu.GL_wrap_menu_objects()
     menu.menu()
     start_new_game()
 
