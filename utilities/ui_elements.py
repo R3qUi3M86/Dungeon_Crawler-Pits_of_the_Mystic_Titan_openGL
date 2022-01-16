@@ -246,7 +246,7 @@ def fade_out():
         fading_out = False
         fading_in = True
     else:
-        fade_alpha = fade_alpha + int(1*t_ctrl.dt)
+        fade_alpha = fade_alpha + int(5*t_ctrl.dt)
         if fade_alpha > 255:
             fade_alpha = 255
 
