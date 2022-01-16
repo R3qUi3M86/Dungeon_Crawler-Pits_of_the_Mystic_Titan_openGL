@@ -22,6 +22,7 @@ class Tile(pygame.sprite.Sprite):
         self.vicinity_matrix = vicinity_matrix
         self.passable = self.get_passable()
         self.wall_mode = wall_mode
+        self.texture_no = None
 
         self.animation_timer = 0
         self.animation_timer_limit = 0
@@ -902,70 +903,94 @@ class Tile(pygame.sprite.Sprite):
     def get_level_entrance_hidden_image(self):
         if self.vicinity_matrix[1][0] is not ENTRANCE:
             if self.vicinity_matrix[0][1] is not ENTRANCE:
+                self.texture_no = (0, 0)
                 return level_entrance_images_hidden[0][0]
             else:
+                self.texture_no = (1, 0)
                 return level_entrance_images_hidden[1][0]
         elif self.vicinity_matrix[1][0] is ENTRANCE and self.vicinity_matrix[1][2] is ENTRANCE:
             if self.vicinity_matrix[0][1] is not ENTRANCE:
+                self.texture_no = (0, 1)
                 return level_entrance_images_hidden[0][1]
             else:
+                self.texture_no = (1, 0)
                 return level_entrance_images_hidden[1][1]
         elif self.vicinity_matrix[1][2] is not ENTRANCE:
             if self.vicinity_matrix[0][1] is not ENTRANCE:
+                self.texture_no = (0, 2)
                 return level_entrance_images_hidden[0][2]
             else:
+                self.texture_no = (1, 2)
                 return level_entrance_images_hidden[1][2]
 
     def get_level_exit_hidden_image(self):
         if self.vicinity_matrix[1][0] is not EXIT:
             if self.vicinity_matrix[0][1] is not EXIT:
+                self.texture_no = (0, 3)
                 return level_exit_images_hidden[0][0]
             else:
+                self.texture_no = (1, 3)
                 return level_exit_images_hidden[1][0]
         elif self.vicinity_matrix[1][0] is EXIT and self.vicinity_matrix[1][2] is EXIT:
             if self.vicinity_matrix[0][1] is not EXIT:
+                self.texture_no = (0, 4)
                 return level_exit_images_hidden[0][1]
             else:
                 self.is_exit_tile = True
+                self.texture_no = (1, 4)
                 return level_exit_images_hidden[1][1]
         elif self.vicinity_matrix[1][2] is not EXIT:
             if self.vicinity_matrix[0][1] is not EXIT:
+                self.texture_no = (0, 5)
                 return level_exit_images_hidden[0][2]
             else:
+                self.texture_no = (1, 5)
                 return level_exit_images_hidden[1][2]     
 
     def get_level_entrance_primary_image(self):
         if self.vicinity_matrix[1][0] is not ENTRANCE:
             if self.vicinity_matrix[0][1] is not ENTRANCE:
+                self.texture_no = (0, 6)
                 return level_entrance_images_overlay[0][0]
             else:
+                self.texture_no = (1, 6)
                 return level_entrance_images_overlay[1][0]
         elif self.vicinity_matrix[1][0] is ENTRANCE and self.vicinity_matrix[1][2] is ENTRANCE:
             if self.vicinity_matrix[0][1] is not ENTRANCE:
+                self.texture_no = (0, 7)
                 return level_entrance_images_overlay[0][1]
             else:
+                self.texture_no = (1, 7)
                 return level_entrance_images_overlay[1][1]
         elif self.vicinity_matrix[1][2] is not ENTRANCE:
             if self.vicinity_matrix[0][1] is not ENTRANCE:
+                self.texture_no = (0, 8)
                 return level_entrance_images_overlay[0][2]
             else:
+                self.texture_no = (1, 8)
                 return level_entrance_images_overlay[1][2]
 
     def get_level_exit_primary_image(self):
         if self.vicinity_matrix[1][0] is not EXIT:
             if self.vicinity_matrix[0][1] is not EXIT:
+                self.texture_no = (0, 9)
                 return level_exit_images_overlay[0][0]
             else:
+                self.texture_no = (1, 9)
                 return level_exit_images_overlay[1][0]
         elif self.vicinity_matrix[1][0] is EXIT and self.vicinity_matrix[1][2] is EXIT:
             if self.vicinity_matrix[0][1] is not EXIT:
+                self.texture_no = (0, 10)
                 return level_exit_images_overlay[0][1]
             else:
+                self.texture_no = (1, 10)
                 return level_exit_images_overlay[1][1]
         elif self.vicinity_matrix[1][2] is not EXIT:
             if self.vicinity_matrix[0][1] is not EXIT:
+                self.texture_no = (0, 11)
                 return level_exit_images_overlay[0][2]
             else:
+                self.texture_no = (1, 11)
                 return level_exit_images_overlay[1][2]    
 
     #Other

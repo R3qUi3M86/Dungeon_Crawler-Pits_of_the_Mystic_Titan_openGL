@@ -253,7 +253,7 @@ def fade_out():
     alpha = fade_alpha/255
     fade_overlay_w.draw_object(2990, alpha, switcher=2)
 
-def GL_wrap_ui_elements():
+def GL_wrap_fade_overlay():
     global fade_overlay_w
 
     fade_overlay_w = GL_wraper(fade_overlay_rect, fade_overlay_texel, None, shader.shader, shader.projection, shader.look_at_matrix)

@@ -182,15 +182,10 @@ def check_win_conditions():
             start_new_game()
 
 #Visuals drawing and sorting
-def increment_sprite_sorting_timer():
-    entity_manager.sorting_timer += 1 * t_ctrl.dt
-    if entity_manager.sorting_timer >= entity_manager.sorting_timer_limit:
-        entity_manager.order_sprites()
-        entity_manager.sorting_timer = 0
-
 def draw_sprites():
-    translation_vector = level_painter.get_level_surface_translation_vector()
-    screen.blit(level_painter.level_surface, (0,0), (-translation_vector[0],-translation_vector[1],screen_width,screen_height))
+    # translation_vector = level_painter.get_level_surface_translation_vector()
+    # screen.blit(level_painter.level_surface, (0,0), (-translation_vector[0],-translation_vector[1],screen_width,screen_height))
+    
 
     for tile in entity_manager.far_proximity_level_liquids_sprites_list:
         if tile.is_animated:
@@ -315,10 +310,10 @@ def main_game_loop():
         check_next_level_travel()
         
         #Drawing
-        increment_sprite_sorting_timer()
+        glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
         draw_sprites()
         draw_ui()
-        cursor.cursor.draw(screen)
+        cursor.cursor.cursor_w.draw_object(2950)
 
         ################
         ####Debuging####
@@ -355,7 +350,7 @@ def main():
     shader.prepare_GL_env()
     cursor.cursor.GL_wrap_cursor_object()
     menu.GL_wrap_menu_objects()
-    ui_elements.GL_wrap_ui_elements()
+    ui_elements.GL_wrap_fade_overlay()
     menu.menu()
     start_new_game()
 

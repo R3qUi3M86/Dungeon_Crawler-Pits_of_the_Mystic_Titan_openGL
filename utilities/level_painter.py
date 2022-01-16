@@ -33,18 +33,18 @@ def paint_level():
     global level_walls_primary_surface
     global level_walls_secondary_surface
 
-    level_surface = get_level_surface()
-    level_walls_primary_surface = get_level_surface(PRIMARY_OVERLAY)
+    # level_surface = get_level_surface()
+    # level_walls_primary_surface = get_level_surface(PRIMARY_OVERLAY)
     #level_walls_secondary_surface = get_level_surface(SECONDARY_OVERLAY)
 
     create_all_level_tiles()
     generate_pathfinding_matrix(IMPASSABLE_TILES)
     generate_pathfinding_matrix(WALL_LIKE)
-    level_surface.fill([25, 23, 22])
+    # level_surface.fill([25, 23, 22])
     
-    for row in entity_manager.level_sprites_matrix:
-        for tile in row:
-            level_surface.blit(tile.image,(tile.rect))
+    # for row in entity_manager.level_sprites_matrix:
+    #     for tile in row:
+    #         level_surface.blit(tile.image,(tile.rect))
 
     # for row in entity_manager.primary_wall_sprites_matrix:
     #     for tile in row:
