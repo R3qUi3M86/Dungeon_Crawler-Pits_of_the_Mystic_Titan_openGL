@@ -3,11 +3,11 @@ from OpenGL.GL import *
 import numpy as np
 from settings import *
 
-#Geometry definitions
-quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,
-                  0.5, -0.5, 0.0,   1.0, 0.0,
-                  0.5,  0.5, 0.0,   1.0, 1.0,
-                 -0.5,  0.5, 0.0,   0.0, 1.0]
+#Geometry definitions   XYZ             UV       OFFSET XYZ
+quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,   0.0, 0.0, 0.0,
+                  0.5, -0.5, 0.0,   1.0, 0.0,   0.0, 0.0, 0.0,
+                  0.5,  0.5, 0.0,   1.0, 1.0,   0.0, 0.0, 0.0,
+                 -0.5,  0.5, 0.0,   0.0, 1.0,   0.0, 0.0, 0.0]
 
 quad_indices = [0, 1, 2, 2, 3, 0]
 
@@ -68,10 +68,13 @@ class GL_wraper():
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, quad_indices.nbytes, quad_indices, GL_STATIC_DRAW)
 
         glEnableVertexAttribArray(0)
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(0))
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(0))
 
-        glEnableVertexAttribArray(2)
-        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(12))
+        glEnableVertexAttribArray(1)
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(12))
+
+        glEnableVertexAttribArray(3)
+        glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(20))
 
     def get_current_texel(self):
         if self.anim_indices == None:

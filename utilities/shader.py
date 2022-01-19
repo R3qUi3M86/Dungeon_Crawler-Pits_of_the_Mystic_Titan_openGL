@@ -7,19 +7,17 @@ vertex_src = """
 # version 330 core
 
 layout(location = 0) in vec3 a_position;
-layout(location = 1) in vec3 a_color;
-layout(location = 2) in vec2 a_texture;
-layout(location = 3) in vec3 a_normal;
-layout(location = 4) in vec3 a_offset;
-layout(location = 5) in float a_texel;
+layout(location = 1) in vec2 a_texture_uv;
+layout(location = 2) in vec3 a_color;
+layout(location = 3) in vec3 a_offset;
+layout(location = 4) in float a_texel;
 
-uniform mat4 model; // combined translation and rotation
+uniform mat4 model; // combined scale, translation and rotation
 uniform mat4 projection;
 uniform mat4 view;
 
 out vec3 v_color;
 out vec2 v_texture;
-out vec3 v_normal;
 out vec3 crnt_pos;
 out float z_texture;
 
@@ -27,9 +25,8 @@ void main()
 {
     crnt_pos = vec3(model * vec4(a_position + a_offset, 1.0f));
     gl_Position = projection * view * vec4(crnt_pos, 1.0);
-    v_texture = a_texture;
+    v_texture = a_texture_uv;
     v_color = a_color;
-    v_normal = a_normal;
     z_texture = a_texel;
 }
 """
@@ -40,7 +37,6 @@ fragment_src = """
 
 in vec3 v_color;
 in vec2 v_texture;
-in vec3 v_normal;
 in vec3 crnt_pos;
 in float z_texture;
 
@@ -72,7 +68,6 @@ float calcPointLight(vec3 lightPos){
 
 void main()
 {
-    vec3 normal = normalize(v_normal);
     float diffuse = 0.0f;
     for (int i = 0; i < lightSourceCount; i++)
         diffuse += calcPointLight(lightPos[i]);

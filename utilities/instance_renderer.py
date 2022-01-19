@@ -11,11 +11,11 @@ from texture_array_loader import generate_texture_indices_buffer
 from profile import profile
 #from PIL import Image
 
-#Geometry definitions  X,Y,Z         U,V     NORMALS XYZ
-quad_vertices = [-0.5, -0.5, 0.0,   0, 0,   0.0, 0.0, 1.0,
-                  0.5, -0.5, 0.0,   1, 0,   0.0, 0.0, 1.0,
-                  0.5,  0.5, 0.0,   1, 1,   0.0, 0.0, 1.0,
-                 -0.5,  0.5, 0.0,   0, 1,   0.0, 0.0, 1.0]
+#Geometry definitions  X,Y,Z         U,V         
+quad_vertices = [-0.5, -0.5, 0.0,   0, 0,
+                  0.5, -0.5, 0.0,   1, 0,
+                  0.5,  0.5, 0.0,   1, 1,
+                 -0.5,  0.5, 0.0,   0, 1]
 
 quad_indices = [0, 1, 2, 2, 3, 0]
 
