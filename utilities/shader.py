@@ -9,6 +9,9 @@ vertex_src = """
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec3 a_color;
 layout(location = 2) in vec2 a_texture;
+layout(location = 3) in vec3 a_normal;
+layout(location = 4) in vec3 a_offset;
+layout(location = 5) in float a_texel;
 
 uniform mat4 model; // combined translation and rotation
 uniform mat4 projection;
@@ -16,12 +19,18 @@ uniform mat4 view;
 
 out vec3 v_color;
 out vec2 v_texture;
+out vec3 v_normal;
+out vec3 crnt_pos;
+out float z_texture;
 
 void main()
 {
-    gl_Position = projection * view * model * vec4(a_position, 1.0);
+    crnt_pos = vec3(model * vec4(a_position + a_offset, 1.0f));
+    gl_Position = projection * view * vec4(crnt_pos, 1.0);
     v_texture = a_texture;
     v_color = a_color;
+    v_normal = a_normal;
+    z_texture = a_texel;
 }
 """
 
@@ -31,14 +40,46 @@ fragment_src = """
 
 in vec3 v_color;
 in vec2 v_texture;
+in vec3 v_normal;
+in vec3 crnt_pos;
+in float z_texture;
 
 out vec4 out_color;
+
 uniform int switcher;
-uniform float alpha;
+uniform sampler2DArray s_texture3d;
 uniform sampler2D s_texture;
+uniform vec3 lightColor;
+uniform vec2 lightShape;
+uniform float lightIntensity;
+uniform float alpha;
+uniform float ambientLight;
+uniform int lightSourceCount;
+uniform vec3 lightPos[100];
+
+float calcPointLight(vec3 lightPos){
+    vec3 light_dir = normalize(abs(lightPos - crnt_pos));
+    float fi = atan(light_dir.y/light_dir.x);
+    float var1 = lightShape.y*cos(fi);
+    float var2 = lightShape.x*sin(fi);
+    float light_elipse_r = (lightShape.x*lightShape.y)/sqrt((var1*var1)+(var2*var2));
+    vec2 lightDistance_xy = abs(lightPos.xy-crnt_pos.xy);
+    float diffuse_component = max(light_elipse_r-length(lightDistance_xy), 0.0f);
+    float diffuse_l = lightIntensity*diffuse_component/length(light_elipse_r);
+    float diffuse = diffuse_l*diffuse_l;
+    return diffuse;
+}
 
 void main()
 {
+    vec3 normal = normalize(v_normal);
+    float diffuse = 0.0f;
+    for (int i = 0; i < lightSourceCount; i++)
+        diffuse += calcPointLight(lightPos[i]);
+    
+    diffuse = max(diffuse, ambientLight);
+
+
     if (switcher == 0){
         out_color = texture(s_texture, v_texture);
     }
@@ -48,8 +89,19 @@ void main()
     else if (switcher == 2){
         out_color = texture(s_texture, v_texture) * vec4(1.0f,1.0f,1.0f, alpha);
     }
+    if (switcher == 3){
+        out_color = texture(s_texture3d, vec3(v_texture, z_texture)) * vec4((lightColor * diffuse),1.0f);
+    }
+    else if (switcher == 4){
+        out_color = texture(s_texture3d, vec3(v_texture, z_texture));
+    }
+    else if (switcher == 5){
+        out_color = vec4(lightColor, 1.0f);
+    }
 }
 """
+
+
 
 shader = None
 projection = None
