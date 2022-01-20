@@ -1,4 +1,4 @@
-from OpenGL.GL import glUseProgram, glClearColor, glEnable, glBlendFunc, GL_DEPTH_TEST, GL_VERTEX_SHADER, GL_FRAGMENT_SHADER, GL_BLEND, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA
+from OpenGL.GL import glUniformMatrix4fv, glGetUniformLocation, glUseProgram, glClearColor, glEnable, glBlendFunc, GL_DEPTH_TEST, GL_VERTEX_SHADER, GL_FRAGMENT_SHADER, GL_BLEND, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_FALSE
 from OpenGL.GL.shaders import compileProgram, compileShader
 import pyrr
 
@@ -14,7 +14,8 @@ layout(location = 4) in vec4 a_vec4a;
 layout(location = 5) in vec4 a_vec4b;
 layout(location = 6) in vec4 a_vec4c;
 layout(location = 7) in vec4 a_vec4d;
-layout(location = 8) in float a_texel;
+layout(location = 8) in vec2 a_tex_index;
+layout(location = 9) in float a_object_type;
 
 uniform mat4 projection;
 uniform mat4 view;
@@ -31,7 +32,12 @@ void main()
     gl_Position = projection * view * vec4(crnt_pos, 1.0);
     v_texture = a_texture_uv;
     v_color = a_color;
-    z_texture = a_texel;
+    if (a_object_type == 0){
+        z_texture = (20 * a_tex_index.x) + a_tex_index.y;
+    }
+    else if (a_object_type == 1){
+        z_texture = (20 * a_tex_index.x) + a_tex_index.y;
+    }  
 }
 """
 
@@ -88,7 +94,7 @@ void main()
     else if (switcher == 2){
         out_color = texture(s_texture, v_texture) * vec4(1.0f,1.0f,1.0f, alpha);
     }
-    if (switcher == 3){
+    else if (switcher == 3){
         out_color = texture(s_texture3d, vec3(v_texture, z_texture)) * vec4((lightColor * diffuse),1.0f);
     }
     else if (switcher == 4){
@@ -122,4 +128,10 @@ def prepare_GL_env():
     glEnable(GL_DEPTH_TEST)
     glEnable(GL_BLEND)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+
+    view_loc = glGetUniformLocation(shader, "view")
+    proj_loc = glGetUniformLocation(shader, "projection")
+
+    glUniformMatrix4fv(proj_loc, 1, GL_FALSE, projection)
+    glUniformMatrix4fv(view_loc, 1, GL_FALSE, look_at_matrix)
 

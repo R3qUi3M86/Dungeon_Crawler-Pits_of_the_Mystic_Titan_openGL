@@ -5,12 +5,20 @@ import pygame.image
 import pygame.surface
 from pygame.transform import flip
 from OpenGL.GL import glBindTexture, glTexParameteri, glTexParameterf, glTexImage3D,glTexSubImage3D, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_REPEAT, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER, GL_NEAREST, GL_RGBA, GL_UNSIGNED_BYTE
+from images.level.cave_images import cave_images
 import numpy as np
 from profile import profile
 
-def get_texture(img, texture):
 
+def get_all_textures():
+    textures = glGenTextures(2) #TODO need to generate more
 
+    for i, texture in enumerate(textures):
+        get_texture(texture, i)
+
+    return textures
+
+def get_texture(texture, object_index):
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture)
     
     # #Set the texture wrapping params
@@ -23,33 +31,11 @@ def get_texture(img, texture):
     glEnable(GL_TEXTURE_3D)
 
     #Image loading
-    img = flip(img, False, True)
+    img = flip(cave_images, False, True)
 
-    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 16, 16, 2, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
-    for i in range(2):
-        sub_img = img.subsurface((0,i*16,16,16))
-        img_data = pygame.image.tostring(sub_img, "RGBA")
-        glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, i, 16, 16, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
-
-    return texture
-
-@profile
-def generate_texture_indices_buffer():
-    instance_texel_array = []
-    for i in range(11):
-        for j in range(11):
-            if i%2 == 0:
-                texel_index = 0
-            else:
-                texel_index = 1
-            instance_texel_array.append(texel_index)
-
-    instance_texel_array = np.array(instance_texel_array, np.float32)
-
-    instVBO_tex = glGenBuffers(1)
-    glBindBuffer(GL_ARRAY_BUFFER, instVBO_tex)
-    glBufferData(GL_ARRAY_BUFFER, instance_texel_array.nbytes, instance_texel_array, GL_STATIC_DRAW)
-
-    glEnableVertexAttribArray(5)
-    glVertexAttribPointer(5, 1, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(0))
-    glVertexAttribDivisor(5, 1)
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 16, 16, 240, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+    for x in range(12):
+        for y in range(20):
+            sub_img = img.subsurface((x*16,y*16,16,16))
+            img_data = pygame.image.tostring(sub_img, "RGBA")
+            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, (x*20)+y, 16, 16, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)

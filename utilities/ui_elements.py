@@ -9,7 +9,7 @@ from utilities import entity_manager
 from utilities.text_printer import *
 from utilities import cutscene_manager
 from utilities import t_ctrl
-from utilities.opengl_wraper import GL_wraper
+from utilities.opengl_menu_wraper import GL_wraper
 from utilities import texture_loader
 from utilities import shader
 

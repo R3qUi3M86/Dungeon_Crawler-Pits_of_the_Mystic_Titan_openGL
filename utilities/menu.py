@@ -9,7 +9,7 @@ from images.menu.menu_images import *
 from sounds import sound_player
 from utilities import ui_elements
 from utilities import shader
-from utilities.opengl_wraper import GL_wraper
+from utilities.opengl_menu_wraper import GL_wraper
 
 pygame.init()
 clock = pygame.time.Clock()

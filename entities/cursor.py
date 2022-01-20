@@ -1,6 +1,6 @@
 import pygame
 from images.misc.cursors import *
-from utilities.opengl_wraper import GL_wraper
+from utilities.opengl_menu_wraper import GL_wraper
 from utilities import shader
 
 
