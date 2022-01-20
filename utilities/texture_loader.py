@@ -2,9 +2,10 @@ from OpenGL.raw.GL.VERSION.GL_1_0 import GL_LINEAR
 from OpenGL.GL import glGenTextures
 import pygame.image
 from pygame.transform import flip
-from OpenGL.GL import glBindTexture, glTexParameteri, glTexImage2D, GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_REPEAT, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER, GL_NEAREST, GL_RGBA, GL_UNSIGNED_BYTE
+from OpenGL.GL import glActiveTexture, glBindTexture, glTexParameteri, glTexImage2D, GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_REPEAT, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER, GL_NEAREST, GL_RGBA, GL_UNSIGNED_BYTE, GL_TEXTURE0
 
 def get_texture(img, texture, mode=GL_LINEAR):
+    glActiveTexture(GL_TEXTURE0)
     glBindTexture(GL_TEXTURE_2D, texture)
 
     #Set the texture wrapping params

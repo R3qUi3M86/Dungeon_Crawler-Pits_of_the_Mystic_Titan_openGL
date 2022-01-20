@@ -12,6 +12,7 @@ from utilities import menu
 from utilities import cutscene_manager
 from utilities import t_ctrl
 from utilities import shader
+from utilities import instance_renderer
 from sys import exit
 import settings
 from entities import cursor

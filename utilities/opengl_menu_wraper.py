@@ -44,17 +44,15 @@ class GL_wraper():
         self.textures = textures
 
     def draw_object(self, depth, alpha=1.0, switcher=0):
-        glUniformMatrix4fv(self.proj_loc, 1, GL_FALSE, self.projection)
-        glUniformMatrix4fv(self.view_loc, 1, GL_FALSE, self.look_at_matrix)
-
         self.translation = pyrr.matrix44.create_from_translation(pyrr.Vector3([self.rect.centerx,self.rect.centery-screen_height,depth]))
         self.model = pyrr.matrix44.multiply(self.scale,self.translation)
         self.model_arr = np.array(self.model.flatten(), dtype=np.float32)
 
         glUniform1i(self.switcher_loc, switcher)
         glUniform1f(self.alpha_loc, alpha)
-        
+
         glBindVertexArray(self.VAO)
+        glActiveTexture(GL_TEXTURE0)
         glBindTexture(GL_TEXTURE_2D, self.get_current_texel())
 
         glBindBuffer(GL_ARRAY_BUFFER, self.VBO[1])

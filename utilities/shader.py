@@ -106,17 +106,39 @@ void main()
 }
 """
 
-
-
 shader = None
 projection = None
 look_at_matrix = None
+
+switcher_loc = None
+light_color_loc = None
+light_pos_loc = None
+light_shape_loc = None
+light_intensity_loc = None
+rotation_loc = None
+ambient_lght_loc = None
+lght_src_count = None
+
+view_loc = None
+proj_loc = None
 
 #Shader program compilation
 def prepare_GL_env():
     global shader
     global projection
     global look_at_matrix
+
+    global switcher_loc
+    global light_color_loc
+    global light_pos_loc
+    global light_shape_loc
+    global light_intensity_loc
+    global rotation_loc
+    global ambient_lght_loc
+    global lght_src_count
+
+    global view_loc
+    global proj_loc
 
     shader = compileProgram(compileShader(vertex_src, GL_VERTEX_SHADER), compileShader(fragment_src, GL_FRAGMENT_SHADER))
 
@@ -128,6 +150,16 @@ def prepare_GL_env():
     glEnable(GL_DEPTH_TEST)
     glEnable(GL_BLEND)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+
+    #Shader uniforms
+    switcher_loc = glGetUniformLocation(shader, "switcher")
+    light_color_loc = glGetUniformLocation(shader, "lightColor")
+    light_pos_loc = glGetUniformLocation(shader, "lightPos")
+    light_shape_loc = glGetUniformLocation(shader, "lightShape")
+    light_intensity_loc = glGetUniformLocation(shader, "lightIntensity")
+    rotation_loc = glGetUniformLocation(shader, "rotation")
+    ambient_lght_loc = glGetUniformLocation(shader, "ambientLight")
+    lght_src_count = glGetUniformLocation(shader, "lightSourceCount")
 
     view_loc = glGetUniformLocation(shader, "view")
     proj_loc = glGetUniformLocation(shader, "projection")

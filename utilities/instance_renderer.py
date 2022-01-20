@@ -1,8 +1,7 @@
 from OpenGL.GL import *
 import numpy as np
-import shader
-from texture_array_loader import get_all_textures
-from profile import profile
+from utilities import shader
+from utilities.texture_array_loader import get_all_textures
 
 #Geometry definitions  X,Y,Z         U,V         
 quad_vertices = [-0.5, -0.5, 0.0,   0, 0,
@@ -31,16 +30,6 @@ quadVBO = VBO[0]
 instancesVBO = VBO[1]
 
 textures = get_all_textures()
-
-#Shader uniforms
-switcher_loc = glGetUniformLocation(shader, "switcher")
-light_color_loc = glGetUniformLocation(shader, "lightColor")
-light_pos_loc = glGetUniformLocation(shader, "lightPos")
-light_shape_loc = glGetUniformLocation(shader, "lightShape")
-light_intensity_loc = glGetUniformLocation(shader, "lightIntensity")
-rotation_loc = glGetUniformLocation(shader, "rotation")
-ambient_lght_loc = glGetUniformLocation(shader, "ambientLight")
-lght_src_count = glGetUniformLocation(shader, "lightSourceCount")
 
 #Quad buffer bindings and common atrib pointers
 for objectVAO in VAOlist:
@@ -101,7 +90,17 @@ def generate_and_bind_instance_buffer(sprites_list, sprite_type_index:int):
     glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(96))
     glVertexAttribDivisor(9, 1)
 
+    glActiveTexture(GL_TEXTURE1)
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[sprite_type_index])
+    
+    # #Set the texture wrapping params
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT)
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT)
+    #Set texture filtering params
+    glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST) #GL_LINEAR
+    glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST) #GL_LINEAR
+
+    glEnable(GL_TEXTURE_3D)
 
     return inst_arr_len
 
@@ -109,7 +108,7 @@ def generate_and_bind_instance_buffer(sprites_list, sprite_type_index:int):
 def render_sprites_list(sprites_list, sprite_type_index):
     inst_arr_len = generate_and_bind_instance_buffer(sprites_list, sprite_type_index)
 
-    glUniform1i(switcher_loc, 4) #if condition for UI ELEMENTS; all others switcher = 3
+    glUniform1i(shader.switcher_loc, 4) #if condition for UI ELEMENTS; all others switcher = 3
     glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, inst_arr_len)
 
 def set_lights():
