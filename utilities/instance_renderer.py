@@ -92,15 +92,6 @@ def generate_and_bind_instance_buffer(sprites_list, sprite_type_index:int):
 
     glActiveTexture(GL_TEXTURE1)
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[sprite_type_index])
-    
-    # #Set the texture wrapping params
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT)
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT)
-    #Set texture filtering params
-    glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST) #GL_LINEAR
-    glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST) #GL_LINEAR
-
-    glEnable(GL_TEXTURE_3D)
 
     return inst_arr_len
 

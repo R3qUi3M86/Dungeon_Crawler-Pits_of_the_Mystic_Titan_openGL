@@ -118,6 +118,7 @@ light_intensity_loc = None
 rotation_loc = None
 ambient_lght_loc = None
 lght_src_count = None
+alpha_loc = None
 
 view_loc = None
 proj_loc = None
@@ -136,6 +137,7 @@ def prepare_GL_env():
     global rotation_loc
     global ambient_lght_loc
     global lght_src_count
+    global alpha_loc
 
     global view_loc
     global proj_loc
@@ -153,6 +155,7 @@ def prepare_GL_env():
 
     #Shader uniforms
     switcher_loc = glGetUniformLocation(shader, "switcher")
+    alpha_loc = glGetUniformLocation(shader, "alpha")
     light_color_loc = glGetUniformLocation(shader, "lightColor")
     light_pos_loc = glGetUniformLocation(shader, "lightPos")
     light_shape_loc = glGetUniformLocation(shader, "lightShape")

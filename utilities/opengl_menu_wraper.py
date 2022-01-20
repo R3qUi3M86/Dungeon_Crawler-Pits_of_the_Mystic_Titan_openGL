@@ -2,6 +2,7 @@ import pyrr
 from OpenGL.GL import *
 import numpy as np
 from settings import *
+from utilities import shader
 
 #Geometry definitions   XYZ             UV       OFFSET XYZ
 quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,   0.0, 0.0, 0.0,
@@ -24,12 +25,6 @@ class GL_wraper():
         self.look_at_matrix = look_at_matrix
         self.scale = pyrr.matrix44.create_from_scale(pyrr.Vector3([rect.width, rect.height, 1]))
 
-        #self.model_loc = glGetUniformLocation(self.shader, "model")
-        self.view_loc = glGetUniformLocation(self.shader, "view")
-        self.proj_loc = glGetUniformLocation(self.shader, "projection")
-        self.switcher_loc = glGetUniformLocation(self.shader, "switcher")
-        self.alpha_loc = glGetUniformLocation(self.shader, "alpha")
-
         self.VAO = glGenVertexArrays(1)
         self.VBO = glGenBuffers(2)
         self.EBO = glGenBuffers(1)
@@ -48,8 +43,8 @@ class GL_wraper():
         self.model = pyrr.matrix44.multiply(self.scale,self.translation)
         self.model_arr = np.array(self.model.flatten(), dtype=np.float32)
 
-        glUniform1i(self.switcher_loc, switcher)
-        glUniform1f(self.alpha_loc, alpha)
+        glUniform1i(shader.switcher_loc, switcher)
+        glUniform1f(shader.alpha_loc, alpha)
 
         glBindVertexArray(self.VAO)
         glActiveTexture(GL_TEXTURE0)
