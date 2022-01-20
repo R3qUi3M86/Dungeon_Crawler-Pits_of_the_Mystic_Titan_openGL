@@ -33,11 +33,11 @@ void main()
     v_texture = a_texture_uv;
     v_color = a_color;
     if (a_object_type == 0){
-        z_texture = 0;
+        z_texture = 20*a_tex_index.x + a_tex_index.y;
     }
-    else if (a_object_type == 1){
-        z_texture = (20 * a_tex_index.x) + a_tex_index.y;
-    }  
+    else{
+        z_texture = 20*a_tex_index.x + a_tex_index.y;
+    }
 }
 """
 
@@ -53,8 +53,7 @@ in float z_texture;
 out vec4 out_color;
 
 uniform int switcher;
-uniform sampler2DArray s_texture3d;
-uniform sampler2D s_texture;
+uniform sampler2DArray s_texture;
 uniform vec3 lightColor;
 uniform vec2 lightShape;
 uniform float lightIntensity;
@@ -86,21 +85,18 @@ void main()
 
 
     if (switcher == 0){
-        out_color = texture(s_texture, v_texture);
+        out_color = texture(s_texture, vec3(v_texture, z_texture));
     }
     else if (switcher == 1){
         out_color = vec4(v_color, 1.0);
     }
     else if (switcher == 2){
-        out_color = texture(s_texture, v_texture) * vec4(1.0f,1.0f,1.0f, alpha);
+        out_color = texture(s_texture, vec3(v_texture, z_texture)) * vec4(1.0f,1.0f,1.0f, alpha);
     }
     else if (switcher == 3){
-        out_color = texture(s_texture3d, vec3(v_texture, z_texture)) * vec4((lightColor * diffuse),1.0f);
+        out_color = texture(s_texture, vec3(v_texture, z_texture)) * vec4((lightColor * diffuse),1.0f);
     }
     else if (switcher == 4){
-        out_color = texture(s_texture3d, vec3(v_texture, z_texture));
-    }
-    else if (switcher == 5){
         out_color = vec4(lightColor, 1.0f);
     }
 }

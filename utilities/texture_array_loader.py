@@ -5,17 +5,9 @@ import pygame.surface
 from pygame.transform import flip
 from OpenGL.GL import glBindTexture, glTexParameteri, glTexParameterf, glTexImage3D,glTexSubImage3D, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_REPEAT, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER, GL_NEAREST, GL_RGBA, GL_UNSIGNED_BYTE
 from images.level.cave_images import cave_images
+from images.level.cave_images import wall_top_water_01
 
-def get_all_textures():
-    textures = glGenTextures(2) #TODO need to generate more
-
-    for i, texture in enumerate(textures):
-        get_texture(texture, i)
-
-    return textures
-
-def get_texture(texture, object_index):
-    glActiveTexture(GL_TEXTURE1)
+def get_array_texture(texture, object_index=0):
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture)
     
     #Set the texture wrapping params
@@ -28,7 +20,7 @@ def get_texture(texture, object_index):
     glEnable(GL_TEXTURE_3D)
 
     #Image loading
-    img = flip(cave_images, False, True)
+    img = flip(wall_top_water_01, False, True)
 
     glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 16, 16, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
     for x in range(1):
@@ -36,3 +28,5 @@ def get_texture(texture, object_index):
             sub_img = img.subsurface((y*16,x*16,16,16))
             img_data = pygame.image.tostring(sub_img, "RGBA")
             glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, (x*20)+y, 16, 16, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
+
+    return texture
