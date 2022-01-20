@@ -10,9 +10,12 @@ layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec2 a_texture_uv;
 layout(location = 2) in vec3 a_color;
 layout(location = 3) in vec3 a_offset;
-layout(location = 4) in float a_texel;
+layout(location = 4) in vec4 a_vec4a;
+layout(location = 5) in vec4 a_vec4b;
+layout(location = 6) in vec4 a_vec4c;
+layout(location = 7) in vec4 a_vec4d;
+layout(location = 8) in float a_texel;
 
-uniform mat4 model; // combined scale, translation and rotation
 uniform mat4 projection;
 uniform mat4 view;
 
@@ -23,6 +26,7 @@ out float z_texture;
 
 void main()
 {
+    mat4 model = mat4(a_vec4a, a_vec4b, a_vec4c, a_vec4d);
     crnt_pos = vec3(model * vec4(a_position + a_offset, 1.0f));
     gl_Position = projection * view * vec4(crnt_pos, 1.0);
     v_texture = a_texture_uv;
