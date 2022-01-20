@@ -1,6 +1,7 @@
 import pygame
 import random
 import math
+import pyrr
 from entities.level.level import *
 from entities.colliders.collider import Collider
 from images.level.cave_images import *
@@ -22,7 +23,9 @@ class Tile(pygame.sprite.Sprite):
         self.vicinity_matrix = vicinity_matrix
         self.passable = self.get_passable()
         self.wall_mode = wall_mode
-        self.texture_index = None
+        self.color = [0,0,0]
+        self.texture_index = [0,0]
+        self.z_pos = 10
 
         self.animation_timer = 0
         self.animation_timer_limit = 0
@@ -49,6 +52,9 @@ class Tile(pygame.sprite.Sprite):
         self.cluster_x_y = self.get_cluster_x_y()
         self.rect = self.image.get_rect(center = (self.map_position))
         self.disp_rect = self.image.get_rect(center = (self.position))
+        self.scale = pyrr.matrix44.create_from_scale(pyrr.Vector3([self.rect.width, self.rect.height, 1]))
+        self.translation = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,0]))
+        self.model = pyrr.matrix44.multiply(self.scale,self.translation)
 
         if wall_mode == HIDDEN:
             self.tile_collider = Collider(self.map_position, self.id, self.TYPE, image=self.get_collider_img())

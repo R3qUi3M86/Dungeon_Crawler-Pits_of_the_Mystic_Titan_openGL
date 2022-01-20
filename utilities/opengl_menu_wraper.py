@@ -39,12 +39,9 @@ class GL_wraper():
         self.textures = textures
 
     def draw_object(self, depth, alpha=1.0, switcher=0):
-        self.translation = pyrr.matrix44.create_from_translation(pyrr.Vector3([self.rect.centerx,self.rect.centery-screen_height,depth]))
+        self.translation = pyrr.matrix44.create_from_translation(pyrr.Vector3([self.rect.centerx,screen_height-self.rect.centery,depth]))
         self.model = pyrr.matrix44.multiply(self.scale,self.translation)
         self.model_arr = np.array(self.model.flatten(), dtype=np.float32)
-
-        glUniform1i(shader.switcher_loc, switcher)
-        glUniform1f(shader.alpha_loc, alpha)
 
         glBindVertexArray(self.VAO)
         glActiveTexture(GL_TEXTURE0)
@@ -65,6 +62,9 @@ class GL_wraper():
         glEnableVertexAttribArray(7)
         glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(48))
         glVertexAttribDivisor(7, 1)
+
+        glUniform1i(shader.switcher_loc, switcher)
+        glUniform1f(shader.alpha_loc, alpha)
 
         glDrawElements(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None)
 

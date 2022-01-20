@@ -33,7 +33,7 @@ void main()
     v_texture = a_texture_uv;
     v_color = a_color;
     if (a_object_type == 0){
-        z_texture = (20 * a_tex_index.x) + a_tex_index.y;
+        z_texture = 0;
     }
     else if (a_object_type == 1){
         z_texture = (20 * a_tex_index.x) + a_tex_index.y;
@@ -134,7 +134,6 @@ def prepare_GL_env():
     global light_pos_loc
     global light_shape_loc
     global light_intensity_loc
-    global rotation_loc
     global ambient_lght_loc
     global lght_src_count
     global alpha_loc
@@ -144,7 +143,7 @@ def prepare_GL_env():
 
     shader = compileProgram(compileShader(vertex_src, GL_VERTEX_SHADER), compileShader(fragment_src, GL_FRAGMENT_SHADER))
 
-    projection = pyrr.matrix44.create_orthogonal_projection_matrix(0, 1280, 0, -720, 0, 3000)
+    projection = pyrr.matrix44.create_orthogonal_projection_matrix(0, 1280, 0, 720, 0, 3000)
     look_at_matrix = pyrr.matrix44.create_look_at(pyrr.Vector3([0, 0, 3000]), pyrr.Vector3([0, 0, 0]), pyrr.Vector3([0, 1, 0]))
 
     glUseProgram(shader)
@@ -160,7 +159,6 @@ def prepare_GL_env():
     light_pos_loc = glGetUniformLocation(shader, "lightPos")
     light_shape_loc = glGetUniformLocation(shader, "lightShape")
     light_intensity_loc = glGetUniformLocation(shader, "lightIntensity")
-    rotation_loc = glGetUniformLocation(shader, "rotation")
     ambient_lght_loc = glGetUniformLocation(shader, "ambientLight")
     lght_src_count = glGetUniformLocation(shader, "lightSourceCount")
 
@@ -169,4 +167,4 @@ def prepare_GL_env():
 
     glUniformMatrix4fv(proj_loc, 1, GL_FALSE, projection)
     glUniformMatrix4fv(view_loc, 1, GL_FALSE, look_at_matrix)
-
+    
