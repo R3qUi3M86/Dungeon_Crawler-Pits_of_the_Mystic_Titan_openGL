@@ -32,7 +32,7 @@ void main()
         z_texture = 0;
     }
     else{
-        z_texture = 20*a_tex_index.x + a_tex_index.y;
+        z_texture = 0;
     }
 }
 """

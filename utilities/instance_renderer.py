@@ -79,7 +79,7 @@ def update_tile_temp_instance_buffer(tile, mode):
     if mode == -1:
         del tile_temp_inst_buffer[tile.tile_index]
     elif mode == 1:
-        x_offset = ((level_x_size-1) - tile.tile_index[1]) + 0.5
+        x_offset = tile.tile_index[1] + 0.5
         y_offset = ((level_y_size-1) - tile.tile_index[0]) + 0.5
         tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, x_offset, y_offset, tile.z_offset, tile.model, tile.texture_index, 0])
 
