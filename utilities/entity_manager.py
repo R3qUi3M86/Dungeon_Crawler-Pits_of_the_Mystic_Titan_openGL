@@ -53,6 +53,7 @@ far_proximity_character_sprites_list = [] #For faster collision type handling
 far_proximity_item_sprites_list = [] #For faster collision type handling
 far_proximity_projectile_sprites_list = [] #For faster collision type handling
 
+far_proximity_level_sprite_list = [] #For OpenGL rendering
 far_proximity_level_collider_sprites_list = [] #For faster update_position
 far_proximity_primary_wall_sprites_list = [] #For faster update_position
 far_proximity_secondary_wall_sprites_list = [] #For faster update_position
@@ -162,6 +163,7 @@ def initialize_far_proximity_matrix_and_lists(matrix_type):
         initialize_far_proximity_level_sprite_matrix()
         initialize_far_proximity_primary_wall_sprite_matrix()
         initialize_far_proximity_secondary_wall_sprite_matrix()
+        initialize_far_proximity_level_sprite_list()
         initialize_far_proximity_level_collider_and_liquids_sprites_list()
         initialize_far_proximity_primary_wall_sprites_list()
         initialize_far_proximity_secondary_wall_sprites_list()
@@ -250,6 +252,14 @@ def initialize_far_proximity_entity_sprite_group_matrix():
         matrix.append(new_row)
     
     far_proximity_entity_sprite_group_matrix = matrix
+
+def initialize_far_proximity_level_sprite_list():
+    global far_proximity_level_sprite_list
+
+    far_proximity_level_sprite_list = []
+    for row in far_proximity_level_sprite_matrix:
+        for tile in row:
+            far_proximity_level_sprite_list.append(tile)
 
 def initialize_far_proximity_level_collider_and_liquids_sprites_list():
     global far_proximity_level_collider_sprites_list
@@ -551,6 +561,7 @@ def remove_first_row_from_matrix_and_objects_from_lists(matrix_type):
     global far_proximity_character_sprites_list
     global far_proximity_item_sprites_list
     global far_proximity_projectile_sprites_list
+    global far_proximity_level_sprite_list
     global far_proximity_level_collider_sprites_list
     global far_proximity_level_liquids_sprites_list
     global far_proximity_primary_wall_sprites_list
@@ -580,6 +591,7 @@ def remove_first_row_from_matrix_and_objects_from_lists(matrix_type):
         #Level sprites (2D MATRIX)
         elif matrix_type == far_proximity_level_sprite_matrix:
             for tile in far_proximity_level_sprite_matrix[0]:
+                far_proximity_level_sprite_list.remove(tile)
                 if tile.TYPE in IMPASSABLE_TILES:
                     far_proximity_level_collider_sprites_list.remove(tile)
                     if tile.TYPE in LIQUIDS:
@@ -610,6 +622,7 @@ def append_last_row_to_matrix_and_objects_to_lists(matrix_type, tile_indices_mat
     global far_proximity_character_sprites_list
     global far_proximity_item_sprites_list
     global far_proximity_projectile_sprites_list
+    global far_proximity_level_sprite_list
     global far_proximity_level_collider_sprites_list
     global far_proximity_level_liquids_sprites_list
     global far_proximity_primary_wall_sprites_list
@@ -655,6 +668,7 @@ def append_last_row_to_matrix_and_objects_to_lists(matrix_type, tile_indices_mat
                 if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
                     tile = level_sprites_matrix[tile_index[0]][tile_index[1]]
                     new_level_tiles_row.append(tile)
+                    far_proximity_level_sprite_list.append(tile)
                     if tile.TYPE in IMPASSABLE_TILES:
                         far_proximity_level_collider_sprites_list.append(tile)
                         if tile.TYPE in LIQUIDS:
@@ -695,6 +709,7 @@ def remove_last_row_from_matrix_and_objects_from_lists(matrix_type):
     global far_proximity_character_sprites_list
     global far_proximity_item_sprites_list
     global far_proximity_projectile_sprites_list
+    global far_proximity_level_sprite_list
     global far_proximity_level_collider_sprites_list
     global far_proximity_level_liquids_sprites_list
     global far_proximity_primary_wall_sprites_list
@@ -725,6 +740,7 @@ def remove_last_row_from_matrix_and_objects_from_lists(matrix_type):
         #Level sprites (2D MATRIX)
         elif matrix_type == far_proximity_level_sprite_matrix:
             for tile in far_proximity_level_sprite_matrix[-1]:
+                far_proximity_level_sprite_list.remove(tile)
                 if tile.TYPE in IMPASSABLE_TILES:
                     far_proximity_level_collider_sprites_list.remove(tile)
                     if tile.TYPE in LIQUIDS:
@@ -754,6 +770,7 @@ def insert_first_row_in_matrix_and_append_objects_to_lists(matrix_type, tile_ind
     global far_proximity_character_sprites_list
     global far_proximity_item_sprites_list
     global far_proximity_projectile_sprites_list
+    global far_proximity_level_sprite_list
     global far_proximity_level_collider_sprites_list
     global far_proximity_level_liquids_sprites_list
     global far_proximity_primary_wall_sprites_list
@@ -799,6 +816,7 @@ def insert_first_row_in_matrix_and_append_objects_to_lists(matrix_type, tile_ind
                 if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
                     tile = level_sprites_matrix[tile_index[0]][tile_index[1]]
                     new_level_tiles_row.append(tile)
+                    far_proximity_level_sprite_list.append(tile)
                     if tile.TYPE in IMPASSABLE_TILES:
                         far_proximity_level_collider_sprites_list.append(tile)
                         if tile.TYPE in LIQUIDS:
@@ -839,6 +857,7 @@ def remove_first_col_from_matrix_and_objects_from_lists(matrix_type):
     global far_proximity_character_sprites_list
     global far_proximity_item_sprites_list
     global far_proximity_projectile_sprites_list
+    global far_proximity_level_sprite_list
     global far_proximity_level_collider_sprites_list
     global far_proximity_level_liquids_sprites_list
     global far_proximity_primary_wall_sprites_list
@@ -868,6 +887,7 @@ def remove_first_col_from_matrix_and_objects_from_lists(matrix_type):
         #Level sprites (2D MATRIX)
         elif matrix_type == far_proximity_level_sprite_matrix:
             for i, tile_row in enumerate(far_proximity_level_sprite_matrix):
+                far_proximity_level_sprite_list.remove(tile_row[0])
                 if tile_row[0].TYPE in IMPASSABLE_TILES:
                     far_proximity_level_collider_sprites_list.remove(tile_row[0])
                     if tile_row[0].TYPE in LIQUIDS:
@@ -898,6 +918,7 @@ def append_last_col_to_matrix_and_objects_to_lists(matrix_type):
     global far_proximity_character_sprites_list
     global far_proximity_item_sprites_list
     global far_proximity_projectile_sprites_list
+    global far_proximity_level_sprite_list
     global far_proximity_level_collider_sprites_list
     global far_proximity_level_liquids_sprites_list
     global far_proximity_primary_wall_sprites_list
@@ -933,6 +954,7 @@ def append_last_col_to_matrix_and_objects_to_lists(matrix_type):
             elif matrix_type == far_proximity_level_sprite_matrix:
                 tile = level_sprites_matrix[row_indices[-1][0]][row_indices[-1][1]]
                 far_proximity_level_sprite_matrix[i].append(tile)
+                far_proximity_level_sprite_list.append(tile)
                 if tile.TYPE in IMPASSABLE_TILES:
                     far_proximity_level_collider_sprites_list.append(tile)
                     if tile.TYPE in LIQUIDS:
@@ -963,6 +985,7 @@ def remove_last_col_from_matrix_and_objects_from_lists(matrix_type):
     global far_proximity_character_sprites_list
     global far_proximity_item_sprites_list
     global far_proximity_projectile_sprites_list
+    global far_proximity_level_sprite_list
     global far_proximity_level_collider_sprites_list
     global far_proximity_level_liquids_sprites_list
     global far_proximity_primary_wall_sprites_list
@@ -992,6 +1015,7 @@ def remove_last_col_from_matrix_and_objects_from_lists(matrix_type):
         #Level sprites (2D MATRIX)
         elif matrix_type == far_proximity_level_sprite_matrix:
             for i, tile_row in enumerate(far_proximity_level_sprite_matrix):
+                far_proximity_level_sprite_list.append(tile_row[-1])
                 if tile_row[-1].TYPE in IMPASSABLE_TILES:
                     far_proximity_level_collider_sprites_list.remove(tile_row[-1])
                     if tile_row[-1].TYPE in LIQUIDS:
@@ -1022,6 +1046,7 @@ def insert_first_col_in_matrix_and_append_objects_to_lists(matrix_type):
     global far_proximity_character_sprites_list
     global far_proximity_item_sprites_list
     global far_proximity_projectile_sprites_list
+    global far_proximity_level_sprite_list
     global far_proximity_level_collider_sprites_list
     global far_proximity_level_liquids_sprites_list
     global far_proximity_primary_wall_sprites_list
@@ -1057,6 +1082,7 @@ def insert_first_col_in_matrix_and_append_objects_to_lists(matrix_type):
             elif matrix_type == far_proximity_level_sprite_matrix:
                 tile = level_sprites_matrix[row_indices[0][0]][row_indices[0][1]]
                 far_proximity_level_sprite_matrix[i].insert(0, tile)
+                far_proximity_level_sprite_list.append(tile)
                 if tile.TYPE in IMPASSABLE_TILES:
                     far_proximity_level_collider_sprites_list.append(tile)
                     if tile.TYPE in LIQUIDS:

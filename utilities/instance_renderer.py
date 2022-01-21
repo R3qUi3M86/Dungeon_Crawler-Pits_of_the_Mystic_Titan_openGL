@@ -51,8 +51,8 @@ for i, objectVAO in enumerate(VAOlist):
     glEnableVertexAttribArray(1)
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(12))
 
-    # glEnableVertexAttribArray(3)
-    # glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(20))
+    glEnableVertexAttribArray(3)
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(20))
 
 ###Instance buffer data
 def generate_and_bind_instance_buffer(sprites_list, sprite_type_index:int):
@@ -70,7 +70,7 @@ def generate_and_bind_instance_buffer(sprites_list, sprite_type_index:int):
 
     buffer = []
     for sprite in sprites_list:
-        buffer.append(np.hstack([sprite.position, model.flatten(), [0,0]]))
+        buffer.append(np.hstack([model.flatten(), [0,0]]))
     inst_arr_len = len(buffer)
     model_arr = np.array(buffer, np.float32).flatten()
 
@@ -86,9 +86,9 @@ def generate_and_bind_instance_buffer(sprites_list, sprite_type_index:int):
     # glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(0))
     # glVertexAttribDivisor(2, 1)
 
-    glEnableVertexAttribArray(3)
-    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(0))
-    glVertexAttribDivisor(3, 1)
+    # glEnableVertexAttribArray(3)
+    # glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(0))
+    # glVertexAttribDivisor(3, 1)
 
     # glEnableVertexAttribArray(4)
     # glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(24))
