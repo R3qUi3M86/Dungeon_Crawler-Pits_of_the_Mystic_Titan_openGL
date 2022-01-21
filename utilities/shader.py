@@ -10,10 +10,7 @@ layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec2 a_texture_uv;
 layout(location = 2) in vec3 a_color;
 layout(location = 3) in vec3 a_offset;
-layout(location = 4) in vec4 a_vec4a;
-layout(location = 5) in vec4 a_vec4b;
-layout(location = 6) in vec4 a_vec4c;
-layout(location = 7) in vec4 a_vec4d;
+layout(location = 4) in mat4 model;
 layout(location = 8) in vec2 a_tex_index;
 layout(location = 9) in float a_object_type;
 
@@ -27,13 +24,12 @@ out float z_texture;
 
 void main()
 {
-    mat4 model = mat4(a_vec4a, a_vec4b, a_vec4c, a_vec4d);
     crnt_pos = vec3(model * vec4(a_position + a_offset, 1.0f));
     gl_Position = projection * view * vec4(crnt_pos, 1.0);
     v_texture = a_texture_uv;
     v_color = a_color;
     if (a_object_type == 0){
-        z_texture = 20*a_tex_index.x + a_tex_index.y;
+        z_texture = 0;
     }
     else{
         z_texture = 20*a_tex_index.x + a_tex_index.y;
@@ -122,8 +118,6 @@ proj_loc = None
 #Shader program compilation
 def prepare_GL_env():
     global shader
-    global projection
-    global look_at_matrix
 
     global switcher_loc
     global light_color_loc
@@ -139,14 +133,12 @@ def prepare_GL_env():
 
     shader = compileProgram(compileShader(vertex_src, GL_VERTEX_SHADER), compileShader(fragment_src, GL_FRAGMENT_SHADER))
 
-    projection = pyrr.matrix44.create_orthogonal_projection_matrix(-640, 640, -360, 360, 0, 3000)
-    look_at_matrix = pyrr.matrix44.create_look_at(pyrr.Vector3([640, 360, 3000]), pyrr.Vector3([640, 360, 0]), pyrr.Vector3([0, 1, 0]))
-
     glUseProgram(shader)
     glClearColor(0,0.1,0.1,1)
     glEnable(GL_DEPTH_TEST)
     glEnable(GL_BLEND)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+    create_menu_look_at_and_projection_matrix()
 
     #Shader uniforms
     switcher_loc = glGetUniformLocation(shader, "switcher")
@@ -162,5 +154,21 @@ def prepare_GL_env():
     proj_loc = glGetUniformLocation(shader, "projection")
 
     glUniformMatrix4fv(proj_loc, 1, GL_FALSE, projection)
+    glUniformMatrix4fv(view_loc, 1, GL_FALSE, look_at_matrix)
+
+def create_menu_look_at_and_projection_matrix():
+    global projection
+    global look_at_matrix
+
+    projection = pyrr.matrix44.create_orthogonal_projection_matrix(-640, 640, -360, 360, 0, 3000)
+    look_at_matrix = pyrr.matrix44.create_look_at(pyrr.Vector3([640, 360, 3000]), pyrr.Vector3([640, 360, 0]), pyrr.Vector3([0, 1, 0]))
+
+def update_camera(camera_x, camera_y):
+    global look_at_matrix
+
+    #print(camera_x, camera_y)
+
+    look_at_matrix = pyrr.matrix44.create_look_at(pyrr.Vector3([camera_x, camera_y, 3000]), pyrr.Vector3([camera_x, camera_y, 0]), pyrr.Vector3([0, 1, 0]))
+
     glUniformMatrix4fv(view_loc, 1, GL_FALSE, look_at_matrix)
     

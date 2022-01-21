@@ -7,10 +7,10 @@ from utilities.texture_loader import get_texture
 from images.level.cave_images import wall_top_left_concave_hidden
 
 #Geometry definitions   XYZ             UV       OFFSET XYZ
-quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,   0.0, 0.0, 0.0,
-                  0.5, -0.5, 0.0,   1.0, 0.0,   0.0, 0.0, 0.0,
-                  0.5,  0.5, 0.0,   1.0, 1.0,   0.0, 0.0, 0.0,
-                 -0.5,  0.5, 0.0,   0.0, 1.0,   0.0, 0.0, 0.0]
+quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,
+                  0.5, -0.5, 0.0,   1.0, 0.0,
+                  0.5,  0.5, 0.0,   1.0, 1.0,
+                 -0.5,  0.5, 0.0,   0.0, 1.0]
 
 quad_indices = [0, 1, 2, 2, 3, 0]
 
@@ -19,7 +19,7 @@ quad_indices = np.array(quad_indices, dtype=np.uint32)
 
 #Array objects and buffers
 VAO = glGenVertexArrays(5)
-VBO = glGenBuffers(2)
+VBO = glGenBuffers(3)
 EBO = glGenBuffers(1)
 
 tilesVAO = VAO[0]
@@ -30,9 +30,16 @@ uielemVAO = VAO[4]
 VAOlist = [tilesVAO, charVAO, itemVAO, projVAO, uielemVAO]
 
 quadVBO = VBO[0]
-instancesVBO = VBO[1]
+tile_inst_VBO = VBO[1]
+instances_VBO = VBO[2]
 
 textures = glGenTextures(5)
+
+tile_inst_buffer = None
+tile_temp_inst_buffer = None
+tile_inst_arr_len = None
+level_x_size = None
+level_y_size = None
 
 #Quad buffer bindings and common atrib pointers
 for i, objectVAO in enumerate(VAOlist):
@@ -42,101 +49,97 @@ for i, objectVAO in enumerate(VAOlist):
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO)
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, quad_indices.nbytes, quad_indices, GL_STATIC_DRAW)
 
-    print(textures[i])
     textures[i] = get_array_texture(textures[i])
 
     glEnableVertexAttribArray(0)
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(0))
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(0))
 
     glEnableVertexAttribArray(1)
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(12))
-
-    glEnableVertexAttribArray(3)
-    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(20))
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(12))
 
 ###Instance buffer data
-def generate_and_bind_instance_buffer(sprites_list, sprite_type_index:int):
-    # buffer = []
-    # for sprite in sprites_list:
-    #     buffer.append(np.hstack([sprite.color, sprite.position, sprite.z_pos, sprite.model.flatten(), sprite.texture_index, sprite_type_index]))
-
-    # print(buffer[0])
-    # inst_arr_len = len(buffer)
-    # np_buffer = np.array(buffer, np.float32).flatten()
-
-    scale = pyrr.matrix44.create_from_scale(pyrr.Vector3([48, 48, 1]))
-    translation = pyrr.matrix44.create_from_translation(pyrr.Vector3([500,720-500,10]))
-    model = pyrr.matrix44.multiply(scale,translation)
-
-    buffer = []
-    for sprite in sprites_list:
-        buffer.append(np.hstack([model.flatten(), [0,0]]))
-    inst_arr_len = len(buffer)
-    model_arr = np.array(buffer, np.float32).flatten()
-
-    # glBindVertexArray(VAOlist[sprite_type_index])
-    # glBindBuffer(GL_ARRAY_BUFFER, instancesVBO)
-    # glBufferData(GL_ARRAY_BUFFER, np_buffer.nbytes, np_buffer, GL_STATIC_DRAW)
+#Tiles
+def generate_tile_instance_buffer(tile_sprites):
+    global tile_temp_inst_buffer
     
-    glBindVertexArray(VAOlist[sprite_type_index])
-    glBindBuffer(GL_ARRAY_BUFFER, instancesVBO)
-    glBufferData(GL_ARRAY_BUFFER, model_arr.nbytes, model_arr, GL_STATIC_DRAW)
+    tile_temp_inst_buffer = {}
 
-    # glEnableVertexAttribArray(2)
-    # glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(0))
-    # glVertexAttribDivisor(2, 1)
+    for tile in tile_sprites:
+        x_offset = tile.tile_index[1] + 0.5
+        y_offset = ((level_y_size-1) - tile.tile_index[0]) + 0.5
+        tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, x_offset, y_offset, tile.z_offset, tile.model, tile.texture_index, 0])
 
-    # glEnableVertexAttribArray(3)
-    # glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(0))
-    # glVertexAttribDivisor(3, 1)
+    print(tile_temp_inst_buffer[(0,0)])
+    update_tile_instance_buffer()
 
-    # glEnableVertexAttribArray(4)
-    # glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(24))
-    # glVertexAttribDivisor(4, 1)
 
-    # glEnableVertexAttribArray(5)
-    # glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(40))
-    # glVertexAttribDivisor(5, 1)
+def update_tile_temp_instance_buffer(tile, mode):
+    global tile_temp_inst_buffer
 
-    # glEnableVertexAttribArray(6)
-    # glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(56))
-    # glVertexAttribDivisor(6, 1)
+    if mode == -1:
+        del tile_temp_inst_buffer[tile.tile_index]
+    elif mode == 1:
+        x_offset = ((level_x_size-1) - tile.tile_index[1]) + 0.5
+        y_offset = ((level_y_size-1) - tile.tile_index[0]) + 0.5
+        tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, x_offset, y_offset, tile.z_offset, tile.model, tile.texture_index, 0])
 
-    # glEnableVertexAttribArray(7)
-    # glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(72))
-    # glVertexAttribDivisor(7, 1)
+def update_tile_instance_buffer():
+    global tile_inst_buffer
+    global tile_inst_arr_len
 
-    # glEnableVertexAttribArray(8)
-    # glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(88))
-    # glVertexAttribDivisor(8, 1)
+    tile_inst_buffer = list(tile_temp_inst_buffer.values())
+    tile_inst_arr_len = len(tile_inst_buffer)
+    tile_inst_buffer = np.array(tile_inst_buffer, np.float32).flatten()
 
-    # glEnableVertexAttribArray(9)
-    # glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(96))
-    # glVertexAttribDivisor(9, 1)
+    print(tile_temp_inst_buffer[(5,4)])
+
+def bind_tile_instance_buffer():
+    glBindVertexArray(tilesVAO)
+    glBindBuffer(GL_ARRAY_BUFFER, tile_inst_VBO)
+    glBufferData(GL_ARRAY_BUFFER, tile_inst_buffer.nbytes, tile_inst_buffer, GL_STATIC_DRAW)
+
+    glEnableVertexAttribArray(2)
+    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(0))
+    glVertexAttribDivisor(2, 1)
+
+    glEnableVertexAttribArray(3)
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(12))
+    glVertexAttribDivisor(3, 1)
 
     glEnableVertexAttribArray(4)
-    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(12))
+    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(24))
     glVertexAttribDivisor(4, 1)
+
     glEnableVertexAttribArray(5)
-    glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(28))
+    glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(40))
     glVertexAttribDivisor(5, 1)
+
     glEnableVertexAttribArray(6)
-    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(44))
+    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(56))
     glVertexAttribDivisor(6, 1)
+
     glEnableVertexAttribArray(7)
-    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(50))
+    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(72))
     glVertexAttribDivisor(7, 1)
+
     glEnableVertexAttribArray(8)
-    glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(56))
+    glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(88))
     glVertexAttribDivisor(8, 1)
 
-    glBindTexture(GL_TEXTURE_2D_ARRAY, textures[sprite_type_index])
+    glEnableVertexAttribArray(9)
+    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(96))
+    glVertexAttribDivisor(9, 1)
 
-    return inst_arr_len
+    glBindTexture(GL_TEXTURE_2D_ARRAY, textures[0])
 
+def render_level_tiles():
+    bind_tile_instance_buffer()
+    glUniform1f(shader.alpha_loc, 1.0)
+    glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, tile_inst_arr_len)
 
 def render_sprites_list(sprites_list, sprite_type_index):
-    inst_arr_len = generate_and_bind_instance_buffer(sprites_list, sprite_type_index)
+    inst_arr_len = bind_tile_instance_buffer(sprites_list, sprite_type_index)
 
    
     # tex = glGenTextures(1)
@@ -145,7 +148,7 @@ def render_sprites_list(sprites_list, sprite_type_index):
     glUniform1f(shader.alpha_loc, 1.0)
     glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
     #glDrawElements(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None)
-    glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, inst_arr_len)
+    
 
 def set_lights():
     # light_source_color = [1.0, 1.0, 1.0]

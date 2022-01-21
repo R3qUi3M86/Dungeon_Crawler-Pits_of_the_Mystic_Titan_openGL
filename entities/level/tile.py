@@ -12,6 +12,8 @@ from utilities import entity_manager
 from utilities import util
 from utilities import t_ctrl
 
+scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([48, 48, 1]))
+
 class Tile(pygame.sprite.Sprite):
     def __init__(self,type,tile_index,size,vicinity_matrix, wall_mode = HIDDEN):
         super().__init__()
@@ -25,7 +27,7 @@ class Tile(pygame.sprite.Sprite):
         self.wall_mode = wall_mode
         self.color = [0,0,0]
         self.texture_index = [0,0]
-        self.z_pos = 10
+        self.z_offset = 10
 
         self.animation_timer = 0
         self.animation_timer_limit = 0
@@ -52,9 +54,7 @@ class Tile(pygame.sprite.Sprite):
         self.cluster_x_y = self.get_cluster_x_y()
         self.rect = self.image.get_rect(center = (self.map_position))
         self.disp_rect = self.image.get_rect(center = (self.position))
-        self.scale = pyrr.matrix44.create_from_scale(pyrr.Vector3([self.rect.width, self.rect.height, 1]))
-        self.translation = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,0]))
-        self.model = pyrr.matrix44.multiply(self.scale,self.translation)
+        self.model = scale_matrix.flatten()
 
         if wall_mode == HIDDEN:
             self.tile_collider = Collider(self.map_position, self.id, self.TYPE, image=self.get_collider_img())

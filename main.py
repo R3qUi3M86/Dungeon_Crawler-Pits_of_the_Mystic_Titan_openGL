@@ -186,7 +186,8 @@ def check_win_conditions():
 def draw_sprites():
     # translation_vector = level_painter.get_level_surface_translation_vector()
     # screen.blit(level_painter.level_surface, (0,0), (-translation_vector[0],-translation_vector[1],screen_width,screen_height))
-    instance_renderer.render_sprites_list(entity_manager.far_proximity_primary_wall_sprites_list, 0)
+    shader.update_camera(216,984)
+    instance_renderer.render_level_tiles()
 
     for tile in entity_manager.far_proximity_level_liquids_sprites_list:
         if tile.is_animated:
@@ -302,6 +303,7 @@ def main_game_loop():
                 elif event.key == pygame.K_p:
                     resurrect_player()
                 elif event.key == pygame.K_ESCAPE:
+                    shader.update_camera(640,360)
                     menu.menu()
                     pause_mouse_input()
                     if settings.starting_new_game:

@@ -6,6 +6,7 @@ from entities.level.level import *
 from entities.level.tile import Tile
 from images.level.cave_images import empty_tile_image
 from utilities import entity_manager
+from utilities import instance_renderer
 from utilities.constants import *
 
 TILE_SIZE = 48,48
@@ -58,6 +59,8 @@ def paint_level():
 
 def create_all_level_tiles():
     set_player_tile_index()
+    instance_renderer.level_x_size = len(level_layout[0])
+    instance_renderer.level_y_size = len(level_layout)
     for row_index, level_layout_row in enumerate(level_layout):
         for col_index, type in enumerate(level_layout_row):
             tile_index = row_index,col_index
