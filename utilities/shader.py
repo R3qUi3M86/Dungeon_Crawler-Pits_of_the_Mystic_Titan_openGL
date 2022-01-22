@@ -29,7 +29,7 @@ void main()
     v_texture = a_texture_uv;
     v_color = a_color;
     if (a_object_type == 0){
-        z_texture = 0;
+        z_texture = 20*a_tex_index.x + a_tex_index.y;
     }
     else{
         z_texture = 0;
@@ -134,7 +134,7 @@ def prepare_GL_env():
     shader = compileProgram(compileShader(vertex_src, GL_VERTEX_SHADER), compileShader(fragment_src, GL_FRAGMENT_SHADER))
 
     glUseProgram(shader)
-    glClearColor(0,0.1,0.1,1)
+    glClearColor(0.098039,0.090196,0.086274,1)
     glEnable(GL_DEPTH_TEST)
     glEnable(GL_BLEND)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)

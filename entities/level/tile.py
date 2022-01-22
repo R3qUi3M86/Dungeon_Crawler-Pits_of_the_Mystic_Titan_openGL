@@ -19,14 +19,14 @@ class Tile(pygame.sprite.Sprite):
         super().__init__()
         self.TYPE = type
         self.tile_index = tile_index
-        self.map_position = int(self.tile_index[1] * level_painter.TILE_SIZE[X]+screen_width//2), int(self.tile_index[0] * level_painter.TILE_SIZE[Y] + screen_height//2)
+        self.map_position = int(self.tile_index[1] * level_painter.TILE_SIZE[X]+level_painter.TILE_SIZE[X]//2), int(((level_painter.level_y_size - 1) - self.tile_index[0]) * level_painter.TILE_SIZE[Y] + level_painter.TILE_SIZE[Y]//2)
         self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1],2)
         self.size = size
         self.vicinity_matrix = vicinity_matrix
         self.passable = self.get_passable()
         self.wall_mode = wall_mode
         self.color = [0,0,0]
-        self.texture_index = [0,0]
+        self.texture_index = [4,17]
         self.z_offset = 10
 
         self.animation_timer = 0
@@ -89,8 +89,10 @@ class Tile(pygame.sprite.Sprite):
                 if self.TYPE is FLOOR:
                     if self.vicinity_matrix[0][1] != ENTRANCE:
                         if random.choice(range(10)) > 0:
+                            self.texture_index = random.choice([[3,0],[3,1],[3,2],[3,3]])
                             return random.choice(floor_tile_images)
                         else:
+                            self.texture_index = random.choice([[2,3],[2,4],[2,5],[2,6],[2,7],[2,8]])
                             return random.choice(debree_tile_images)
                     else:
                         if self.vicinity_matrix[0][0] != ENTRANCE:
@@ -919,7 +921,7 @@ class Tile(pygame.sprite.Sprite):
                 self.texture_index = [0, 1]
                 return level_entrance_images_hidden[0][1]
             else:
-                self.texture_index = [1, 0]
+                self.texture_index = [1, 1]
                 return level_entrance_images_hidden[1][1]
         elif self.vicinity_matrix[1][2] is not ENTRANCE:
             if self.vicinity_matrix[0][1] is not ENTRANCE:

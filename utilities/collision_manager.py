@@ -400,12 +400,12 @@ def correct_character_position_by_vector(current_entity_sprite,colliding_entity_
         if correction_vector[0] == 0 and correction_vector[1] == 0:
             break
         
-        speed_correction_vector = correction_vector
+        speed_correction_vector = correction_vector[0], -correction_vector[1]
 
         if current_entity_sprite == entity_manager.hero:
             adjust_player_speed_scalar(original_speed_scalar,speed_correction_vector,30)
             map_pos = entity_manager.hero.map_position
-            entity_manager.hero.map_position = round(map_pos[0] + correction_vector[0],2),round(map_pos[1] + correction_vector[1],2)
+            entity_manager.hero.map_position = round(map_pos[0] + correction_vector[0],2),round(map_pos[1] - correction_vector[1],2)
             entity_manager.hero.tile_index = util.get_tile_index(entity_manager.hero.map_position)
             entity_manager.hero.update_colliders_position()
         else:

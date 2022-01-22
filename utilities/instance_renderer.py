@@ -2,6 +2,7 @@ from OpenGL.GL import *
 import numpy as np
 import pyrr
 from utilities import shader
+from utilities import level_painter
 from utilities.texture_array_loader import get_array_texture
 from utilities.texture_loader import get_texture
 from images.level.cave_images import wall_top_left_concave_hidden
@@ -38,8 +39,6 @@ textures = glGenTextures(5)
 tile_inst_buffer = None
 tile_temp_inst_buffer = None
 tile_inst_arr_len = None
-level_x_size = None
-level_y_size = None
 
 #Quad buffer bindings and common atrib pointers
 for i, objectVAO in enumerate(VAOlist):
@@ -66,10 +65,11 @@ def generate_tile_instance_buffer(tile_sprites):
 
     for tile in tile_sprites:
         x_offset = tile.tile_index[1] + 0.5
-        y_offset = ((level_y_size-1) - tile.tile_index[0]) + 0.5
-        tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, x_offset, y_offset, tile.z_offset, tile.model, tile.texture_index, 0])
+        y_offset = ((level_painter.level_y_size-1) - tile.tile_index[0]) + 0.5
+        tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], tile.model, tile.texture_index, 0])
+        if tile.tile_index == (4,4):
+            print(tile.map_position)
 
-    print(tile_temp_inst_buffer[(0,0)])
     update_tile_instance_buffer()
 
 
@@ -80,7 +80,7 @@ def update_tile_temp_instance_buffer(tile, mode):
         del tile_temp_inst_buffer[tile.tile_index]
     elif mode == 1:
         x_offset = tile.tile_index[1] + 0.5
-        y_offset = ((level_y_size-1) - tile.tile_index[0]) + 0.5
+        y_offset = ((level_painter.level_y_size-1) - tile.tile_index[0]) + 0.5
         tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, x_offset, y_offset, tile.z_offset, tile.model, tile.texture_index, 0])
 
 def update_tile_instance_buffer():
@@ -91,43 +91,41 @@ def update_tile_instance_buffer():
     tile_inst_arr_len = len(tile_inst_buffer)
     tile_inst_buffer = np.array(tile_inst_buffer, np.float32).flatten()
 
-    print(tile_temp_inst_buffer[(5,4)])
-
 def bind_tile_instance_buffer():
     glBindVertexArray(tilesVAO)
     glBindBuffer(GL_ARRAY_BUFFER, tile_inst_VBO)
     glBufferData(GL_ARRAY_BUFFER, tile_inst_buffer.nbytes, tile_inst_buffer, GL_STATIC_DRAW)
 
     glEnableVertexAttribArray(2)
-    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(0))
+    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(0))
     glVertexAttribDivisor(2, 1)
 
     glEnableVertexAttribArray(3)
-    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(12))
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(12))
     glVertexAttribDivisor(3, 1)
 
     glEnableVertexAttribArray(4)
-    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(24))
+    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(24))
     glVertexAttribDivisor(4, 1)
 
     glEnableVertexAttribArray(5)
-    glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(40))
+    glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(40))
     glVertexAttribDivisor(5, 1)
 
     glEnableVertexAttribArray(6)
-    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(56))
+    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(56))
     glVertexAttribDivisor(6, 1)
 
     glEnableVertexAttribArray(7)
-    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(72))
+    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(72))
     glVertexAttribDivisor(7, 1)
 
     glEnableVertexAttribArray(8)
-    glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(88))
+    glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(88))
     glVertexAttribDivisor(8, 1)
 
     glEnableVertexAttribArray(9)
-    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(96))
+    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(96))
     glVertexAttribDivisor(9, 1)
 
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[0])

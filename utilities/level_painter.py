@@ -6,7 +6,6 @@ from entities.level.level import *
 from entities.level.tile import Tile
 from images.level.cave_images import empty_tile_image
 from utilities import entity_manager
-from utilities import instance_renderer
 from utilities.constants import *
 
 TILE_SIZE = 48,48
@@ -20,6 +19,8 @@ level_walls_secondary_surface = None
 player_starting_tile = None
 cutscene_tile_indices = None
 cutscene_place_index = None
+level_x_size = None
+level_y_size = None
 
 def set_player_tile_index():
     global player_starting_tile
@@ -58,9 +59,13 @@ def paint_level():
     #             level_walls_secondary_surface.blit(tile.image,(tile.rect))
 
 def create_all_level_tiles():
+    global level_x_size
+    global level_y_size
+
     set_player_tile_index()
-    instance_renderer.level_x_size = len(level_layout[0])
-    instance_renderer.level_y_size = len(level_layout)
+    level_x_size = len(level_layout[0])
+    level_y_size = len(level_layout)
+
     for row_index, level_layout_row in enumerate(level_layout):
         for col_index, type in enumerate(level_layout_row):
             tile_index = row_index,col_index

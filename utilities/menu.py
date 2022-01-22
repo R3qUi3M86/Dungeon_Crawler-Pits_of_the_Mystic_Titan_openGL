@@ -410,19 +410,19 @@ def animate_background():
     elif y_vel_factor < 0:
         dist_y = -background_pos[1]
 
-    if 2 < dist_x <= 5:
-        delta_vel_x = -0.01
-        delta_vel_y = -0.01
+    if 2 < dist_x <= 20:
+        delta_vel_x = -0.001
+        delta_vel_y = -0.001
     elif dist_x <= 2:
-        delta_vel_x = 0
+        delta_vel_x = -1
     else:
         delta_vel_x = 0.001
 
-    if 2 < dist_y <= 5:
-        delta_vel_y = -0.01
-        delta_vel_x = -0.01
+    if 2 < dist_y <= 20:
+        delta_vel_y = -0.001
+        delta_vel_x = -0.001
     elif dist_y <= 2:
-        delta_vel_y = 0
+        delta_vel_y = -1
     else:
         delta_vel_y = 0.001
 
@@ -451,20 +451,20 @@ def animate_background():
 
     background_velocity = speed_x,speed_y
     background_pos = background_pos[0] - background_velocity[0], background_pos[1] - background_velocity[1]
-    if int(background_pos[0]) == -200 and int(dist_x) == 0:
-        background_pos = -200, background_pos[1]
+    if round(background_pos[0],1) == -200.0 and round(dist_x, 1) == 0.0:
+        background_pos = -200.00, background_pos[1]
         background_velocity = 0, 0
-    elif int(background_pos[0]) == 0 and int(dist_x) == 0:
+    elif round(background_pos[0], 1) == 0.0 and round(dist_x, 1) == 0.0:
         background_pos = 0, background_pos[1]
         background_velocity = 0, 0
-    if int(background_pos[1]) == -134 and int(dist_y) == 0:
+    if round(background_pos[1], 1) == -134.0 and round(dist_y, 1) == 0.0:
         background_pos = background_pos[0], -134
         background_velocity = 0, 0
-    elif int(background_pos[1]) == 0 and int(dist_y) == 0:
+    elif round(background_pos[1], 1) == 0.0 and round(dist_y, 1) == 0.0:
         background_pos = background_pos[0], 0
         background_velocity = 0, 0
     
-    menu_bg_img_rect.center = menu_background_image.get_size()[0]//2 + background_pos[0], menu_background_image.get_size()[1]//2 + background_pos[1]
+    menu_bg_w.update_position((menu_background_image.get_size()[0]//2 + background_pos[0], menu_background_image.get_size()[1]//2 + background_pos[1]))
 
 def mask_slider_fill(slider_type):
     global sfx_slider_fill
@@ -871,8 +871,10 @@ def menu():
         draw_menu_elements()
         cursor.cursor.cursor_w.draw_object(2950)
         if ui_elements.fading_out:
+            ui_elements.fade_overlay_w.update_position((settings.screen_width//2, screen_height//2))
             ui_elements.fade_out()
         elif ui_elements.fading_in:
+            ui_elements.fade_overlay_w.update_position((settings.screen_width//2, screen_height//2))
             ui_elements.fade_in()
 
         #Other

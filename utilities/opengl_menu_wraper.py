@@ -24,6 +24,8 @@ class GL_wraper():
         self.projection = proj_matrix
         self.look_at_matrix = look_at_matrix
         self.scale = pyrr.matrix44.create_from_scale(pyrr.Vector3([rect.width, rect.height, 1]))
+        self.pos_x=self.rect.centerx
+        self.pos_y=screen_height-self.rect.centery
 
         self.VAO = glGenVertexArrays(1)
         self.VBO = glGenBuffers(2)
@@ -35,11 +37,15 @@ class GL_wraper():
         #self.rect = rect
         self.anim_indices = anim_indices
 
+    def update_position(self, position):
+        self.pos_x=position[0]
+        self.pos_y=position[1]
+
     def update_textures(self, textures):
         self.textures = textures
 
     def draw_object(self, depth, alpha=1.0, switcher=0):
-        self.translation = pyrr.matrix44.create_from_translation(pyrr.Vector3([self.rect.centerx,screen_height-self.rect.centery,depth]))
+        self.translation = pyrr.matrix44.create_from_translation([self.pos_x,self.pos_y,depth])
         self.model = pyrr.matrix44.multiply(self.scale,self.translation)
         self.model_arr = np.array(np.hstack([self.model.flatten(), [0,0]]), dtype=np.float32)
 

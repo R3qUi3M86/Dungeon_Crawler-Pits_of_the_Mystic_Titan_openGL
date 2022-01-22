@@ -117,7 +117,7 @@ def initialize_game():
 def initialize_player():
     hero.tile_index = level_painter.player_starting_tile
     hero.prevous_tile_index = level_painter.player_starting_tile
-    hero.map_position = int(hero.tile_index[1] * level_painter.TILE_SIZE[X]+screen_width//2), int(hero.tile_index[0] * level_painter.TILE_SIZE[Y] + screen_height//2)
+    hero.map_position = int(hero.tile_index[1] * level_painter.TILE_SIZE[X]+TILE_SIZE[X]//2), int(((level_painter.level_y_size-1) - hero.tile_index[0]) * level_painter.TILE_SIZE[Y] + TILE_SIZE[Y]//2)
     if hero.weapons[SWORD] == None:
         give_item_to_player(Item((0,0),SWORD))
         picked_up_item_names.pop(0)

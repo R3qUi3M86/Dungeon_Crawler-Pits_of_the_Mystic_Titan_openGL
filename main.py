@@ -1,5 +1,6 @@
 import pygame
 from OpenGL.GL import *
+import math
 from pygame.constants import BLEND_ALPHA_SDL2
 from utilities.text_printer import *
 from utilities.constants import *
@@ -37,19 +38,19 @@ def get_player_wsad_input():
     keys = pygame.key.get_pressed()
 
     if entity_manager.hero.is_living and not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
-        if keys[pygame.K_s] and entity_manager.hero.speed_scalar[Y] < 30.0:
+        if keys[pygame.K_w] and entity_manager.hero.speed_scalar[Y] < 30.0:
             entity_manager.hero.speed_scalar = entity_manager.hero.speed_scalar[X],entity_manager.hero.speed_scalar[Y]+1 * t_ctrl.dt
 
-        if (not keys[pygame.K_s] or entity_manager.hero.is_attacking) and entity_manager.hero.speed_scalar[Y] > 0:
+        if (not keys[pygame.K_w] or entity_manager.hero.is_attacking) and entity_manager.hero.speed_scalar[Y] > 0:
             if entity_manager.hero.speed_scalar[Y] < 3 * t_ctrl.dt:
                 entity_manager.hero.speed_scalar = entity_manager.hero.speed_scalar[X],0
             else:
                 entity_manager.hero.speed_scalar = entity_manager.hero.speed_scalar[X],entity_manager.hero.speed_scalar[Y]-3 * t_ctrl.dt
         
-        if keys[pygame.K_w] and entity_manager.hero.speed_scalar[Y] > -30.0:
+        if keys[pygame.K_s] and entity_manager.hero.speed_scalar[Y] > -30.0:
             entity_manager.hero.speed_scalar = entity_manager.hero.speed_scalar[X],entity_manager.hero.speed_scalar[Y]-1 * t_ctrl.dt
 
-        if (not keys[pygame.K_w] or entity_manager.hero.is_attacking) and entity_manager.hero.speed_scalar[Y] < 0:
+        if (not keys[pygame.K_s] or entity_manager.hero.is_attacking) and entity_manager.hero.speed_scalar[Y] < 0:
             if entity_manager.hero.speed_scalar[Y] > -3 * t_ctrl.dt:
                 entity_manager.hero.speed_scalar = entity_manager.hero.speed_scalar[X],0
             else:
@@ -186,7 +187,7 @@ def check_win_conditions():
 def draw_sprites():
     # translation_vector = level_painter.get_level_surface_translation_vector()
     # screen.blit(level_painter.level_surface, (0,0), (-translation_vector[0],-translation_vector[1],screen_width,screen_height))
-    shader.update_camera(216,984)
+    shader.update_camera(math.floor(entity_manager.hero.map_position[0]),math.floor(entity_manager.hero.map_position[1]))
     instance_renderer.render_level_tiles()
 
     for tile in entity_manager.far_proximity_level_liquids_sprites_list:
@@ -237,8 +238,10 @@ def draw_ui():
         ui_elements.display_narrator_text()
 
     if ui_elements.fading_in:
+        ui_elements.fade_overlay_w.update_position(entity_manager.hero.map_position)
         ui_elements.fade_in()
     elif ui_elements.fading_out:
+        ui_elements.fade_overlay_w.update_position(entity_manager.hero.map_position)
         ui_elements.fade_out()
 
 #Game initialization

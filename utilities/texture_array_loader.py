@@ -20,12 +20,13 @@ def get_array_texture(texture, object_index=0):
     glEnable(GL_TEXTURE_3D)
 
     #Image loading
-    img = flip(wall_top_water_01, False, True)
+    #img = flip(cave_images, False, True)
+    img = cave_images
 
-    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 16, 16, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
-    for x in range(1):
-        for y in range(1):
-            sub_img = img.subsurface((y*16,x*16,16,16))
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 16, 16, 240, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+    for x in range(12):
+        for y in range(20):
+            sub_img = flip(img.subsurface((y*16,x*16,16,16)), False, True)
             img_data = pygame.image.tostring(sub_img, "RGBA")
             glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, (x*20)+y, 16, 16, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
 
