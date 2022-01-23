@@ -96,133 +96,174 @@ class Tile(pygame.sprite.Sprite):
                             return random.choice(debree_tile_images)
                     else:
                         if self.vicinity_matrix[0][0] != ENTRANCE:
+                            self.texture_index = [2,0]
                             return floor_tile_entrance_images[0]
                         elif self.vicinity_matrix[0][2] != ENTRANCE:
+                            self.texture_index = [2,2]
                             return floor_tile_entrance_images[2]
                         else:
+                            self.texture_index = [2,1]
                             return floor_tile_entrance_images[1]
                 
                 elif self.TYPE is SIMPLE_CRACK:
+                    self.texture_index = random.choice([[3,7],[3,8]])
                     return random.choice(simple_crack_images)
 
                 elif self.TYPE is CORNER_CRACK:
                     if self.top_left_corner_crack():
+                        self.texture_index = [2,9]
                         return corner_crack_images[0][0]
                     elif self.top_right_corner_crack():
+                        self.texture_index = [2,10]
                         return corner_crack_images[0][1]
                     elif self.bottom_left_corner_crack():
+                        self.texture_index = [3,9]
                         return corner_crack_images[1][0]
                     elif self.bottom_right_corner_crack():
+                        self.texture_index = [3,10]
                         return corner_crack_images[1][1]
             
             elif self.TYPE in IMPASSABLE_TILES:
                 
                 if self.TYPE is FLOOR_PIT:
+                    self.texture_index = random.choice([[3,4],[3,5],[3,6]])
                     return random.choice(pit_tile_images)
                 
                 elif self.TYPE in LIQUIDS:
                     if self.deep_liquid():
                         self.is_animated = True
                         if self.TYPE is WATER:
+                            self.texture_index = random.choice([[2,11],[2,12],[2,13],[2,14]])
                             return random.choice(blue_water_images)
                         else:
+                            self.texture_index = random.choice([[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[4,6],[4,7],[4,8],[4,9],[4,10],[4,11]])
                             return random.choice(lava_images)
 
                     if self.liquid_under_wall_middle():
                         if self.TYPE is WATER:
+                            self.texture_index = random.choice([[3,12],[3,13]])
                             return random.choice(blue_water_under_wall_images)
                         else:
                             self.is_animated = True
+                            self.texture_index = random.choice([[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[4,6],[4,7],[4,8],[4,9],[4,10],[4,11]])
                             return random.choice(lava_images)
 
                     elif self.liquid_under_wall_left():
                         if self.TYPE is WATER:
+                            self.texture_index = [3,11]
                             return blue_water_under_wall_left
                         else:
                             self.is_animated = True
+                            self.texture_index = random.choice([[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[4,6],[4,7],[4,8],[4,9],[4,10],[4,11]])
                             return random.choice(lava_images)
 
                     elif self.liquid_under_wall_right():
                         if self.TYPE is WATER:
+                            self.texture_index = [3,14]
                             return blue_water_under_wall_right
                         else:
                             self.is_animated = True
+                            self.texture_index = random.choice([[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[4,6],[4,7],[4,8],[4,9],[4,10],[4,11]])
                             return random.choice(lava_images)
 
                     elif self.liquid_top_left_convex():
                         self.is_convex = True
                         if self.TYPE is WATER:
+                            self.texture_index = [0,14]
                             return blue_water_border_top_left_convex
                         else:
+                            self.texture_index = [0,18]
                             return lava_border_top_left_convex
 
                     elif self.liquid_top_right_convex():
                         self.is_convex = True
                         if self.TYPE is WATER:
+                            self.texture_index = [0,15]
                             return blue_water_border_top_right_convex
                         else:
+                            self.texture_index = [0,19]
                             return lava_border_top_right_convex
 
                     elif self.liquid_bottom_left_convex():
                         self.is_convex = True
                         if self.TYPE is WATER:
+                            self.texture_index = [1,14]
                             return blue_water_border_bottom_left_convex
                         else:
+                            self.texture_index = [1,18]
                             return lava_border_bottom_left_convex
 
                     elif self.liquid_bottom_right_convex():
                         self.is_convex = True
                         if self.TYPE is WATER:
+                            self.texture_index = [1,15]
                             return blue_water_border_bottom_right_convex
                         else:
+                            self.texture_index = [1,19]
                             return lava_border_bottom_right_convex
 
                     elif self.left_liquid_border():
                         if self.TYPE is WATER:
+                            self.texture_index = [3,19]
                             return blue_water_border_left
                         else:
+                            self.texture_index = [4,14]
                             return lava_border_left                      
 
                     elif self.right_liquid_border():
                         if self.TYPE is WATER:
+                            self.texture_index = [2,19]
                             return blue_water_border_right
                         else:
+                            self.texture_index = [4,15]
                             return lava_border_right                       
 
                     elif self.top_liquid_border():
                         if self.TYPE is WATER:
+                            self.texture_index = random.choice([[3,15],[3,16],[3,17],[3,18]])
                             return random.choice(blue_water_border_top_images)
                         else:
+                            self.texture_index = [4,16]
                             return random.choice(lava_border_top_images)                          
 
                     elif self.bottom_liquid_border():
                         if self.TYPE is WATER:
+                            self.texture_index = random.choice([[2,15],[2,16],[2,17],[2,18]])
                             return random.choice(blue_water_border_bottom_images)
                         else:
+                            random.choice([[4,12],[4,13]])
                             return random.choice(lava_border_bottom_images)                          
 
                     elif self.liquid_top_left_concave():
                         if self.TYPE is WATER:
+                            self.texture_index = [0,12]
                             return blue_water_border_top_left_concave
                         else:
+                            self.texture_index = [0,16]
                             return lava_border_top_left_concave                     
 
                     elif self.liquid_top_right_concave():
                         if self.TYPE is WATER:
+                            self.texture_index = [0,13]
                             return blue_water_border_top_right_concave
                         else:
+                            self.texture_index = [0,17]
                             return lava_border_top_right_concave                        
 
                     elif self.liquid_bottom_left_concave():
                         if self.TYPE is WATER:
+                            self.texture_index = [1,12]
                             return blue_water_border_bottom_left_concave
                         else:
+                            self.texture_index = [1,16]
                             return lava_border_bottom_left_concave                      
 
                     elif self.liquid_bottom_right_concave():
                         if self.TYPE is WATER:
+                            self.texture_index = [1,13]
                             return blue_water_border_bottom_right_concave
                         else:
+                            self.texture_index = [1,17]
                             return lava_border_bottom_right_concave                      
 
                     else:
@@ -254,41 +295,55 @@ class Tile(pygame.sprite.Sprite):
             if self.TYPE is WALL:
                 if self.bottom_lower_wall_section():
                     if self.vicinity_matrix[1][0] not in WALL_LIKE:
+                        self.texture_index = [4,18]
                         return wall_corner_bottom_left_lower_overlay
                     elif self.vicinity_matrix[1][2] not in WALL_LIKE:
+                        self.texture_index = [4,19]
                         return wall_corner_bottom_right_lower_overlay
                     else:
+                        self.texture_index = random.choice([[5,18],[5,19]])
                         return random.choice(wall_bottom_lower_overlay)
                 
                 elif self.bottom_middle_wall_section():
                     if self.vicinity_matrix[0][1] not in WALL_LIKE:
                         if self.vicinity_matrix[1][0] not in WALL_LIKE or self.vicinity_matrix[2][0] not in WALL_LIKE:
+                            self.texture_index = [5,14]
                             return wall_bottom_middle_left_primary
                         elif self.vicinity_matrix[1][2] not in WALL_LIKE or self.vicinity_matrix[2][2] not in WALL_LIKE:
+                            self.texture_index = [5,17]
                             return wall_bottom_middle_right_primary
                         else:
+                            self.texture_index = random.choice([[5,15],[5,16]])
                             return random.choice(wall_bottom_middle_primary_overlay)
                     else:
                         if self.vicinity_matrix[1][0] not in WALL_LIKE or self.vicinity_matrix[2][0] not in WALL_LIKE: 
+                            self.texture_index = [5,14]
                             return wall_bottom_middle_left_overlay
                         elif self.vicinity_matrix[1][2] not in WALL_LIKE or self.vicinity_matrix[2][2] not in WALL_LIKE:
+                            self.texture_index = [5,17]
                             return wall_bottom_middle_right_overlay
                         else:
+                            self.texture_index = random.choice([[5,15],[5,16]])
                             return random.choice(wall_bottom_middle_overlay)
                 
                 elif self.bottom_upper_wall_section():
                     if self.vicinity_matrix[2][1] in WALL_LIKE and self.TYPE is WALL:
                         if self.bottom_upper_left_corner_section():
                             if self.vicinity_matrix[0][1] not in WALL_LIKE:
+                                self.texture_index = [6,4]
                                 return wall_bottom_left_upper_primary
                             else:
+                                self.texture_index = [6,4]
                                 return wall_bottom_left_upper_overlay
                         elif self.bottom_upper_right_corner_section():
                             if self.vicinity_matrix[0][1] not in WALL_LIKE:
+                                self.texture_index = [6,11]
                                 return wall_bottom_right_upper_primary
                             else:
+                                self.texture_index = [6,11]
                                 return wall_bottom_right_upper_overlay
                         else:
+                            self.texture_index = random.choice([[6,5],[6,6],[6,7],[6,8],[6,9],[6,10]])
                             return random.choice(wall_bottom_upper_primary)
                     else:
                         return empty_tile_image
@@ -314,22 +369,29 @@ class Tile(pygame.sprite.Sprite):
         elif self.wall_mode is SECONDARY_OVERLAY:
             if self.bottom_middle_wall_section() and self.TYPE is not ENTRANCE and self.TYPE is not EXIT:
                 if self.vicinity_matrix[1][0] not in WALL_LIKE or self.vicinity_matrix[2][0] not in WALL_LIKE and self.vicinity_matrix[2][1] not in LIQUIDS:
+                    self.texture_index = [5,14]
                     return wall_bottom_middle_left_secondary
                 elif self.vicinity_matrix[1][2] not in WALL_LIKE or self.vicinity_matrix[2][2] not in WALL_LIKE and self.vicinity_matrix[2][1] not in LIQUIDS:
+                    self.texture_index = [5,17]
                     return wall_bottom_middle_right_secondary
                 else:
                     if entity_manager.primary_wall_sprites_matrix[self.tile_index[0]][self.tile_index[1]].image_unscaled is wall_bottom_middle_primary_01 or entity_manager.primary_wall_sprites_matrix[self.tile_index[0]][self.tile_index[1]].image_unscaled is wall_bottom_middle_overlay_01 and self.vicinity_matrix[2][1] not in LIQUIDS:
+                        self.texture_index = [5,15]
                         return wall_bottom_middle_secondary_01
                     else:
+                        self.texture_index = [5,16]
                         return wall_bottom_middle_secondary_02
 
             if self.bottom_upper_wall_section():
                 if self.vicinity_matrix[2][1] in WALL_LIKE:
                     if self.bottom_upper_left_corner_section():
-                            return wall_bottom_left_upper_overlay
+                        self.texture_index = [6,4]
+                        return wall_bottom_left_upper_overlay
                     elif self.bottom_upper_right_corner_section():
+                        self.texture_index = [6,11]
                         return wall_bottom_right_upper_overlay
                     else:
+                        self.texture_index = random.choice([[6,5],[6,6],[6,7],[6,8],[6,9],[6,10]])
                         return random.choice(wall_bottom_upper_overlay)
                 else:
                     return empty_tile_image
@@ -338,35 +400,44 @@ class Tile(pygame.sprite.Sprite):
                 grid_two_squares_south_left = level_painter.level_layout[self.tile_index[0]+2][self.tile_index[1]-1]
                 grid_two_squares_south_right = level_painter.level_layout[self.tile_index[0]+2][self.tile_index[1]+1]
                 if grid_two_squares_south_left not in WALL_LIKE:
+                    self.texture_index = [5,0]
                     return wall_top_left_convex_overlay
                 elif grid_two_squares_south_right not in WALL_LIKE:
+                    self.texture_index = [5,3]
                     return wall_top_right_convex_overlay
                 else:
+                    self.texture_index = random.choice([[5,1],[5,2]])
                     return random.choice(wall_top_overlay)
 
             elif self.top_wall_bottom_concave_section_overlay():
                 if self.vicinity_matrix[2][0] is not WALL:
+                    self.texture_index = [6,13]
                     return wall_corner_lower_right_concave_overlay
                 elif self.vicinity_matrix[2][2] is not WALL:
+                    self.texture_index = [6,12]
                     return wall_corner_lower_left_concave_overlay
 
             elif self.upper_wall_top_concave_section_overlay():
                 if self.tile_index[1] == 0:
                     grid_three_squares_south_right = level_painter.level_layout[self.tile_index[0]+3][self.tile_index[1]+1]
                     if grid_three_squares_south_right not in WALL_LIKE:
+                        self.texture_index = [5,12]
                         return wall_top_left_concave_hidden
 
                 elif self.tile_index[1] == len(level_painter.level_layout[0])-1:
                     grid_three_squares_south_left = level_painter.level_layout[self.tile_index[0]+3][self.tile_index[1]-1]
                     if grid_three_squares_south_left not in WALL_LIKE:
+                        self.texture_index = [5,13]
                         return wall_top_right_concave_hidden
 
                 else:
                     grid_three_squares_south_right = level_painter.level_layout[self.tile_index[0]+3][self.tile_index[1]+1]
                     grid_three_squares_south_left = level_painter.level_layout[self.tile_index[0]+3][self.tile_index[1]-1]
                     if grid_three_squares_south_left not in WALL_LIKE:
+                        self.texture_index = [5,13]
                         return wall_top_right_concave_hidden
                     elif grid_three_squares_south_right not in WALL_LIKE:
+                        self.texture_index = [5,12]
                         return wall_top_left_concave_hidden
             
             elif self.side_wall_overlay() and (self.TYPE is WALL or self.TYPE in PASSABLE_TILES or self.TYPE in LIQUIDS):
@@ -374,16 +445,20 @@ class Tile(pygame.sprite.Sprite):
                     grid_two_squares_south_right = level_painter.level_layout[self.tile_index[0]+2][self.tile_index[1]+1]
                     grid_three_squares_south_right = level_painter.level_layout[self.tile_index[0]+3][self.tile_index[1]+1]
                     if self.vicinity_matrix[2][2] not in WALL_LIKE or grid_two_squares_south_right not in WALL_LIKE or grid_three_squares_south_right not in WALL_LIKE:
+                        self.texture_index = random.choice([[5,9],[5,10],[5,11]])
                         return random.choice(wall_right)
                     else:
+                        self.texture_index = [4,17]
                         return blank
 
                 elif self.tile_index[1] == len(level_painter.level_layout[0])-1:
                     grid_two_squares_south_left = level_painter.level_layout[self.tile_index[0]+2][self.tile_index[1]-1]
                     grid_three_squares_south_left = level_painter.level_layout[self.tile_index[0]+3][self.tile_index[1]-1]
                     if self.vicinity_matrix[2][0] not in WALL_LIKE or grid_two_squares_south_left not in WALL_LIKE or grid_three_squares_south_left not in WALL_LIKE:
+                        self.texture_index = random.choice([[5,4],[5,5],[5,6]])
                         return random.choice(wall_left)
                     else:
+                        self.texture_index = [4,17]
                         return blank
                 else:
                     grid_three_squares_south_right = level_painter.level_layout[self.tile_index[0]+3][self.tile_index[1]+1]
@@ -392,19 +467,24 @@ class Tile(pygame.sprite.Sprite):
                     grid_two_squares_south_left = level_painter.level_layout[self.tile_index[0]+2][self.tile_index[1]-1]
                     
                     if self.vicinity_matrix[2][2] not in WALL_LIKE or grid_two_squares_south_right not in WALL_LIKE or grid_three_squares_south_right not in WALL_LIKE:
+                        self.texture_index = random.choice([[5,9],[5,10],[5,11]])
                         return random.choice(wall_right)
                     elif self.vicinity_matrix[2][0] not in WALL_LIKE or grid_two_squares_south_left not in WALL_LIKE or grid_three_squares_south_left not in WALL_LIKE:
+                        self.texture_index = random.choice([[5,4],[5,5],[5,6]])
                         return random.choice(wall_left)
                     else:
+                        self.texture_index = [4,17]
                         return blank    
             
             elif self.full_wall_overlay():
+                self.texture_index = [4,17]
                 return blank
 
             else:
                 return empty_tile_image
         
         else:
+            self.texture_index = [4,17]
             return blank
 
     def get_collider_img(self):
@@ -488,31 +568,40 @@ class Tile(pygame.sprite.Sprite):
         ### Middle
         if self.vicinity_matrix[1][0] in WALL_LIKE and self.vicinity_matrix[1][2] in WALL_LIKE:
             if self.vicinity_matrix[2][1] not in LIQUIDS:
+                self.texture_index = random.choice([[11,18],[11,19]])
                 return random.choice(wall_bottom_lower_hidden)
             else:
                 if self.vicinity_matrix[2][0] in FLOOR_LIKE:
                     if self.vicinity_matrix[2][1] is WATER:
+                        self.texture_index = [10,7]
                         return wall_bottom_lower_left_water_border_hidden
                     else:
+                        self.texture_index = [11,7]
                         return wall_bottom_lower_left_lava_border_hidden
                 
                 elif self.vicinity_matrix[2][2] in FLOOR_LIKE:
                     if self.vicinity_matrix[2][1] is WATER:
+                        self.texture_index = [10,10]
                         return wall_bottom_lower_right_water_border_hidden
                     else:
+                        self.texture_index = [10,11]
                         return wall_bottom_lower_right_lava_border_hidden
 
                 else:
                     if self.vicinity_matrix[2][1] is WATER:
+                        self.texture_index = random.choice([[10,8],[10,9]])
                         return random.choice(wall_bottom_lower_water_hidden)
                     else:
+                        self.texture_index = random.choice([[11,8],[11,9]])
                         return random.choice(wall_bottom_lower_lava_hidden)
         
         ### Corners
         #Normal
         elif self.vicinity_matrix[1][0] in FLOOR_LIKE and (self.vicinity_matrix[2][1] in FLOOR_LIKE or self.vicinity_matrix[2][2] in FLOOR_LIKE):
+            self.texture_index = [10,18]
             return wall_corner_bottom_lower_left_hidden
         elif self.vicinity_matrix[1][2] in FLOOR_LIKE and (self.vicinity_matrix[2][1] in FLOOR_LIKE or self.vicinity_matrix[2][0] in FLOOR_LIKE):
+            self.texture_index = [10,19]
             return wall_corner_bottom_lower_right_hidden
         
         #Water
@@ -520,185 +609,248 @@ class Tile(pygame.sprite.Sprite):
         elif self.vicinity_matrix[1][0] is WATER and self.vicinity_matrix[2][1] is WATER:
             if self.vicinity_matrix[0][0] is WATER and (self.vicinity_matrix[2][2] is WATER or self.vicinity_matrix[2][2] in WALL_LIKE):
                 if self.vicinity_matrix[2][0] is WATER or self.vicinity_matrix[2][0] is WALL:
+                    self.texture_index = [10,0]
                     return wall_corner_bottom_lower_left_water_concave_hidden
                 elif self.vicinity_matrix[2][0] in FLOOR_LIKE:
+                    self.texture_index = [10,1]
                     return wall_corner_bottom_lower_left_floor_convex_hidden
             
             elif self.vicinity_matrix[0][0] is WATER and self.vicinity_matrix[2][2] in FLOOR_LIKE:
+                self.texture_index = [10,5]
                 return wall_corner_bottom_lower_left_water_right_border_hidden
             elif (self.vicinity_matrix[2][2] is WATER or self.vicinity_matrix[2][2] in WALL_LIKE) and self.vicinity_matrix[0][0] in FLOOR_LIKE:
+                self.texture_index = [10,6]
                 return wall_corner_bottom_lower_left_water_top_border_hidden
 
             elif self.vicinity_matrix[0][0] in FLOOR_LIKE and self.vicinity_matrix[2][2] in FLOOR_LIKE:
+                self.texture_index = [10,2]
                 return wall_corner_bottom_lower_left_water_convex_hidden
             elif self.vicinity_matrix[2][0] is WATER and (self.vicinity_matrix[0][0] in WALL_LIKE or self.vicinity_matrix[0][0] is WATER) and (self.vicinity_matrix[2][2] in WALL_LIKE or self.vicinity_matrix[2][2] is WATER):
+                self.texture_index = [10,0]
                 return wall_corner_bottom_lower_left_water_concave_hidden
 
         elif self.vicinity_matrix[2][0] in FLOOR_LIKE and self.vicinity_matrix[1][2] in WALL_LIKE:
             if self.vicinity_matrix[1][0] is WATER:
+                self.texture_index = [10,3]
                 return wall_corner_bottom_lower_left_water_bottom_border_hidden
             elif self.vicinity_matrix[2][1] is WATER:
+                self.texture_index = [10,4]
                 return wall_corner_bottom_lower_left_water_left_border_hidden
         elif self.vicinity_matrix[1][0] in FLOOR_LIKE:
             if self.vicinity_matrix[2][2] is WATER or self.vicinity_matrix[2][2] in WALL_LIKE:
+                self.texture_index = [10,4]
                 return wall_corner_bottom_lower_left_water_left_border_hidden
             elif self.vicinity_matrix[2][0] is WATER:
+                self.texture_index = [10,5]
                 return wall_corner_bottom_lower_left_water_right_border_hidden
         elif self.vicinity_matrix[1][0] is WATER and self.vicinity_matrix[2][0] is WATER and self.vicinity_matrix[2][1] in FLOOR_LIKE:
             if self.vicinity_matrix[0][0] not in FLOOR_LIKE:
+                self.texture_index = [10,3]
                 return wall_corner_bottom_lower_left_water_bottom_border_hidden
-            else: 
+            else:
+                self.texture_index = [10,18]
                 return wall_corner_bottom_lower_left_hidden
 
         #Lower right corner
         elif self.vicinity_matrix[1][2] is WATER and self.vicinity_matrix[2][1] is WATER:
             if self.vicinity_matrix[0][2] is WATER and (self.vicinity_matrix[2][0] is WATER or self.vicinity_matrix[2][0] in WALL_LIKE):
                 if self.vicinity_matrix[2][2] is WATER or self.vicinity_matrix[2][2] is WALL:
+                    self.texture_index = [10,17]
                     return wall_corner_bottom_lower_right_water_concave_hidden
                 elif self.vicinity_matrix[2][2] in FLOOR_LIKE:
+                    self.texture_index = [10,16]
                     return wall_corner_bottom_lower_right_floor_convex_hidden
             
             elif self.vicinity_matrix[0][2] is WATER and self.vicinity_matrix[2][0] in FLOOR_LIKE:
+                self.texture_index = [10,12]
                 return wall_corner_bottom_lower_right_water_left_border_hidden
             elif (self.vicinity_matrix[2][0] is WATER or self.vicinity_matrix[2][0] in WALL_LIKE) and self.vicinity_matrix[0][2] in FLOOR_LIKE:
+                self.texture_index = [10,11]
                 return wall_corner_bottom_lower_right_water_top_border_hidden
 
             elif self.vicinity_matrix[0][2] in FLOOR_LIKE and self.vicinity_matrix[2][0] in FLOOR_LIKE:
+                self.texture_index = [10,15]
                 return wall_corner_bottom_lower_right_water_convex_hidden
             elif self.vicinity_matrix[2][2] is WATER and (self.vicinity_matrix[0][2] in WALL_LIKE or self.vicinity_matrix[0][2] is WATER) and (self.vicinity_matrix[2][0] in WALL_LIKE or self.vicinity_matrix[2][0] is WATER):
+                self.texture_index = [10,17]
                 return wall_corner_bottom_lower_right_water_concave_hidden
 
         elif self.vicinity_matrix[2][2] in FLOOR_LIKE and self.vicinity_matrix[1][0] in WALL_LIKE:
             if self.vicinity_matrix[1][2] is WATER:
+                self.texture_index = [10,14]
                 return wall_corner_bottom_lower_right_water_bottom_border_hidden
             elif self.vicinity_matrix[2][1] is WATER:
+                self.texture_index = [10,13]
                 return wall_corner_bottom_lower_right_water_right_border_hidden
         elif self.vicinity_matrix[1][2] in FLOOR_LIKE:
             if self.vicinity_matrix[2][2] is WATER:
+                self.texture_index = [10,13]
                 return wall_corner_bottom_lower_right_water_right_border_hidden
             elif self.vicinity_matrix[2][0] is WATER or self.vicinity_matrix[2][0] in WALL_LIKE:
+                self.texture_index = [10,12]
                 return wall_corner_bottom_lower_right_water_left_border_hidden
         elif self.vicinity_matrix[1][2] is WATER and self.vicinity_matrix[2][2] is WATER and self.vicinity_matrix[2][1] in FLOOR_LIKE:
             if self.vicinity_matrix[0][2] not in FLOOR_LIKE:
+                self.texture_index = [10,14]
                 return wall_corner_bottom_lower_right_water_bottom_border_hidden
             else: 
-                return wall_corner_bottom_lower_left_hidden
+                self.texture_index = [10,19]
+                return wall_corner_bottom_lower_right_hidden
 
         #Lava
         #Lower left corner
         elif self.vicinity_matrix[1][0] is LAVA and self.vicinity_matrix[2][1] is LAVA:
             if self.vicinity_matrix[0][0] is LAVA and (self.vicinity_matrix[2][2] is LAVA or self.vicinity_matrix[2][2] in WALL_LIKE):
                 if self.vicinity_matrix[2][0] is LAVA or self.vicinity_matrix[2][0] is WALL:
+                    self.texture_index = [11,0]
                     return wall_corner_bottom_lower_left_lava_concave_hidden
                 elif self.vicinity_matrix[2][0] in FLOOR_LIKE:
+                    self.texture_index = [11,1]
                     return wall_corner_bottom_lower_left_floor_convex_hidden
             
             elif self.vicinity_matrix[0][0] is LAVA and self.vicinity_matrix[2][2] in FLOOR_LIKE:
+                self.texture_index = [11,5]
                 return wall_corner_bottom_lower_left_lava_right_border_hidden
             elif (self.vicinity_matrix[2][2] is LAVA or self.vicinity_matrix[2][2] in WALL_LIKE) and self.vicinity_matrix[0][0] in FLOOR_LIKE:
+                self.texture_index = [11,6]
                 return wall_corner_bottom_lower_left_lava_top_border_hidden
 
             elif self.vicinity_matrix[0][0] in FLOOR_LIKE and self.vicinity_matrix[2][2] in FLOOR_LIKE:
+                self.texture_index = [11,2]
                 return wall_corner_bottom_lower_left_lava_convex_hidden
             elif self.vicinity_matrix[2][0] is LAVA and (self.vicinity_matrix[0][0] in WALL_LIKE or self.vicinity_matrix[0][0] is LAVA) and (self.vicinity_matrix[2][2] in WALL_LIKE or self.vicinity_matrix[2][2] is LAVA):
+                self.texture_index = [11,0]
                 return wall_corner_bottom_lower_left_lava_concave_hidden
 
         elif self.vicinity_matrix[2][0] in FLOOR_LIKE and self.vicinity_matrix[1][2] in WALL_LIKE:
             if self.vicinity_matrix[1][0] is LAVA:
+                self.texture_index = [11,3]
                 return wall_corner_bottom_lower_left_lava_bottom_border_hidden
             elif self.vicinity_matrix[2][1] is LAVA:
+                self.texture_index = [11,4]
                 return wall_corner_bottom_lower_left_lava_left_border_hidden
         elif self.vicinity_matrix[1][0] in FLOOR_LIKE:
             if self.vicinity_matrix[2][2] is LAVA or self.vicinity_matrix[2][2] in WALL_LIKE:
+                self.texture_index = [11,4]
                 return wall_corner_bottom_lower_left_lava_left_border_hidden
             elif self.vicinity_matrix[2][0] is LAVA:
+                self.texture_index = [11,5]
                 return wall_corner_bottom_lower_left_lava_right_border_hidden
         elif self.vicinity_matrix[1][0] is LAVA and self.vicinity_matrix[2][0] is LAVA and self.vicinity_matrix[2][1] in FLOOR_LIKE:
             if self.vicinity_matrix[0][0] not in FLOOR_LIKE:
+                self.texture_index = [11,3]
                 return wall_corner_bottom_lower_left_lava_bottom_border_hidden
             else: 
+                self.texture_index = [10,18]
                 return wall_corner_bottom_lower_left_hidden
 
         #Lower right corner
         elif self.vicinity_matrix[1][2] is LAVA and self.vicinity_matrix[2][1] is LAVA:
             if self.vicinity_matrix[0][2] is LAVA and (self.vicinity_matrix[2][0] is LAVA or self.vicinity_matrix[2][0] in WALL_LIKE):
                 if self.vicinity_matrix[2][2] is LAVA or self.vicinity_matrix[2][2] is WALL:
+                    self.texture_index = [11,17]
                     return wall_corner_bottom_lower_right_lava_concave_hidden
                 elif self.vicinity_matrix[2][2] in FLOOR_LIKE:
+                    self.texture_index = [11,16]
                     return wall_corner_bottom_lower_right_floor_convex_hidden
             
             elif self.vicinity_matrix[0][2] is LAVA and self.vicinity_matrix[2][0] in FLOOR_LIKE:
+                self.texture_index = [11,12]
                 return wall_corner_bottom_lower_right_lava_left_border_hidden
             elif (self.vicinity_matrix[2][0] is LAVA or self.vicinity_matrix[2][0] in WALL_LIKE) and self.vicinity_matrix[0][2] in FLOOR_LIKE:
+                self.texture_index = [11,11]
                 return wall_corner_bottom_lower_right_lava_top_border_hidden
 
             elif self.vicinity_matrix[0][2] in FLOOR_LIKE and self.vicinity_matrix[2][0] in FLOOR_LIKE:
+                self.texture_index = [11,15]
                 return wall_corner_bottom_lower_right_lava_convex_hidden
             elif self.vicinity_matrix[2][2] is LAVA and (self.vicinity_matrix[0][2] in WALL_LIKE or self.vicinity_matrix[0][2] is LAVA) and (self.vicinity_matrix[2][0] in WALL_LIKE or self.vicinity_matrix[2][0] is LAVA):
+                self.texture_index = [11,17]
                 return wall_corner_bottom_lower_right_lava_concave_hidden
 
         elif self.vicinity_matrix[2][2] in FLOOR_LIKE and self.vicinity_matrix[1][0] in WALL_LIKE:
             if self.vicinity_matrix[1][2] is LAVA:
+                self.texture_index = [11,14]
                 return wall_corner_bottom_lower_right_lava_bottom_border_hidden
             elif self.vicinity_matrix[2][1] is LAVA:
+                self.texture_index = [11,13]
                 return wall_corner_bottom_lower_right_lava_right_border_hidden
         elif self.vicinity_matrix[1][2] in FLOOR_LIKE:
             if self.vicinity_matrix[2][2] is LAVA:
+                self.texture_index = [11,13]
                 return wall_corner_bottom_lower_right_lava_right_border_hidden
             elif self.vicinity_matrix[2][0] is LAVA or self.vicinity_matrix[2][0] in WALL_LIKE:
+                self.texture_index = [11,12]
                 return wall_corner_bottom_lower_right_lava_left_border_hidden
         elif self.vicinity_matrix[1][2] is LAVA and self.vicinity_matrix[2][2] is LAVA and self.vicinity_matrix[2][1] in FLOOR_LIKE:
             if self.vicinity_matrix[0][2] not in FLOOR_LIKE:
+                self.texture_index = [11,14]
                 return wall_corner_bottom_lower_right_lava_bottom_border_hidden
             else: 
-                return wall_corner_bottom_lower_left_hidden
+                self.texture_index = [10,19]
+                return wall_corner_bottom_lower_right_hidden
 
     def get_side_wall_hidden_section_image(self):
         if self.vicinity_matrix[1][0] in FLOOR_LIKE:
+            self.texture_index = random.choice([[9,0],[9,1]])
             return random.choice(wall_left)
        
         elif self.vicinity_matrix[1][2] in FLOOR_LIKE:
+            self.texture_index = random.choice([[9,2],[9,3]])
             return random.choice(wall_right)
         
         elif self.vicinity_matrix[1][0] in LIQUIDS:
             if self.vicinity_matrix[0][0] in FLOOR_LIKE:
                 if self.vicinity_matrix[1][0] is WATER:
+                    self.texture_index = [9,7]
                     return wall_left_water_border_top
                 else:
+                    self.texture_index = [9,15]
                     return wall_left_lava_border_top
 
             elif self.vicinity_matrix[2][0] in FLOOR_LIKE:
                 if self.vicinity_matrix[1][0] is WATER:
+                    self.texture_index = [9,6]
                     return wall_left_water_border_bottom
                 else:
+                    self.texture_index = [9,14]
                     return wall_left_lava_border_bottom
 
             else:
                 if self.vicinity_matrix[1][0] is WATER:
+                    self.texture_index = random.choice([[9,4],[9,5]])
                     return random.choice(wall_left_water)
                 else:
+                    self.texture_index = random.choice([[9,12],[9,13]])
                     return random.choice(wall_left_lava)
 
         elif self.vicinity_matrix[1][2] in LIQUIDS:
             if self.vicinity_matrix[0][2] in FLOOR_LIKE:
                 if self.vicinity_matrix[1][2] is WATER:
+                    self.texture_index = [9,8]
                     return wall_right_water_border_top
                 else:
+                    self.texture_index = [9,16]
                     return wall_right_lava_border_top
 
             elif self.vicinity_matrix[2][2] in FLOOR_LIKE:
                 if self.vicinity_matrix[1][2] is WATER:
+                    self.texture_index = [9,9]
                     return wall_right_water_border_bottom
                 else:
+                    self.texture_index = [9,17]
                     return wall_right_lava_border_bottom
 
             else:
                 if self.vicinity_matrix[1][2] is WATER:
+                    self.texture_index = random.choice([[9,10],[9,11]])
                     return random.choice(wall_right_water)
                 else:
+                    self.texture_index = random.choice([[9,18],[9,19]])
                     return random.choice(wall_right_lava)
 
         else:
+            self.texture_index = [4,17]
             return blank
 
     def get_top_wall_hidden_section_image(self):
@@ -706,155 +858,204 @@ class Tile(pygame.sprite.Sprite):
         self.is_convex = True
         if self.vicinity_matrix[1][0] not in WALL_LIKE:
             if self.vicinity_matrix[1][0] in FLOOR_LIKE and (self.vicinity_matrix[0][1] in FLOOR_LIKE or self.vicinity_matrix[0][2] in FLOOR_LIKE):
+                self.texture_index = [6,0]
                 return wall_top_left_convex_floor
             elif self.vicinity_matrix[1][0] in LIQUIDS and self.vicinity_matrix[0][1] in LIQUIDS:
                 if self.vicinity_matrix[0][0] in FLOOR_LIKE:
                     if self.vicinity_matrix[1][0] is WATER:
+                        self.texture_index = [7,1]
                         return wall_top_left_convex_water_floor_convex
                     else:
+                        self.texture_index = [8,1]
                         return wall_top_left_convex_lava_floor_convex
 
                 elif self.vicinity_matrix[2][0] in IMPASSABLE_TILES and self.vicinity_matrix[0][2] in IMPASSABLE_TILES:
                     if self.vicinity_matrix[1][0] is WATER:
+                        self.texture_index = [7,0]
                         return wall_top_left_convex_water_concave
                     else:
+                        self.texture_index = [8,0]
                         return wall_top_left_convex_lava_concave
 
                 elif self.vicinity_matrix[2][0] in FLOOR_LIKE and self.vicinity_matrix[0][2] in FLOOR_LIKE:
                     if self.vicinity_matrix[1][0] is WATER:
+                        self.texture_index = [7,2]
                         return wall_top_left_convex_water_convex
                     else:
+                        self.texture_index = [8,2]
                         return wall_top_left_convex_lava_convex
 
                 elif self.vicinity_matrix[2][0] in FLOOR_LIKE:
                     if self.vicinity_matrix[1][0] is WATER:
+                        self.texture_index = [7,6]
                         return wall_top_left_convex_water_bottom_border
                     else:
+                        self.texture_index = [8,6]
                         return wall_top_left_convex_lava_bottom_border
 
                 elif self.vicinity_matrix[0][2] in FLOOR_LIKE:
                     if self.vicinity_matrix[1][0] is WATER:
+                        self.texture_index = [7,5]
                         return wall_top_left_convex_water_right_border
                     else:
+                        self.texture_index = [8,5]
                         return wall_top_left_convex_lava_right_border
 
             elif self.vicinity_matrix[0][1] in FLOOR_LIKE and self.vicinity_matrix[1][0] in LIQUIDS:
                 if self.vicinity_matrix[2][0] not in FLOOR_LIKE:
                     if self.vicinity_matrix[1][0] is WATER:
+                        self.texture_index = [7,3]
                         return wall_top_left_convex_water_top_border
                     else:
+                        self.texture_index = [8,3]
                         return wall_top_left_convex_lava_top_border              
                 else:
+                    self.texture_index = [6,0]
                     return wall_top_left_convex_floor
 
             elif self.vicinity_matrix[1][0] in FLOOR_LIKE and self.vicinity_matrix[0][1] in LIQUIDS:
                 if self.vicinity_matrix[0][1] is WATER:
+                    self.texture_index = [7,4]
                     return wall_top_left_convex_water_left_border
                 else:
+                    self.texture_index = [8,4]
                     return wall_top_left_convex_lava_left_border 
         
         #Top right wall convex
         if self.vicinity_matrix[1][2] not in WALL_LIKE:
             if self.vicinity_matrix[1][2] in FLOOR_LIKE and (self.vicinity_matrix[0][1] in FLOOR_LIKE or self.vicinity_matrix[0][0] in FLOOR_LIKE):
+                self.texture_index = [6,3]
                 return wall_top_right_convex_floor
 
             elif self.vicinity_matrix[1][2] in LIQUIDS and self.vicinity_matrix[0][1] in LIQUIDS:
                 if self.vicinity_matrix[0][2] in FLOOR_LIKE:
                     if self.vicinity_matrix[1][2] is WATER:
+                        self.texture_index = [7,18]
                         return wall_top_right_convex_water_floor_convex
                     else:
+                        self.texture_index = [8,18]
                         return wall_top_right_convex_lava_floor_convex 
 
                 elif self.vicinity_matrix[2][2] in IMPASSABLE_TILES and self.vicinity_matrix[0][0] in IMPASSABLE_TILES:
                     if self.vicinity_matrix[1][2] is WATER:
+                        self.texture_index = [7,19]
                         return wall_top_right_convex_water_concave
                     else:
+                        self.texture_index = [8,19]
                         return wall_top_right_convex_lava_concave 
 
                 elif self.vicinity_matrix[2][2] in FLOOR_LIKE and self.vicinity_matrix[0][0] in FLOOR_LIKE:
                     if self.vicinity_matrix[1][2] is WATER:
+                        self.texture_index = [7,17]
                         return wall_top_right_convex_water_convex
                     else:
+                        self.texture_index = [8,17]
                         return wall_top_right_convex_lava_convex
 
                 elif self.vicinity_matrix[2][2] in FLOOR_LIKE:
                     if self.vicinity_matrix[1][2] is WATER:
+                        self.texture_index = [7,13]
                         return wall_top_right_convex_water_bottom_border
                     else:
+                        self.texture_index = [8,13]
                         return wall_top_right_convex_lava_bottom_border                    
 
                 elif self.vicinity_matrix[0][0] in FLOOR_LIKE:
                     if self.vicinity_matrix[1][2] is WATER:
+                        self.texture_index = [7,14]
                         return wall_top_right_convex_water_left_border
                     else:
+                        self.texture_index = [8,14]
                         return wall_top_right_convex_lava_left_border                      
 
             elif self.vicinity_matrix[0][1] in FLOOR_LIKE and self.vicinity_matrix[1][2] in LIQUIDS:
                 if self.vicinity_matrix[2][2] not in FLOOR_LIKE:
                     if self.vicinity_matrix[1][2] is WATER:
+                        self.texture_index = [7,16]
                         return wall_top_right_convex_water_top_border
                     else:
+                        self.texture_index = [8,16]
                         return wall_top_right_convex_lava_top_border                      
                 else:
+                    self.texture_index = [6,3]
                     return wall_top_right_convex_floor
 
             elif self.vicinity_matrix[1][2] in FLOOR_LIKE and self.vicinity_matrix[0][1] in LIQUIDS:
                 if self.vicinity_matrix[0][1] is WATER:
+                    self.texture_index = [7,15]
                     return wall_top_right_convex_water_right_border
                 else:
+                    self.texture_index = [8,15]
                     return wall_top_right_convex_lava_right_border 
 
         #Top middle wall
         if self.vicinity_matrix[1][0] in WALL_LIKE and self.vicinity_matrix[1][2] in WALL_LIKE:
             if self.vicinity_matrix[0][1] in FLOOR_LIKE:
+                self.texture_index = random.choice([[6,1],[6,2]])
                 return random.choice(wall_top_floor)
             elif self.vicinity_matrix[0][1] in LIQUIDS:
                 if self.vicinity_matrix[0][0] in IMPASSABLE_TILES and self.vicinity_matrix[0][2] in IMPASSABLE_TILES:
                     if self.vicinity_matrix[0][1] is WATER:
+                        self.texture_index = random.choice([[7,9],[7,10]])
                         return random.choice(wall_top_water)
                     else:
+                        self.texture_index = random.choice([[8,9],[8,10]])
                         return random.choice(wall_top_lava)
 
                 elif self.vicinity_matrix[0][0] in FLOOR_LIKE:
                     if self.vicinity_matrix[0][1] is WATER:
+                        self.texture_index = random.choice([[7,7],[7,8]])
                         return random.choice(wall_top_water_left_border)
                     else:
+                        self.texture_index = random.choice([[8,7],[8,8]])
                         return random.choice(wall_top_lava_left_border)
 
                 elif self.vicinity_matrix[0][2] in FLOOR_LIKE:
                     if self.vicinity_matrix[0][1] is WATER:
+                        self.texture_index = random.choice([[7,11],[7,12]])
                         return random.choice(wall_top_water_right_border)
                     else:
+                        self.texture_index = random.choice([[8,11],[8,12]])
                         return random.choice(wall_top_lava_right_border)
 
     def get_side_wall_hidden_concave_image(self):
         if self.vicinity_matrix[2][0] not in WALL_LIKE and self.vicinity_matrix[1][0] in WALL_LIKE:
+            self.texture_index = [5,7]
             return wall_left_primary_01
         elif self.vicinity_matrix[2][2] not in WALL_LIKE and self.vicinity_matrix[1][2] in WALL_LIKE:
+            self.texture_index = [5,8]
             return wall_right_primary_01
         elif self.vicinity_matrix[0][0] not in WALL_LIKE:
             if self.vicinity_matrix[0][0] in FLOOR_LIKE:
+                self.texture_index = [6,15]
                 return wall_bottom_right_concave_floor_hidden
             elif self.vicinity_matrix[0][0] is WATER:
+                self.texture_index = [6,17]
                 return wall_bottom_right_concave_water_hidden
             elif self.vicinity_matrix[0][0] is LAVA:
+                self.texture_index = [6,19]
                 return wall_bottom_right_concave_lava_hidden
         elif self.vicinity_matrix[0][2] not in WALL_LIKE:
             if self.vicinity_matrix[0][2] in FLOOR_LIKE:
+                self.texture_index = [6,14]
                 return wall_bottom_left_concave_floor_hidden
             elif self.vicinity_matrix[0][2] is WATER:
+                self.texture_index = [6,16]
                 return wall_bottom_left_concave_water_hidden
             elif self.vicinity_matrix[0][2] is LAVA:
+                self.texture_index = [6,18]
                 return wall_bottom_left_concave_lava_hidden
 
     def get_side_wall_primary_image(self):
         if self.vicinity_matrix[2][0] not in WALL_LIKE:
+            self.texture_index = random.choice([[5,4],[5,5],[5,6]])
             if self.vicinity_matrix[0][1] in WALL_LIKE: 
                 return random.choice(wall_left)
             else:
                 return wall_left_primary_01
         
         elif self.vicinity_matrix[2][2] not in WALL_LIKE:
+            self.texture_index = random.choice([[5,9],[5,10],[5,11]])
             if self.vicinity_matrix[0][1] in WALL_LIKE:
                 return random.choice(wall_right)
             else:
@@ -862,6 +1063,7 @@ class Tile(pygame.sprite.Sprite):
 
         elif self.tile_index[1] == 0:
             grid_two_squares_south_right = level_painter.level_layout[self.tile_index[0]+2][self.tile_index[1]+1]
+            self.texture_index = random.choice([[5,9],[5,10],[5,11]])
             if grid_two_squares_south_right not in WALL_LIKE:
                 if self.vicinity_matrix[0][1] in WALL_LIKE:
                     return random.choice(wall_right)
@@ -870,6 +1072,7 @@ class Tile(pygame.sprite.Sprite):
         
         elif self.tile_index[1] == len(level_painter.level_layout[0])-1:
             grid_two_squares_south_left = level_painter.level_layout[self.tile_index[0]+2][self.tile_index[1]-1]
+            self.texture_index = random.choice([[5,4],[5,5],[5,6]])
             if grid_two_squares_south_left not in WALL_LIKE:
                 if self.vicinity_matrix[0][1] in WALL_LIKE:
                     return random.choice(wall_left)
@@ -879,12 +1082,14 @@ class Tile(pygame.sprite.Sprite):
             grid_two_squares_south_left = level_painter.level_layout[self.tile_index[0]+2][self.tile_index[1]-1]
             grid_two_squares_south_right = level_painter.level_layout[self.tile_index[0]+2][self.tile_index[1]+1]
             if grid_two_squares_south_left not in WALL_LIKE:
+                self.texture_index = random.choice([[5,4],[5,5],[5,6]])
                 if self.vicinity_matrix[0][1] in WALL_LIKE:
                     return random.choice(wall_left)
                 else:
                     return wall_left_primary_01
             
             elif grid_two_squares_south_right not in WALL_LIKE:
+                self.texture_index = random.choice([[5,9],[5,10],[5,11]])
                 if self.vicinity_matrix[0][1] in WALL_LIKE:
                     return random.choice(wall_right)
                 else:
@@ -894,18 +1099,22 @@ class Tile(pygame.sprite.Sprite):
         if self.tile_index[1] == 0:
             grid_three_squares_south_right = level_painter.level_layout[self.tile_index[0]+3][self.tile_index[1]+1]
             if grid_three_squares_south_right not in WALL_LIKE:
-                    return wall_top_left_concave_hidden
+                self.texture_index = [5,12]
+                return wall_top_left_concave_hidden
         
         elif self.tile_index[1] == len(level_painter.level_layout[0])-1:
             grid_three_squares_south_left = level_painter.level_layout[self.tile_index[0]+3][self.tile_index[1]-1]
             if grid_three_squares_south_left not in WALL_LIKE:
+                self.texture_index = [5,13]
                 return wall_top_right_concave_hidden
         else:
             grid_three_squares_south_left = level_painter.level_layout[self.tile_index[0]+3][self.tile_index[1]-1]
             grid_three_squares_south_right = level_painter.level_layout[self.tile_index[0]+3][self.tile_index[1]+1]
             if grid_three_squares_south_left not in WALL_LIKE:
+                self.texture_index = [5,13]
                 return wall_top_right_concave_hidden
             elif grid_three_squares_south_right not in WALL_LIKE:
+                self.texture_index = [5,12]
                 return wall_top_left_concave_hidden
 
     def get_level_entrance_hidden_image(self):

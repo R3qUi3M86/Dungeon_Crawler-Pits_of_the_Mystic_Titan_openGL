@@ -61,7 +61,7 @@ class Monster(pygame.sprite.Sprite):
         self.direct_proximity_monsters = []
         self.direct_proximity_items = []
         self.direct_proximity_projectiles = []
-        self.map_position = int(self.tile_index[1] * level_painter.TILE_SIZE[X]+screen_width//2), int(self.tile_index[0] * level_painter.TILE_SIZE[Y] + screen_height//2)
+        self.map_position = int(self.tile_index[1] * level_painter.TILE_SIZE[X]+TILE_SIZE[X]//2), int(((level_painter.level_y_size-1) - self.tile_index[0]) * level_painter.TILE_SIZE[Y] + TILE_SIZE[Y]//2)
         self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1],2)
         
         ###Object ID###

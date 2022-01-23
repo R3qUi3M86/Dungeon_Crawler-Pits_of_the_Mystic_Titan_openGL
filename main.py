@@ -278,7 +278,7 @@ def main_game_loop():
         get_player_mouse_input()
 
         #Updates
-        cursor.cursor.update()
+        cursor.cursor.update(mode=cursor.MAP_MODE)
         entity_manager.update_all_objects_position_in_far_proximity()
         entity_manager.update_all_objects_in_far_proximity()
         collision_manager.wall_hider_collision()
