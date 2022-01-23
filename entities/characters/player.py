@@ -33,7 +33,9 @@ class Hero(pygame.sprite.Sprite):
         self.direct_proximity_items = []
         self.direct_proximity_projectiles = []
         self.position = position[0], position[1] + self.IMAGE_DISPLAY_CORRECTION
-        self.map_position = 0,0
+        self.map_position = 0, 0
+        self.texture_index = [0, 6, 0]
+        self.z_offset = 1000 + screen_height//2
 
         ###Object ID###
         self.id = PLAYER_ID
