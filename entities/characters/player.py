@@ -34,7 +34,7 @@ class Hero(pygame.sprite.Sprite):
         self.direct_proximity_projectiles = []
         self.position = position[0], position[1] + self.IMAGE_DISPLAY_CORRECTION
         self.map_position = 0, 0
-        self.texture_index = [0, 6, 0]
+        self.texture_index = [0, 6, 0, 0]
         self.z_offset = 1000 + screen_height//2
 
         ###Object ID###
@@ -209,25 +209,39 @@ class Hero(pygame.sprite.Sprite):
             
             if self.is_living:
                 self.walking_animation()
+                self.texture_index[2] = 0
+                self.texture_index[3] = int(self.character_walk_index[1])
                 self.image = self.character_walk[self.character_walk_index[0]][int(self.character_walk_index[1])]
 
                 if self.is_attacking == True:
                     if self.weapons[self.selected_weapon].is_ready_to_use and (self.ammo[self.selected_weapon] > 0 or self.ammo[self.selected_weapon] == -1):
-                        if self.selected_weapon in MELEE_WEAPONS:             
+                        if self.selected_weapon in MELEE_WEAPONS:          
                             self.character_melee_attack_animation()
+                            self.texture_index[2] = 2
+                            self.texture_index[3] = int(self.character_attack_index[1])  
                         elif self.selected_weapon in RANGED_WEAPONS:
                             self.character_ranged_attack_animation()
+                            self.texture_index[2] = 2
+                            self.texture_index[3] = int(self.character_attack_index[1])  
                     else:
                         self.is_attacking = False
 
                 elif self.is_in_pain == True:
                     self.character_pain_animation()
+                    self.texture_index[2] = 1
+                    self.texture_index[3] = 0  
             
             elif self.is_dying == True:
                 self.character_death_animation()
+                self.texture_index[1] = 0
+                self.texture_index[2] = 3
+                self.texture_index[3] = int(self.character_death_index)
 
             elif self.is_overkilled == True:
                 self.character_overkill_animation()
+                self.texture_index[1] = 0
+                self.texture_index[2] = 4
+                self.texture_index[3] = int(self.character_overkill_index)
 
     #Getters
     def get_item_by_name(self, item_name):
@@ -298,8 +312,10 @@ class Hero(pygame.sprite.Sprite):
     def character_walk_backward_animation(self):
         if self.speed_vector[0] != 0 or self.speed_vector[1] != 0:
             self.character_walk_index[1] -= 0.1 * t_ctrl.dt
+            self.texture_index[2] -= 0.1 * t_ctrl.dt
             if self.character_walk_index[1] <= -4:
                 self.character_walk_index[1] = 0
+                self.texture_index[2] = 0
             self.image = self.character_walk[self.character_walk_index[0]][int(self.character_walk_index[1])]
 
     def character_melee_attack_animation(self):
@@ -347,6 +363,7 @@ class Hero(pygame.sprite.Sprite):
     def set_character_animation_direction_indices(self):
         for sector in SECTORS:
             if sector == self.facing_direction:
+                self.texture_index[1] = sector
                 self.character_walk_index[0] = sector
                 self.character_attack_index[0] = sector
                 self.character_pain_index = sector

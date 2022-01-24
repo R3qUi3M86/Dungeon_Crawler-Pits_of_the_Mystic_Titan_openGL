@@ -2,12 +2,17 @@ from OpenGL.raw.GL.VERSION.GL_1_0 import GL_LINEAR
 from OpenGL.GL import *
 import pygame.image
 import pygame.surface
+from pygame import SRCALPHA
 from pygame.transform import flip
 from OpenGL.GL import glBindTexture, glTexParameteri, glTexParameterf, glTexImage3D,glTexSubImage3D, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_REPEAT, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER, GL_NEAREST, GL_RGBA, GL_UNSIGNED_BYTE
 from images.level.cave_images import cave_images
-from images.level.cave_images import wall_top_water_01
+from images.characters.fighter_images import *
+
+texture_no = 0
 
 def get_array_texture(texture, object_index=0):
+    global texture_no
+    
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture)
     
     #Set the texture wrapping params
@@ -21,13 +26,50 @@ def get_array_texture(texture, object_index=0):
 
     #Image loading
     #img = flip(cave_images, False, True)
-    img = cave_images
+    if object_index == 0:
+        img = cave_images
+    elif object_index == 1:
+        img_array = [fighter_sprite_sheet]
+        sheet_index_map_array = [fighter_sheet_index_map]
+        sheet_cell_size_array = [fighter_sheet_cell_size]
+    else:
+        img = cave_images
 
-    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 16, 16, 240, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
-    for x in range(12):
-        for y in range(20):
-            sub_img = flip(img.subsurface((y*16,x*16,16,16)), False, True)
-            img_data = pygame.image.tostring(sub_img, "RGBA")
-            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, (x*20)+y, 16, 16, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
+    if object_index == 0:
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 16, 16, 240, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+        for x in range(12):
+            for y in range(20):
+                sub_img = flip(img.subsurface((y*16,x*16,16,16)), False, True)
+                img_data = pygame.image.tostring(sub_img, "RGBA")
+                glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_no, 16, 16, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
+    
+    elif object_index == 1:
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 256, 256, 242, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+        for n in img_array:
+            create_entity_texture(img_array[n], sheet_index_map_array[n], sheet_cell_size_array[n])
+
+    else:
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 16, 16, 240, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+        for x in range(12):
+            for y in range(20):
+                sub_img = flip(img.subsurface((y*16,x*16,16,16)), False, True)
+                img_data = pygame.image.tostring(sub_img, "RGBA")
+                glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_no, 16, 16, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
+                texture_no += 1
 
     return texture
+
+def create_entity_texture(img_sprite_sheet, sheet_index_map, sheet_cell_size):
+    global texture_no
+
+    for x in range(len(sheet_index_map)):
+        for y in range(sheet_index_map[x]):
+            sub_img = flip(img_sprite_sheet.subsurface((y*sheet_cell_size[x][0], x*sheet_cell_size[x][1], sheet_cell_size[x][0], sheet_cell_size[x][1])), False, True)
+            entity_surf = pygame.Surface((256,256), SRCALPHA)
+            entity_surf_rect = entity_surf.get_rect()
+            sub_img_rect = sub_img.get_rect()
+            sub_img_rect.midbottom = entity_surf_rect.midbottom
+            entity_surf.blit(sub_img, sub_img_rect)
+            img_data = pygame.image.tostring(entity_surf, "RGBA")
+            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_no, sheet_cell_size[x][0], sheet_cell_size[x][1], 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
+            texture_no += 1

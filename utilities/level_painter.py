@@ -128,15 +128,6 @@ def get_proximity_matrix_for_tile_index(index_x_y):
 
     return vicinity_matrix
 
-def get_level_surface(surface_type=HIDDEN):
-    if surface_type is HIDDEN:
-        return pygame.Surface((len(level_layout[0])*TILE_SIZE[0]+screen_width, len(level_layout)*TILE_SIZE[1]+screen_height),depth=16)
-    # else:
-    #     return pygame.Surface((((len(level_layout[0])*TILE_SIZE[0])+screen_width,(len(level_layout)*TILE_SIZE[1])+screen_height)), pygame.SRCALPHA, 32)
-
-def get_level_surface_translation_vector():
-    return math.floor(screen_width//2-entity_manager.hero.map_position[0]),math.floor(screen_height//2-entity_manager.hero.map_position[1])
-
 #Conditions
 def cell_is_starting_position(row_index,col_index,cell):
     if level_layout[row_index-1][col_index-1] == ENTRANCE and level_layout[row_index-1][col_index] == ENTRANCE and level_layout[row_index-1][col_index+1] == ENTRANCE and cell == FLOOR:

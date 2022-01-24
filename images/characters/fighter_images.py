@@ -78,6 +78,13 @@ character_pain_south_west = pygame.image.load("images/characters/fighter/south_w
 character_pain_south      = pygame.image.load("images/characters/fighter/south_pain.png").convert()
 character_pain_south_east = pygame.image.load("images/characters/fighter/south_east_pain.png").convert()
 
+fighter_sprite_sheet = pygame.image.load("images/characters/fighter/sprite_sheet.png").convert_alpha()
+fighter_sheet_index_map = [7, 7, 7, 7, 7, 7, 7, 7, 7, 10]
+fighter_sheet_cell_size = []
+for i in range(10):
+    fighter_sheet_cell_size.append([128, 128])
+
+
 character_walk =[[character_walk_east1,character_walk_east2,character_walk_east3,character_walk_east4],
                 [character_walk_north_east1,character_walk_north_east2,character_walk_north_east3,character_walk_north_east4],
                 [character_walk_north1,character_walk_north2,character_walk_north3,character_walk_north4],
