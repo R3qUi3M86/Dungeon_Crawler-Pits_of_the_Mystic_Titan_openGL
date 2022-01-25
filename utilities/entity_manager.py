@@ -443,6 +443,8 @@ def update_all_objects_in_far_proximity():
     for liquid_sprite in far_proximity_level_liquids_sprites_list:
         liquid_sprite.update()
 
+    instance_renderer.generate_character_instance_buffer([hero])
+
 
 def update_all_objects_position_in_far_proximity():
     hero.update_position(hero.speed_vector)

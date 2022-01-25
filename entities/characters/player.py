@@ -1,5 +1,6 @@
 import pygame
 import random
+import pyrr
 from settings import *
 from sounds import sound_player
 from utilities import t_ctrl
@@ -15,6 +16,8 @@ from entities.colliders.collider import Collider
 from entities.items.item import Item
 
 IMAGE_DISPLAY_CORRECTION = 8
+
+scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([16, 16, 1]))
 
 class Hero(pygame.sprite.Sprite):
     def __init__(self,position):
@@ -34,8 +37,12 @@ class Hero(pygame.sprite.Sprite):
         self.direct_proximity_projectiles = []
         self.position = position[0], position[1] + self.IMAGE_DISPLAY_CORRECTION
         self.map_position = 0, 0
+        self.color = [0,0,0]
         self.texture_index = [0, 6, 0, 0]
+        self.texture_no = 42
         self.z_offset = 1000 + screen_height//2
+        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,0]))
+        self.model = scale_matrix.flatten()
 
         ###Object ID###
         self.id = PLAYER_ID
@@ -139,6 +146,8 @@ class Hero(pygame.sprite.Sprite):
         self.increment_all_items_cooldown()
         self.update_animation()
         self.rect = self.image.get_rect(midbottom = (self.position))
+        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,self.z_offset]))
+        self.model = scale_matrix.flatten()
 
     def update_position(self,vector):
         traveled_distance_x = 0
@@ -233,15 +242,27 @@ class Hero(pygame.sprite.Sprite):
             
             elif self.is_dying == True:
                 self.character_death_animation()
-                self.texture_index[1] = 0
-                self.texture_index[2] = 3
+                self.texture_index[1] = 8
+                self.texture_index[2] = 0
                 self.texture_index[3] = int(self.character_death_index)
 
             elif self.is_overkilled == True:
                 self.character_overkill_animation()
-                self.texture_index[1] = 0
-                self.texture_index[2] = 4
+                self.texture_index[1] = 9
+                self.texture_index[2] = 0
                 self.texture_index[3] = int(self.character_overkill_index)
+
+            self.update_texture_no()
+
+    def update_texture_no(self):
+        row_offset = self.texture_index[1] * 7
+        col_offset = self.texture_index[3]
+        if self.texture_index[2] == 1:
+            col_offset += 4
+        elif self.texture_index[2] == 2:
+            col_offset += 5
+
+        self.texture_no = row_offset + col_offset
 
     #Getters
     def get_item_by_name(self, item_name):

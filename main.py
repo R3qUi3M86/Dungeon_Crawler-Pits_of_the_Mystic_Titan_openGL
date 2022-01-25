@@ -189,6 +189,7 @@ def draw_sprites():
     # screen.blit(level_painter.level_surface, (0,0), (-translation_vector[0],-translation_vector[1],screen_width,screen_height))
     shader.update_camera(math.floor(entity_manager.hero.map_position[0]),math.floor(entity_manager.hero.map_position[1]))
     instance_renderer.render_level_tiles()
+    instance_renderer.render_characters()
 
     for tile in entity_manager.far_proximity_level_liquids_sprites_list:
         if tile.is_animated:

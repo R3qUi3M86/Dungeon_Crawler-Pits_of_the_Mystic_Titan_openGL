@@ -31,7 +31,9 @@ void main()
     if (a_object_type == 0){
         z_texture = 20*a_tex_index.x + a_tex_index.y;
     }
-    else{
+    else if (a_object_type == 1){
+        z_texture = a_tex_index.x;
+    } else {
         z_texture = 0;
     }
 }

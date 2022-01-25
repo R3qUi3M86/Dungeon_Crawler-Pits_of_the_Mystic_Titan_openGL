@@ -12,6 +12,8 @@ texture_no = 0
 
 def get_array_texture(texture, object_index=0):
     global texture_no
+
+    texture_no = 0
     
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture)
     
@@ -42,11 +44,12 @@ def get_array_texture(texture, object_index=0):
                 sub_img = flip(img.subsurface((y*16,x*16,16,16)), False, True)
                 img_data = pygame.image.tostring(sub_img, "RGBA")
                 glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_no, 16, 16, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
+                texture_no += 1
     
     elif object_index == 1:
         glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 256, 256, 242, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
-        for n in img_array:
-            create_entity_texture(img_array[n], sheet_index_map_array[n], sheet_cell_size_array[n])
+        for n, img in enumerate(img_array):
+            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n])
 
     else:
         glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 16, 16, 240, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
@@ -68,7 +71,7 @@ def create_entity_texture(img_sprite_sheet, sheet_index_map, sheet_cell_size):
             entity_surf = pygame.Surface((256,256), SRCALPHA)
             entity_surf_rect = entity_surf.get_rect()
             sub_img_rect = sub_img.get_rect()
-            sub_img_rect.midbottom = entity_surf_rect.midbottom
+            sub_img_rect.center = entity_surf_rect.center
             entity_surf.blit(sub_img, sub_img_rect)
             img_data = pygame.image.tostring(entity_surf, "RGBA")
             glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_no, sheet_cell_size[x][0], sheet_cell_size[x][1], 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
