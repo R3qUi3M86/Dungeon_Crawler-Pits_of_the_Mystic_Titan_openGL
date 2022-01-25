@@ -218,9 +218,7 @@ def generate_character_instance_buffer(character_sprites):
     character_temp_inst_buffer = {}
 
     for sprite in character_sprites:
-        x_offset = sprite.tile_index[1] + 0.5
-        y_offset = ((level_painter.level_y_size-1) - sprite.tile_index[0]) + 0.5
-        character_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, x_offset, y_offset, sprite.z_offset, 
+        character_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, 0, 0.5, sprite.z_offset, 
                                                            sprite.model, sprite.texture_no, 0, 1])
 
     update_character_instance_buffer()
@@ -233,7 +231,7 @@ def update_character_temp_instance_buffer(char_sprite, flag):
         del tile_temp_inst_buffer[char_sprite.id]
     
     elif flag == ADD:
-        tile_temp_inst_buffer[char_sprite.id] = np.hstack([char_sprite.color, 0, 0, char_sprite.z_offset, 
+        tile_temp_inst_buffer[char_sprite.id] = np.hstack([char_sprite.color, 0, 0.5, char_sprite.z_offset, 
                                                            char_sprite.model, char_sprite.texture_no, 0, 1])
 
 def update_character_instance_buffer():

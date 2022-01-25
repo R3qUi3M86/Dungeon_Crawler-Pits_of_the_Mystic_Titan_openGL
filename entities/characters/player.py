@@ -1,6 +1,7 @@
 import pygame
 import random
 import pyrr
+import math
 from settings import *
 from sounds import sound_player
 from utilities import t_ctrl
@@ -17,7 +18,7 @@ from entities.items.item import Item
 
 IMAGE_DISPLAY_CORRECTION = 8
 
-scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([16, 16, 1]))
+scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
 
 class Hero(pygame.sprite.Sprite):
     def __init__(self,position):
@@ -146,8 +147,8 @@ class Hero(pygame.sprite.Sprite):
         self.increment_all_items_cooldown()
         self.update_animation()
         self.rect = self.image.get_rect(midbottom = (self.position))
-        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,self.z_offset]))
-        self.model = scale_matrix.flatten()
+        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-IMAGE_DISPLAY_CORRECTION),0]))
+        self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
 
     def update_position(self,vector):
         traveled_distance_x = 0
@@ -226,8 +227,6 @@ class Hero(pygame.sprite.Sprite):
                     if self.weapons[self.selected_weapon].is_ready_to_use and (self.ammo[self.selected_weapon] > 0 or self.ammo[self.selected_weapon] == -1):
                         if self.selected_weapon in MELEE_WEAPONS:          
                             self.character_melee_attack_animation()
-                            self.texture_index[2] = 2
-                            self.texture_index[3] = int(self.character_attack_index[1])  
                         elif self.selected_weapon in RANGED_WEAPONS:
                             self.character_ranged_attack_animation()
                             self.texture_index[2] = 2
@@ -334,9 +333,8 @@ class Hero(pygame.sprite.Sprite):
         if self.speed_vector[0] != 0 or self.speed_vector[1] != 0:
             self.character_walk_index[1] -= 0.1 * t_ctrl.dt
             self.texture_index[2] -= 0.1 * t_ctrl.dt
-            if self.character_walk_index[1] <= -4:
-                self.character_walk_index[1] = 0
-                self.texture_index[2] = 0
+            if self.character_walk_index[1] <= 0:
+                self.character_walk_index[1] = 3.9
             self.image = self.character_walk[self.character_walk_index[0]][int(self.character_walk_index[1])]
 
     def character_melee_attack_animation(self):
@@ -351,12 +349,15 @@ class Hero(pygame.sprite.Sprite):
             self.is_attacking = False
             self.has_attacked = False
             self.character_attack_index[1] = 0
+            self.texture_index[2] = 0
             self.weapons[self.selected_weapon].is_ready_to_use = False
             if self.ammo[weapon.NAME] != -1:
                 self.ammo[weapon.NAME] -= 1
         
         if self.character_attack_index[1] != 0 or pygame.mouse.get_pressed()[0]:
             self.image = self.character_attack[self.character_attack_index[0]][int(self.character_attack_index[1])]
+            self.texture_index[2] = 2
+            self.texture_index[3] = int(self.character_attack_index[1]) 
 
     def character_ranged_attack_animation(self):
         weapon = self.weapons[self.selected_weapon]
