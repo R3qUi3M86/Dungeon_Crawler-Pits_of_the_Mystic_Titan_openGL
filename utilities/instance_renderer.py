@@ -3,6 +3,7 @@ import numpy as np
 import pyrr
 from utilities import shader
 from utilities import level_painter
+from utilities.constants import HIDDEN, VISIBLE
 from utilities.texture_array_loader import get_array_texture
 from utilities.texture_loader import get_texture
 from images.level.cave_images import wall_top_left_concave_hidden
@@ -172,10 +173,14 @@ def merge_tile_buffers():
 
     merged_tile_inst_arr_len = tile_inst_arr_len + prim_tile_inst_arr_len + sec_tile_inst_arr_len
 
-def bind_tile_instance_buffer():
+def bind_tile_instance_buffer(wall_drawing_mode):
     glBindVertexArray(tilesVAO)
     glBindBuffer(GL_ARRAY_BUFFER, tile_inst_VBO)
-    glBufferData(GL_ARRAY_BUFFER, merged_tile_inst_buffer.nbytes, merged_tile_inst_buffer, GL_STATIC_DRAW)
+    
+    if wall_drawing_mode == VISIBLE:
+        glBufferData(GL_ARRAY_BUFFER, merged_tile_inst_buffer.nbytes, merged_tile_inst_buffer, GL_STATIC_DRAW)
+    elif wall_drawing_mode == HIDDEN:
+        glBufferData(GL_ARRAY_BUFFER, tile_inst_buffer.nbytes, tile_inst_buffer, GL_STATIC_DRAW)
 
     glEnableVertexAttribArray(2)
     glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(0))
@@ -285,11 +290,14 @@ def bind_character_instance_buffer():
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[1])
 
 ###Render calls
-def render_level_tiles():
-    bind_tile_instance_buffer()
+def render_level_tiles(wall_drawing_mode):
+    bind_tile_instance_buffer(wall_drawing_mode)
     glUniform1f(shader.alpha_loc, 1.0)
     glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
-    glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, merged_tile_inst_arr_len)
+    if wall_drawing_mode == VISIBLE:
+        glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, merged_tile_inst_arr_len)
+    elif wall_drawing_mode == HIDDEN:
+        glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, tile_inst_arr_len)
 
 def render_characters():
     bind_character_instance_buffer()

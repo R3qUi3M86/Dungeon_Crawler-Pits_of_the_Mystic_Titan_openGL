@@ -428,8 +428,12 @@ def get_far_proximity_entity_and_shadow_matrix_index(tile_index):
 def update_all_objects_in_far_proximity():
     hero.update()
 
+    render_char_list = []
     for character_sprite in far_proximity_character_sprites_list:
         character_sprite.update()
+        render_char_list.append(character_sprite)
+
+    render_char_list.append(hero)
 
     for shadow_sprite_group in far_proximity_shadow_sprite_group_list:
         shadow_sprite_group.sprite.update()
@@ -443,7 +447,7 @@ def update_all_objects_in_far_proximity():
     for liquid_sprite in far_proximity_level_liquids_sprites_list:
         liquid_sprite.update()
 
-    instance_renderer.generate_character_instance_buffer([hero])
+    instance_renderer.generate_character_instance_buffer(render_char_list)
 
 
 def update_all_objects_position_in_far_proximity():

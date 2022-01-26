@@ -104,7 +104,7 @@ def get_player_mouse_input():
     global mouse_input_pause_timer
 
     mouse_pos = pygame.mouse.get_pos()
-    entity_manager.hero.facing_direction = util.get_facing_direction(player_position,mouse_pos)
+    entity_manager.hero.facing_direction = util.get_facing_direction((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))
     
     if pygame.mouse.get_pressed()[0] and not mouse_input_pause and not cutscene_manager.playing_cutscene:
         if entity_manager.hero.is_living == True:
@@ -187,42 +187,40 @@ def check_win_conditions():
 def draw_sprites():
     # translation_vector = level_painter.get_level_surface_translation_vector()
     # screen.blit(level_painter.level_surface, (0,0), (-translation_vector[0],-translation_vector[1],screen_width,screen_height))
-    shader.update_camera(math.floor(entity_manager.hero.map_position[0]),math.floor(entity_manager.hero.map_position[1]))
-    instance_renderer.render_level_tiles()
-    instance_renderer.render_characters()
-
     for tile in entity_manager.far_proximity_level_liquids_sprites_list:
         if tile.is_animated:
             tile.update()
             screen.blit(tile.image,tile.disp_rect)
+    
+    shader.update_camera(math.floor(entity_manager.hero.map_position[0]),math.floor(entity_manager.hero.map_position[1]))
+    instance_renderer.render_level_tiles(wall_drawing_mode)
+    instance_renderer.render_characters()
 
-    if wall_drawing_mode == VISIBLE:
-        for tile in entity_manager.far_proximity_primary_wall_sprites_list:
-            screen.blit(tile.image,tile.disp_rect)
 
-    for shadow in entity_manager.far_proximity_shadow_sprite_group_list:
-        screen.blit(shadow.sprite.image,shadow.sprite.rect, special_flags=BLEND_ALPHA_SDL2)
+
+    # for shadow in entity_manager.far_proximity_shadow_sprite_group_list:
+    #     screen.blit(shadow.sprite.image,shadow.sprite.rect, special_flags=BLEND_ALPHA_SDL2)
 
     if cutscene_manager.playing_cutscene:
         cutscene_manager.play_cutscene(BOSS_ENTRY)
 
-    for row in entity_manager.sorted_entity_matrix: 
-        for entity in row:
-            entity.draw(screen)
+    # for row in entity_manager.sorted_entity_matrix: 
+    #     for entity in row:
+    #         entity.draw(screen)
 
     # for projectile in entity_manager.far_proximity_projectile_sprites_list:
     #     screen.blit(projectile.projectile_collider.image, projectile.projectile_collider.screen_rect)
 
-    if wall_drawing_mode == VISIBLE:
-        for tile in entity_manager.far_proximity_secondary_wall_sprites_list:
-            if tile.is_hiding_player_prim:
-                screen.blit(tile.alpha_image1,tile.disp_rect)
-            elif tile.is_hiding_player_sec:
-                screen.blit(tile.alpha_image2,tile.disp_rect)
-            elif tile.is_hiding_player_tert:
-                screen.blit(tile.alpha_image3,tile.disp_rect)
-            else:
-                screen.blit(tile.image,tile.disp_rect)
+    # if wall_drawing_mode == VISIBLE:
+    #     for tile in entity_manager.far_proximity_secondary_wall_sprites_list:
+    #         if tile.is_hiding_player_prim:
+    #             screen.blit(tile.alpha_image1,tile.disp_rect)
+    #         elif tile.is_hiding_player_sec:
+    #             screen.blit(tile.alpha_image2,tile.disp_rect)
+    #         elif tile.is_hiding_player_tert:
+    #             screen.blit(tile.alpha_image3,tile.disp_rect)
+    #         else:
+    #             screen.blit(tile.image,tile.disp_rect)
            
 def draw_ui():
     screen.blit(ui_elements.central_light,(0,0))
@@ -282,9 +280,9 @@ def main_game_loop():
         cursor.cursor.update(mode=cursor.MAP_MODE)
         entity_manager.update_all_objects_position_in_far_proximity()
         entity_manager.update_all_objects_in_far_proximity()
-        collision_manager.wall_hider_collision()
+        # collision_manager.wall_hider_collision()
 
-        #Eventsa
+        #Events
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)

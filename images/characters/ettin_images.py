@@ -112,6 +112,13 @@ ettin_overkill = [ettin_overkill1,ettin_overkill2,ettin_overkill3,ettin_overkill
 
 ettin_pain = [ettin_pain_east,ettin_pain_north_east,ettin_pain_north,ettin_pain_north_west,ettin_pain_west,ettin_pain_south_west,ettin_pain_south,ettin_pain_south_east]
 
+ettin_sprite_sheet = pygame.image.load("images/characters/ettin/sprite_sheet.png").convert_alpha()
+ettin_sheet_index_map = [8, 8, 8, 8, 8, 8, 8, 8, 7, 10]
+ettin_anim_texture_offset = { PAIN_OFFSET: 4, ATTACK_OFFSET: 5, DEATH_OFFSET: 64, OVERKILL_OFFSET: 71 }
+ettin_sheet_cell_size = []
+for i in range(10):
+    ettin_sheet_cell_size.append([150, 110])
+
 for row in ettin_walk:
     for img in row:
         img.set_colorkey((0,0,255))

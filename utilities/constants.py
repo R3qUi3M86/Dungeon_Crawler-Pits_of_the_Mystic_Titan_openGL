@@ -50,6 +50,12 @@ SECTOR_S = 6
 SECTOR_SE = 7
 SECTORS = [SECTOR_E,SECTOR_NE,SECTOR_N,SECTOR_NW,SECTOR_W,SECTOR_SW,SECTOR_S,SECTOR_SE]
 
+#Texture offsets
+PAIN_OFFSET = "pain texture offset"
+ATTACK_OFFSET = "attack texture offset"
+DEATH_OFFSET = "death texture offset"
+OVERKILL_OFFSET = "overkill texture offset"
+
 #Direction name
 HORIZONTAL = "horizontal"
 VERTICAL = "vertical"

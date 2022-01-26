@@ -409,7 +409,7 @@ def correct_character_position_by_vector(current_entity_sprite,colliding_entity_
             entity_manager.hero.tile_index = util.get_tile_index(entity_manager.hero.map_position)
             entity_manager.hero.update_colliders_position()
         else:
-            current_entity_sprite.update_position(correction_vector)
+            current_entity_sprite.update_position(speed_correction_vector)
             if entity_manager.level_sprites_matrix[colliding_tile_index[0]][colliding_tile_index[1]].is_convex == False:
                 current_entity_sprite.facing_direction = util.get_facing_direction(current_entity_sprite.map_position,current_entity_sprite.current_tile_position)
             else:
@@ -428,17 +428,17 @@ def bump_entity_back(player_sprite, entity_sprite, collision_matrix):
         elif character_moving_west(player_sprite):
             bounce_vector = 1,0
         elif character_moving_north(player_sprite):
-            bounce_vector = 0,1
-        elif character_moving_south(player_sprite):
             bounce_vector = 0,-1
+        elif character_moving_south(player_sprite):
+            bounce_vector = 0,1
         elif character_moving_north_east(player_sprite):
-            bounce_vector = -1,0.58
-        elif character_moving_north_west(player_sprite):
-            bounce_vector = 1,0.58
-        elif character_moving_south_east(player_sprite):
             bounce_vector = -1,-0.58
-        elif character_moving_south_west(player_sprite):
+        elif character_moving_north_west(player_sprite):
             bounce_vector = 1,-0.58
+        elif character_moving_south_east(player_sprite):
+            bounce_vector = -1,0.58
+        elif character_moving_south_west(player_sprite):
+            bounce_vector = 1,0.58
         elif character_not_moving(player_sprite):
             bounce_vector = get_bounce_vector_for_static_player(player_sprite, entity_sprite)
     elif east_collider_collides(collision_matrix):
@@ -446,17 +446,17 @@ def bump_entity_back(player_sprite, entity_sprite, collision_matrix):
     elif west_collider_collides(collision_matrix):
         bounce_vector = -1,0
     elif north_collider_collides(collision_matrix):
-        bounce_vector = 0,-1
-    elif south_collider_collides(collision_matrix):
         bounce_vector = 0,1
+    elif south_collider_collides(collision_matrix):
+        bounce_vector = 0,-1
     elif north_east_collider_collides(collision_matrix):
-        bounce_vector = 1,-1
-    elif north_west_collider_collides(collision_matrix):
-        bounce_vector = -1,-1
-    elif south_east_collider_collides(collision_matrix):
         bounce_vector = 1,1
-    elif south_west_collider_collides(collision_matrix):
+    elif north_west_collider_collides(collision_matrix):
         bounce_vector = -1,1
+    elif south_east_collider_collides(collision_matrix):
+        bounce_vector = 1,-1
+    elif south_west_collider_collides(collision_matrix):
+        bounce_vector = -1,-1
     elif any_sector_collider_collides(collision_matrix):
         bounce_vector = get_bounce_vector_for_static_player(player_sprite, entity_sprite)
 
@@ -478,19 +478,19 @@ def get_bounce_vector_for_static_player(player_sprite, entity_sprite):
     if bounce_direction_sector == SECTOR_E:
         bounce_vector = 1,0
     elif bounce_direction_sector == SECTOR_NE:
-        bounce_vector = 1,-1
+        bounce_vector = 1,1
     elif bounce_direction_sector == SECTOR_N:
-        bounce_vector = 0,-1
+        bounce_vector = 0,1
     elif bounce_direction_sector == SECTOR_NW:
-        bounce_vector = -1,-1
+        bounce_vector = -1,1
     elif bounce_direction_sector == SECTOR_W:
         bounce_vector = -1,0
     elif bounce_direction_sector == SECTOR_SW:
-        bounce_vector = -1,1
+        bounce_vector = -1,-1
     elif bounce_direction_sector == SECTOR_S:
-        bounce_vector = 0,1
+        bounce_vector = 0,-1
     elif bounce_direction_sector == SECTOR_SE:
-        bounce_vector = 1,1
+        bounce_vector = 1,-1
     
     return bounce_vector
 

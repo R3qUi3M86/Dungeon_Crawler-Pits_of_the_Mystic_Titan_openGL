@@ -1,5 +1,7 @@
 import pygame
 import random
+import pyrr
+import math
 from settings import *
 from sounds import sound_player
 from utilities import util
@@ -37,11 +39,17 @@ ABILITIES_DICT = {ETTIN:[None], DARK_BISHOP:[FLYING, TELEPORT_BLUR], IRON_LICH:[
 SPEED_DICT = {ETTIN:1.7, DARK_BISHOP:1.5, IRON_LICH:1.8}
 REFLEX_DICT = {ETTIN:2, DARK_BISHOP:2.2, IRON_LICH:3.6}
 
+monster_sheet_index_map = {ETTIN: ettin_sheet_index_map}
+anim_texture_offset = {ETTIN: ettin_anim_texture_offset}
+char_tex_index_start = {ETTIN: 73, DARK_BISHOP: 154, IRON_LICH: 219}
+
 monster_walk = {ETTIN:ettin_walk, DARK_BISHOP:dark_bishop_walk, IRON_LICH:iron_lich_walk}
 monster_attack = {ETTIN:ettin_attack, DARK_BISHOP:dark_bishop_attack, IRON_LICH:iron_lich_attack}
 monster_death = {ETTIN:ettin_death, DARK_BISHOP:dark_bishop_death, IRON_LICH:iron_lich_death}
 monster_overkill = {ETTIN:ettin_overkill, DARK_BISHOP:dark_bishop_overkill, IRON_LICH:iron_lich_overkill}
 monster_pain = {ETTIN:ettin_pain, DARK_BISHOP:dark_bishop_pain, IRON_LICH:iron_lich_pain}
+
+scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
 
 class Monster(pygame.sprite.Sprite):
     def __init__(self,tile_index, name, facing_direction=SECTOR_S):
@@ -63,7 +71,13 @@ class Monster(pygame.sprite.Sprite):
         self.direct_proximity_projectiles = []
         self.map_position = int(self.tile_index[1] * level_painter.TILE_SIZE[X]+TILE_SIZE[X]//2), int(((level_painter.level_y_size-1) - self.tile_index[0]) * level_painter.TILE_SIZE[Y] + TILE_SIZE[Y]//2)
         self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1],2)
-        
+        self.color = [0,0,0]
+        self.texture_index = [1, facing_direction, 0, 0]
+        self.texture_no = 48
+        self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
+        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,0]))
+        self.model = scale_matrix.flatten()
+
         ###Object ID###
         self.id = util.generate_entity_id()
 
@@ -188,6 +202,10 @@ class Monster(pygame.sprite.Sprite):
             if not self.monster_ai.is_using_ability:
                 self.update_animation()
             self.rect = self.image.get_rect(midbottom = self.position)
+            self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
+            self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0]))
+            self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
+
 
         else:
             self.deactivate()
@@ -297,28 +315,61 @@ class Monster(pygame.sprite.Sprite):
             if self.is_overkilled:
                 self.is_dying = False
 
-    def update_animation(self): 
-        self.set_character_animation_direction_indices()
+    def update_animation(self):
+        if self.is_living:
+            self.set_character_animation_direction_indices()
         
         if not self.is_summoned:
             if self.is_living:
                 self.character_walk_forward_animation()
+                self.texture_index[2] = 0
+                self.texture_index[3] = int(self.character_walk_index[1])
             
             if self.is_in_pain and not self.is_attacking:
                 self.character_pain_animation()
+                self.texture_index[2] = 1
+                self.texture_index[3] = 0 
 
             elif self.is_attacking:
                 self.character_attack_animation()
+                self.texture_index[2] = 2
+                self.texture_index[3] = int(self.character_attack_index[1])
             
             elif self.is_dying:
                 self.character_death_animation()
+                self.texture_index[1] = 8
+                self.texture_index[2] = 0
+                self.texture_index[3] = int(self.character_death_index)
+
 
             elif self.is_overkilled:
                 self.character_overkill_animation()
+                self.texture_index[1] = 9
+                self.texture_index[2] = 0
+                self.texture_index[3] = int(self.character_overkill_index)
+
+            self.update_texture_no()
         
         else:
             self.character_summon_animation()
     
+    def update_texture_no(self):
+        if self.texture_index[1] < 8:
+            row_offset = self.texture_index[1] * monster_sheet_index_map[self.NAME][0]
+        elif self.texture_index[1] == 8:
+            row_offset = anim_texture_offset[self.NAME][DEATH_OFFSET]
+        elif self.texture_index[1] == 9:
+            row_offset = anim_texture_offset[self.NAME][OVERKILL_OFFSET]
+        
+        col_offset = self.texture_index[3]
+        
+        if self.texture_index[2] == 1:
+            col_offset += anim_texture_offset[self.NAME][PAIN_OFFSET]
+        elif self.texture_index[2] == 2:
+            col_offset += anim_texture_offset[self.NAME][ATTACK_OFFSET]
+
+        self.texture_no = row_offset + col_offset + char_tex_index_start[self.NAME]
+
     def update_owned_sprites_position(self):
         for auxilary_sprites_row in self.entity_auxilary_sprites:
             for auxilary_sprite in auxilary_sprites_row:
@@ -449,6 +500,7 @@ class Monster(pygame.sprite.Sprite):
     def set_character_animation_direction_indices(self):
         for sector in SECTORS:
             if sector == self.facing_direction:
+                self.texture_index[1] = sector
                 self.character_walk_index[0] = sector
                 self.character_attack_index[0] = sector
                 self.character_pain_index = sector           
@@ -481,19 +533,19 @@ class Monster(pygame.sprite.Sprite):
             if self.facing_direction == SECTOR_E:
                 self.speed_vector = self.speed,0
             elif self.facing_direction == SECTOR_NE:
-                self.speed_vector = 0.7*self.speed,-0.41*self.speed
+                self.speed_vector = 0.7*self.speed,0.41*self.speed
             elif self.facing_direction == SECTOR_N:
-                self.speed_vector = 0,-0.55*self.speed
+                self.speed_vector = 0,0.55*self.speed
             elif self.facing_direction == SECTOR_NW:
-                self.speed_vector = -0.7*self.speed,-0.41*self.speed
+                self.speed_vector = -0.7*self.speed,0.41*self.speed
             elif self.facing_direction == SECTOR_W:
                 self.speed_vector = -self.speed,0
             elif self.facing_direction == SECTOR_SW:
-                self.speed_vector = -0.7*self.speed,0.41*self.speed
+                self.speed_vector = -0.7*self.speed,-0.41*self.speed
             elif self.facing_direction == SECTOR_S:
-                self.speed_vector = 0,0.55*self.speed
+                self.speed_vector = 0,-0.55*self.speed
             elif self.facing_direction == SECTOR_SE:
-                self.speed_vector = 0.7*self.speed,0.41*self.speed
+                self.speed_vector = 0.7*self.speed,-0.41*self.speed
             
     #Combat functions
     def initialize_attack_sequence(self):

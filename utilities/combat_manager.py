@@ -10,12 +10,13 @@ def attack_monster_with_melee_attack(weapon, damage_modifer):
     damage = weapon.damage + damage_modifer
     hit_monsters = []
     
+    mouse_pos = pygame.mouse.get_pos()
     for character_sprite in entity_manager.far_proximity_character_sprites_list:
         hero = entity_manager.hero
         
         if not (character_sprite.is_dead or character_sprite.is_overkilled):
             enemy_angle = util.get_total_angle(hero.map_position, character_sprite.map_position)
-            mouse_angle = util.get_total_angle(player_position, pygame.mouse.get_pos())   
+            mouse_angle = util.get_total_angle((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))   
             left_margin_angle = enemy_angle + melee_hit_angle_margin
             right_margin_angle = enemy_angle - melee_hit_angle_margin
 

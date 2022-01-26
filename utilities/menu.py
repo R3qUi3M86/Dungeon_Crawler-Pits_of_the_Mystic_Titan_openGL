@@ -291,6 +291,7 @@ def draw_settings_menu_elements():
     music_slider_bar_w.draw_object(900)
     if int(sfx_slider_pip_rect.center[0]) != int(get_slider_pip_rect_pos(SFX_PIP)[0]):
         sfx_slider_pip_rect.center = get_slider_pip_rect_pos(SFX_PIP)
+        sfx_slider_pip_w.update_position((sfx_slider_pip_rect.center[0], screen_height - sfx_slider_pip_rect.center[1]))
         mask_slider_fill(sfx_slider_fill)
         texture = glGenTextures(1)
         sfx_slider_fill_texel = get_texture(sfx_slider_fill, texture)
@@ -298,6 +299,7 @@ def draw_settings_menu_elements():
     
     if int(music_slider_pip_rect.center[0]) != int(get_slider_pip_rect_pos(MUSIC_PIP)[0]):
         music_slider_pip_rect.center = get_slider_pip_rect_pos(MUSIC_PIP)
+        music_slider_pip_w.update_position((music_slider_pip_rect.center[0], screen_height - music_slider_pip_rect.center[1]))
         mask_slider_fill(music_slider_fill)
         texture = glGenTextures(1)
         music_slider_fill_texel = get_texture(music_slider_fill, texture)

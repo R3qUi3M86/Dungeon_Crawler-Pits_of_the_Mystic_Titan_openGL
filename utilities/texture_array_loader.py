@@ -7,6 +7,7 @@ from pygame.transform import flip
 from OpenGL.GL import glBindTexture, glTexParameteri, glTexParameterf, glTexImage3D,glTexSubImage3D, GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_REPEAT, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER, GL_NEAREST, GL_RGBA, GL_UNSIGNED_BYTE
 from images.level.cave_images import cave_images
 from images.characters.fighter_images import *
+from images.characters.ettin_images import *
 
 texture_no = 0
 
@@ -31,9 +32,9 @@ def get_array_texture(texture, object_index=0):
     if object_index == 0:
         img = cave_images
     elif object_index == 1:
-        img_array = [fighter_sprite_sheet]
-        sheet_index_map_array = [fighter_sheet_index_map]
-        sheet_cell_size_array = [fighter_sheet_cell_size]
+        img_array = [fighter_sprite_sheet, ettin_sprite_sheet]
+        sheet_index_map_array = [fighter_sheet_index_map, ettin_sheet_index_map]
+        sheet_cell_size_array = [fighter_sheet_cell_size, ettin_sheet_cell_size]
     else:
         img = cave_images
 

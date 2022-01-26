@@ -6,21 +6,12 @@ from utilities import level_painter
 from entities.level.level import WALL, WATER, LAVA
 from settings import *
 
-center_x = 0
-center_y = 0
-
 ne_quadrant = False
 nw_quadrant = False
 sw_quadrant = False
 se_quadrant = False
 
 quartants_list = [ne_quadrant,nw_quadrant,sw_quadrant,se_quadrant]
-
-def set_center_coordinate(x, y):
-    global center_x, center_y
-
-    center_x = x
-    center_y = y
 
 def determine_quadrant(x,y):
     global quartants_list
@@ -40,10 +31,8 @@ def determine_quadrant(x,y):
         quartants_list[3] = True
 
 def get_total_angle(current_entity_pos,other_entity_pos):
-    set_center_coordinate(current_entity_pos[0],current_entity_pos[1])
-
-    rel_x = other_entity_pos[0] - center_x
-    rel_y = center_y - other_entity_pos[1]
+    rel_x = other_entity_pos[0] - current_entity_pos[0]
+    rel_y = other_entity_pos[1] - current_entity_pos[1]
 
     r = math.sqrt((rel_x*rel_x) + (rel_y*rel_y))
     if r != 0:
@@ -177,7 +166,7 @@ def monster_has_line_of_sight(monster_map_pos,
     traveled_distance_y = 0
 
     x_speed = particle_speed*math.cos(math.radians(angle))
-    y_speed = -particle_speed*math.sin(math.radians(angle))
+    y_speed = particle_speed*math.sin(math.radians(angle))
 
     while abs(traveled_distance_x) < max_travel_x and abs(traveled_distance_y) < max_travel_y:
         particle_map_pos = particle_map_pos[0] + x_speed, particle_map_pos[1] + y_speed
