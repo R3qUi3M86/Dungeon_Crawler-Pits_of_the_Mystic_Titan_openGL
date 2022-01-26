@@ -62,14 +62,14 @@ class Monster(pygame.sprite.Sprite):
         ###Position variables###
         self.tile_index = tile_index
         self.prevous_tile_index = tile_index
-        self.current_tile_position = int(self.tile_index[1] * level_painter.TILE_SIZE[X]+screen_width//2), int(self.tile_index[0] * level_painter.TILE_SIZE[Y] + screen_height//2)
+        self.current_tile_position = entity_manager.level_sprites_matrix[tile_index[0]][tile_index[1]].map_position
         self.previous_tile_position = self.current_tile_position
         self.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(self.tile_index)
         self.direct_proximity_collision_tiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix)
         self.direct_proximity_monsters = []
         self.direct_proximity_items = []
         self.direct_proximity_projectiles = []
-        self.map_position = int(self.tile_index[1] * level_painter.TILE_SIZE[X]+TILE_SIZE[X]//2), int(((level_painter.level_y_size-1) - self.tile_index[0]) * level_painter.TILE_SIZE[Y] + TILE_SIZE[Y]//2)
+        self.map_position = entity_manager.level_sprites_matrix[tile_index[0]][tile_index[1]].map_position
         self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1],2)
         self.color = [0,0,0]
         self.texture_index = [1, facing_direction, 0, 0]
@@ -80,6 +80,7 @@ class Monster(pygame.sprite.Sprite):
 
         ###Object ID###
         self.id = util.generate_entity_id()
+        print(self.id)
 
         ###Animations###
         #Walk assets
@@ -256,7 +257,7 @@ class Monster(pygame.sprite.Sprite):
         
             if self.tile_index != self.prevous_tile_index:
                 self.previous_tile_position = self.current_tile_position
-                self.current_tile_position = int(self.tile_index[1] * level_painter.TILE_SIZE[X]+screen_width//2), int(self.tile_index[0] * level_painter.TILE_SIZE[Y] + screen_height//2)
+                self.current_tile_position = entity_manager.level_sprites_matrix[self.tile_index[0]][self.tile_index[1]].map_position
                 self.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(self.tile_index)
                 self.direct_proximity_collision_tiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix)
                 self.direct_proximity_items = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, ITEM)
@@ -520,8 +521,8 @@ class Monster(pygame.sprite.Sprite):
         if self.monster_ai.is_path_finding and not self.monster_ai.is_following_path:
             self.monster_ai.pathfinder.monster_tile_index = self.prevous_tile_index
             self.monster_ai.pathfinder.create_path()
-            self.monster_ai.next_tile_pos_x = level_painter.get_tile_sprite_by_index((self.monster_ai.pathfinder.path[0][1],self.monster_ai.pathfinder.path[0][0])).map_position[0]
-            self.monster_ai.next_tile_pos_y = level_painter.get_tile_sprite_by_index((self.monster_ai.pathfinder.path[0][1],self.monster_ai.pathfinder.path[0][0])).map_position[1]
+            self.monster_ai.next_tile_pos_x = entity_manager.level_sprites_matrix[self.monster_ai.pathfinder.path[0][1]][self.monster_ai.pathfinder.path[0][0]].map_position[0]
+            self.monster_ai.next_tile_pos_y = entity_manager.level_sprites_matrix[self.monster_ai.pathfinder.path[0][1]][self.monster_ai.pathfinder.path[0][0]].map_position[1]
             self.monster_ai.is_path_finding = False
             self.monster_ai.is_following_path = True
         
@@ -676,8 +677,8 @@ class Monster(pygame.sprite.Sprite):
     #Conditions
     def leaving_far_proximity_matrix_margin(self):
         hero_tile_index = entity_manager.hero.tile_index
-        tile_row_offset = int(screen_height/2/TILE_SIZE[Y])+1
-        tile_col_offset = int(screen_width/2/TILE_SIZE[X])+1
+        tile_row_offset = int(screen_height/2/TILE_SIZE[Y])+2
+        tile_col_offset = int(screen_width/2/TILE_SIZE[X])+2
         if abs(self.tile_index[0]-hero_tile_index[0]) > tile_row_offset or abs(self.tile_index[1]-hero_tile_index[1]) > tile_col_offset:
             return True
         return False

@@ -338,6 +338,7 @@ def main_game_loop():
 
         #util.increment_print_matrix_timer(entity_manager.far_proximity_level_sprite_matrix, "S")
         #util.increment_print_matrix_timer(entity_manager.level_sprites_matrix, "S", True)
+        #print(entity_manager.get_entity_sprite_by_id(34).tile_index)
         #util.increment_print_matrix_timer(entity_manager.far_proximity_entity_sprite_group_matrix, "S")
 
         #Other

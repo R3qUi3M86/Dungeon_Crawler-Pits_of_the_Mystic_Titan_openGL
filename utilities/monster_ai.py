@@ -90,7 +90,7 @@ class Ai():
             elif decision == 1:
                 self.monster.facing_direction = SECTORS[self.monster.facing_direction-2]
             else:
-                self.monster.facing_direction = util.get_facing_direction(self.monster.position,player_position)
+                self.monster.facing_direction = util.get_facing_direction(self.monster.map_position,entity_manager.hero.map_position)
         
         elif self.is_avoiding_obstacle == True and self.avoidance_direction_sector == None:
             self.change_to_parallel_direction()
@@ -100,7 +100,7 @@ class Ai():
             self.is_doing_diagonal_avoidance = True
 
         elif self.is_on_final_approach == False:
-            self.monster.facing_direction = util.get_facing_direction(self.monster.position,player_position)
+            self.monster.facing_direction = util.get_facing_direction(self.monster.map_position,entity_manager.hero.map_position)
             self.is_on_final_approach = True
         else:
             self.reset_obstacle_avoidance_flags()
@@ -133,19 +133,19 @@ class Ai():
 
     def change_to_parallel_direction(self):
             if self.obstacle_sector == SECTOR_N or self.obstacle_sector == SECTOR_S:
-                self.set_avoidance_direction_sector(self.monster.position, vertical=True)
+                self.set_avoidance_direction_sector(vertical=True)
             elif self.obstacle_sector == SECTOR_E or self.obstacle_sector == SECTOR_W:
-                self.set_avoidance_direction_sector(self.monster.position, horizontal=True)
+                self.set_avoidance_direction_sector(horizontal=True)
             elif self.obstacle_sector == SECTOR_NE or self.obstacle_sector == SECTOR_SW:
-                self.set_avoidance_direction_sector(self.monster.position, diagonal_sw_ne=True)
+                self.set_avoidance_direction_sector(diagonal_sw_ne=True)
             elif self.obstacle_sector == SECTOR_NW or self.obstacle_sector == SECTOR_SE:
-                self.set_avoidance_direction_sector(self.monster.position, diagonal_se_nw=True)
+                self.set_avoidance_direction_sector(diagonal_se_nw=True)
 
             self.monster.facing_direction = self.avoidance_direction_sector
             self.direction_change_decision_timer_limit = 1
 
-    def set_avoidance_direction_sector(self, monster_position,horizontal = False, vertical = False, diagonal_sw_ne = False, diagonal_se_nw = False):
-        player_direction_angle = util.get_total_angle(monster_position,player_position)
+    def set_avoidance_direction_sector(self, horizontal = False, vertical = False, diagonal_sw_ne = False, diagonal_se_nw = False):
+        player_direction_angle = util.get_total_angle(self.monster.map_position, entity_manager.hero.map_position)
         if horizontal:
             if 180 > int(player_direction_angle) >= 0:
                 self.avoidance_direction_sector = SECTOR_N
@@ -195,8 +195,8 @@ class Ai():
         if self.monster_reached_point_destination():
             self.pathfinder.path.remove(self.pathfinder.path[0])
             if self.pathfinder.path:
-                self.next_tile_pos_x = level_painter.get_tile_sprite_by_index((self.pathfinder.path[0][1],self.pathfinder.path[0][0])).map_position[0]
-                self.next_tile_pos_y = level_painter.get_tile_sprite_by_index((self.pathfinder.path[0][1],self.pathfinder.path[0][0])).map_position[1]
+                self.next_tile_pos_x = entity_manager.level_sprites_matrix[self.pathfinder.path[0][1]][self.pathfinder.path[0][0]].map_position[0]
+                self.next_tile_pos_y = entity_manager.level_sprites_matrix[self.pathfinder.path[0][1]][self.pathfinder.path[0][0]].map_position[1]
         self.increment_path_follow_dir_change_timer()
 
     def reset_obstacle_avoidance_flags(self):
