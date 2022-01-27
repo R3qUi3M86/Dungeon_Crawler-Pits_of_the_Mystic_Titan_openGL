@@ -242,7 +242,7 @@ class Tile(pygame.sprite.Sprite):
                             self.texture_index = random.choice([[2,15],[2,16],[2,17],[2,18]])
                             return random.choice(blue_water_border_bottom_images)
                         else:
-                            random.choice([[4,12],[4,13]])
+                            self.texture_index = random.choice([[4,12],[4,13]])
                             return random.choice(lava_border_bottom_images)                          
 
                     elif self.liquid_top_left_concave():

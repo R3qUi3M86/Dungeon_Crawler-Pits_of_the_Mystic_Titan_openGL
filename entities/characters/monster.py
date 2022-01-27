@@ -39,8 +39,8 @@ ABILITIES_DICT = {ETTIN:[None], DARK_BISHOP:[FLYING, TELEPORT_BLUR], IRON_LICH:[
 SPEED_DICT = {ETTIN:1.7, DARK_BISHOP:1.5, IRON_LICH:1.8}
 REFLEX_DICT = {ETTIN:2, DARK_BISHOP:2.2, IRON_LICH:3.6}
 
-monster_sheet_index_map = {ETTIN: ettin_sheet_index_map, DARK_BISHOP: bishop_sheet_index_map}
-anim_texture_offset = {ETTIN: ettin_anim_texture_offset, DARK_BISHOP: bishop_anim_texture_offset}
+monster_sheet_index_map = {ETTIN: ettin_sheet_index_map, DARK_BISHOP: bishop_sheet_index_map, IRON_LICH: lich_sheet_index_map}
+anim_texture_offset = {ETTIN: ettin_anim_texture_offset, DARK_BISHOP: bishop_anim_texture_offset, IRON_LICH: lich_anim_texture_offset}
 char_tex_index_start = {ETTIN: 73, DARK_BISHOP: 154, IRON_LICH: 219}
 
 monster_walk = {ETTIN:ettin_walk, DARK_BISHOP:dark_bishop_walk, IRON_LICH:iron_lich_walk}
@@ -323,7 +323,10 @@ class Monster(pygame.sprite.Sprite):
             if self.is_living:
                 self.character_walk_forward_animation()
                 self.texture_index[2] = 0
-                self.texture_index[3] = int(self.character_walk_index[1])
+                if self.NAME is not IRON_LICH:
+                    self.texture_index[3] = int(self.character_walk_index[1])
+                else:
+                    self.texture_index[3] = 0
             
             if self.is_in_pain and not self.is_attacking:
                 self.character_pain_animation()
@@ -345,11 +348,13 @@ class Monster(pygame.sprite.Sprite):
                 self.texture_index[1] = 9
                 self.texture_index[2] = 0
                 self.texture_index[3] = int(self.character_overkill_index)
-
-            self.update_texture_no()
         
         else:
             self.character_summon_animation()
+            self.texture_index[2] = 0
+            self.texture_index[3] = int(self.character_walk_index[1])
+            
+        self.update_texture_no()
     
     def update_texture_no(self):
         if self.texture_index[1] < 8:
@@ -462,7 +467,10 @@ class Monster(pygame.sprite.Sprite):
         weapon = self.weapons[self.selected_weapon]
         self.character_attack_index[1] += 0.02 * weapon.attack_speed * t_ctrl.dt
         self.texture_index[2] = 2
-        self.texture_index[3] = int(self.character_attack_index[1])
+        if self.NAME is not IRON_LICH:
+            self.texture_index[3] = int(self.character_attack_index[1])
+        else:
+            self.texture_index[3] = 0
 
         if self.character_attack_index[1] >= 3:
             self.interrupt_attack()
@@ -481,7 +489,10 @@ class Monster(pygame.sprite.Sprite):
                     weapon.increment_chainfire_cooldown()
                 
                 self.character_attack_index[1] = 2
-                self.texture_index[3] = int(self.character_attack_index[1])
+                if self.NAME is not IRON_LICH:
+                    self.texture_index[3] = int(self.character_attack_index[1])
+                else:
+                    self.texture_index[3] = 0
 
     def character_summon_animation(self):
         char_image = self.character_walk[self.character_walk_index[0]][self.character_walk_index[1]]
