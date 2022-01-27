@@ -67,7 +67,6 @@ class Ability():
         self.monster_blur_image.set_alpha(80)
 
     def apply_blur_visual_effect(self):
-        self.monster.IMAGE_DISPLAY_CORRECTION = 38
 
         x_1_delta = -self.travel_speed[0]
         x_2_delta = -self.travel_speed[0]*2
@@ -85,7 +84,7 @@ class Ability():
         blur_4_pos = 35+x_4_delta, 35+y_4_delta
         blur_5_pos = 35+x_5_delta, 35+y_5_delta
 
-        self.blur_image_surf.fill((0,0,0,0))
+        # self.blur_image_surf.fill((0,0,0,0))
 
         if y_1_delta <= 0:
             if self.use_speed_timer <= self.use_speed-0.02*5:
@@ -112,7 +111,7 @@ class Ability():
             if self.use_speed_timer <= self.use_speed-0.02*5:
                 self.blur_image_surf.blit(self.monster_blur_image,(blur_5_pos))
 
-        self.monster.image = self.blur_image_surf
+        # self.monster.image = self.blur_image_surf
 
     def use_teleport_blur_ability(self):
         self.set_blur_visual_effects()
@@ -132,7 +131,7 @@ class Ability():
         travel_speed = util.get_travel_speed(random_angle, movement_speed)
         self.travel_speed = travel_speed
         self.monster.speed_vector = travel_speed
-        self.monster.rect = self.blur_image_surf.get_rect(midbottom = (self.monster.position))
+        # self.monster.rect = self.blur_image_surf.get_rect(midbottom = (self.monster.position))
         
         sound_player.play_ability_use_sound(self.NAME)
 

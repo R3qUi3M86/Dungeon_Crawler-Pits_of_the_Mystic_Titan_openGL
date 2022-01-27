@@ -7,6 +7,7 @@ from utilities.constants import HIDDEN, VISIBLE
 from utilities.texture_array_loader import get_array_texture
 from utilities.texture_loader import get_texture
 from images.level.cave_images import wall_top_left_concave_hidden
+from utilities.profile import profile
 
 #Geometry definitions   XYZ             UV       OFFSET XYZ
 quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,
@@ -27,9 +28,9 @@ EBO = glGenBuffers(1)
 tilesVAO = VAO[0]
 charVAO = VAO[1]
 itemVAO = VAO[2]
-projVAO = VAO[3]
+projEffectVAO = VAO[3]
 uielemVAO = VAO[4]
-VAOlist = [tilesVAO, charVAO, itemVAO, projVAO, uielemVAO]
+VAOlist = [tilesVAO, charVAO, itemVAO, projEffectVAO, uielemVAO]
 
 quadVBO = VBO[0]
 tile_inst_VBO = VBO[1]
@@ -108,7 +109,6 @@ def generate_tile_instance_buffer(tile_sprites, mode=BASE_TILES):
                                                                     tile.model, tile.texture_index, 0])
 
     update_tile_instance_buffer(mode)
-
 
 def update_tile_temp_instance_buffer(tile, flag, mode=BASE_TILES):
     global tile_temp_inst_buffer

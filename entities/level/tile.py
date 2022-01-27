@@ -2,6 +2,7 @@ import pygame
 import random
 import math
 import pyrr
+from utilities import instance_renderer
 from entities.level.level import *
 from entities.colliders.collider import Collider
 from images.level.cave_images import *
@@ -59,24 +60,34 @@ class Tile(pygame.sprite.Sprite):
         if wall_mode == HIDDEN:
             self.tile_collider = Collider(self.map_position, self.id, self.TYPE, image=self.get_collider_img())
 
-    def update(self):
-        if self.image_unscaled in blue_water_images or self.image_unscaled in lava_images:
-            if self.animation_timer >= self.animation_timer_limit:
-                if self.image_unscaled in blue_water_images:
-                    self.image_unscaled = random.choice(blue_water_images)
-                elif self.image_unscaled in lava_images:
-                    self.image_unscaled = random.choice(lava_images)
+    # def update(self):
+    #     if self.image_unscaled in blue_water_images or self.image_unscaled in lava_images:
+    #         if self.animation_timer >= self.animation_timer_limit:
+    #             if self.image_unscaled in blue_water_images:
+    #                 self.texture_index = random.choice([[2,11],[2,12],[2,13],[2,14]])
+    #                 instance_renderer.update_tile_temp_instance_buffer(self, instance_renderer.REMOVE)
+    #                 instance_renderer.update_tile_temp_instance_buffer(self, instance_renderer.ADD)
+    #                 instance_renderer.update_tile_instance_buffer(instance_renderer.BASE_TILES)
+    #                 instance_renderer.merge_tile_buffers()
+    #                 self.image_unscaled = random.choice(blue_water_images)
+    #             elif self.image_unscaled in lava_images:
+    #                 self.texture_index = random.choice([[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[4,6],[4,7],[4,8],[4,9],[4,10],[4,11]])
+    #                 instance_renderer.update_tile_temp_instance_buffer(self, instance_renderer.REMOVE)
+    #                 instance_renderer.update_tile_temp_instance_buffer(self, instance_renderer.ADD)
+    #                 instance_renderer.update_tile_instance_buffer(instance_renderer.BASE_TILES)
+    #                 instance_renderer.merge_tile_buffers()
+    #                 self.image_unscaled = random.choice(lava_images)
                 
-                tile_size = self.image.get_size()
-                self.image = pygame.transform.scale(self.image_unscaled, tile_size)
-                self.animation_timer_limit = 1+random.choice([0.1,0.2,0.3,0.4])
-                self.animation_timer = 0
-            self.animation_timer += 0.02*t_ctrl.dt
+    #             tile_size = self.image.get_size()
+    #             self.image = pygame.transform.scale(self.image_unscaled, tile_size)
+    #             self.animation_timer_limit = 1+random.choice([0.1,0.2,0.3,0.4])
+    #             self.animation_timer = 0
+    #         self.animation_timer += 0.02*t_ctrl.dt
 
 
-    def update_position(self):
-        self.position = math.floor(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0]), math.floor(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1])
-        self.disp_rect.center = self.position
+    # def update_position(self):
+    #     self.position = math.floor(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0]), math.floor(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1])
+    #     self.disp_rect.center = self.position
 
     ###############
     ### Getters ###
