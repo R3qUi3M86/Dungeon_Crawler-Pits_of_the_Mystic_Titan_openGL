@@ -183,35 +183,35 @@ def bind_tile_instance_buffer(wall_drawing_mode):
         glBufferData(GL_ARRAY_BUFFER, tile_inst_buffer.nbytes, tile_inst_buffer, GL_STATIC_DRAW)
 
     glEnableVertexAttribArray(2)
-    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(0))
+    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(0))
     glVertexAttribDivisor(2, 1)
 
     glEnableVertexAttribArray(3)
-    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(12))
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(16))
     glVertexAttribDivisor(3, 1)
 
     glEnableVertexAttribArray(4)
-    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(24))
+    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(28))
     glVertexAttribDivisor(4, 1)
 
     glEnableVertexAttribArray(5)
-    glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(40))
+    glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(44))
     glVertexAttribDivisor(5, 1)
 
     glEnableVertexAttribArray(6)
-    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(56))
+    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(60))
     glVertexAttribDivisor(6, 1)
 
     glEnableVertexAttribArray(7)
-    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(72))
+    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(76))
     glVertexAttribDivisor(7, 1)
 
     glEnableVertexAttribArray(8)
-    glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(88))
+    glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(92))
     glVertexAttribDivisor(8, 1)
 
     glEnableVertexAttribArray(9)
-    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(96))
+    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(100))
     glVertexAttribDivisor(9, 1)
 
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[0])
@@ -256,35 +256,35 @@ def bind_character_instance_buffer():
     #print(character_inst_buffer)
 
     glEnableVertexAttribArray(2)
-    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(0))
+    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(0))
     glVertexAttribDivisor(2, 1)
 
     glEnableVertexAttribArray(3)
-    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(12))
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(16))
     glVertexAttribDivisor(3, 1)
 
     glEnableVertexAttribArray(4)
-    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(24))
+    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(28))
     glVertexAttribDivisor(4, 1)
 
     glEnableVertexAttribArray(5)
-    glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(40))
+    glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(44))
     glVertexAttribDivisor(5, 1)
 
     glEnableVertexAttribArray(6)
-    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(56))
+    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(60))
     glVertexAttribDivisor(6, 1)
 
     glEnableVertexAttribArray(7)
-    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(72))
+    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(76))
     glVertexAttribDivisor(7, 1)
 
     glEnableVertexAttribArray(8)
-    glVertexAttribPointer(8, 1, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(88))
+    glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(92))
     glVertexAttribDivisor(8, 1)
 
     glEnableVertexAttribArray(9)
-    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 100, ctypes.c_void_p(96))
+    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(100))
     glVertexAttribDivisor(9, 1)
 
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[1])

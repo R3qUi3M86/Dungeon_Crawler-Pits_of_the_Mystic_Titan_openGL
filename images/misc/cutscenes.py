@@ -1,22 +1,12 @@
 import pygame
 
 portal_01 = pygame.image.load('images/misc/portal/portal_01.png').convert_alpha()
-portal_02 = pygame.image.load('images/misc/portal/portal_02.png').convert_alpha()
-portal_03 = pygame.image.load('images/misc/portal/portal_03.png').convert_alpha()
-portal_04 = pygame.image.load('images/misc/portal/portal_04.png').convert_alpha()
-portal_05 = pygame.image.load('images/misc/portal/portal_05.png').convert_alpha()
-portal_06 = pygame.image.load('images/misc/portal/portal_06.png').convert_alpha()
-portal_07 = pygame.image.load('images/misc/portal/portal_07.png').convert_alpha()
-portal_08 = pygame.image.load('images/misc/portal/portal_08.png').convert_alpha()
 
-portal_animation = [portal_01, portal_02, portal_03, portal_04, portal_05, portal_06, portal_07, portal_08]
+portal_animation = [portal_01, portal_01, portal_01, portal_01, portal_01, portal_01, portal_01, portal_01]
 
-portal_open_01 = pygame.image.load('images/misc/portal/portal_open_01.png').convert_alpha()
-portal_open_02 = pygame.image.load('images/misc/portal/portal_open_02.png').convert_alpha()
-portal_open_03 = pygame.image.load('images/misc/portal/portal_open_03.png').convert_alpha()
-portal_open_04 = pygame.image.load('images/misc/portal/portal_open_04.png').convert_alpha()
+portal_open_01 = pygame.image.load('images/misc/portal/portal_open.png').convert_alpha()
 
-portal_open_animation = [portal_open_01, portal_open_02, portal_open_03, portal_open_04]
+portal_open_animation = [portal_open_01, portal_open_01, portal_open_01, portal_open_01]
 
 boss_entry_01 = pygame.image.load('images/misc/boss_entry/boss_entry_01.png').convert_alpha()
 boss_entry_02 = pygame.image.load('images/misc/boss_entry/boss_entry_02.png').convert_alpha()

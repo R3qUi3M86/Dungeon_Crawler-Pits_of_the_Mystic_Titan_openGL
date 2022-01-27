@@ -71,7 +71,7 @@ class Monster(pygame.sprite.Sprite):
         self.direct_proximity_projectiles = []
         self.map_position = entity_manager.level_sprites_matrix[tile_index[0]][tile_index[1]].map_position
         self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1],2)
-        self.color = [0,0,0]
+        self.color = [0,0,0,1]
         self.texture_index = [1, facing_direction, 0, 0]
         self.texture_no = 48
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
@@ -353,7 +353,7 @@ class Monster(pygame.sprite.Sprite):
             self.character_summon_animation()
             self.texture_index[2] = 0
             self.texture_index[3] = int(self.character_walk_index[1])
-            
+
         self.update_texture_no()
     
     def update_texture_no(self):
