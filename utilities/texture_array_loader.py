@@ -10,6 +10,7 @@ from images.characters.fighter_images import *
 from images.characters.ettin_images import *
 from images.characters.dark_bishop_images import *
 from images.characters.iron_lich_images import *
+from images.items.item_images import *
 
 texture_no = 0
 
@@ -37,6 +38,10 @@ def get_array_texture(texture, object_index=0):
         img_array = [fighter_sprite_sheet, ettin_sprite_sheet, bishop_sprite_sheet, lich_sprite_sheet]
         sheet_index_map_array = [fighter_sheet_index_map, ettin_sheet_index_map, bishop_sheet_index_map, lich_sheet_index_map]
         sheet_cell_size_array = [fighter_sheet_cell_size, ettin_sheet_cell_size, bishop_sheet_cell_size, lich_sheet_cell_size]
+    elif object_index == 2:
+        img_array = [pickable_item_sprite_sheet, decor_item_sprite_sheet]
+        sheet_index_map_array = [pickable_item_index_map, decor_item_index_map]
+        sheet_cell_size_array = [pickable_item_sheet_cell_size, decor_item_sheet_cell_size]
     else:
         img = cave_images
 
@@ -54,6 +59,11 @@ def get_array_texture(texture, object_index=0):
         for n, img in enumerate(img_array):
             create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n])
 
+    elif object_index == 2:
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 128, 128, 53, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+        for n, img in enumerate(img_array):
+            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=128)
+
     else:
         glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 16, 16, 240, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
         for x in range(12):
@@ -65,18 +75,17 @@ def get_array_texture(texture, object_index=0):
 
     return texture
 
-def create_entity_texture(img_sprite_sheet, sheet_index_map, sheet_cell_size):
+def create_entity_texture(img_sprite_sheet, sheet_index_map, sheet_cell_size, size=256):
     global texture_no
 
     for x in range(len(sheet_index_map)):
         for y in range(sheet_index_map[x]):
             sub_img = flip(img_sprite_sheet.subsurface((y*sheet_cell_size[x][0], x*sheet_cell_size[x][1], sheet_cell_size[x][0], sheet_cell_size[x][1])), False, True)
-            entity_surf = pygame.Surface((256,256), SRCALPHA)
+            entity_surf = pygame.Surface((size,size), SRCALPHA)
             entity_surf_rect = entity_surf.get_rect()
             sub_img_rect = sub_img.get_rect()
             sub_img_rect.midtop = entity_surf_rect.midtop
             entity_surf.blit(sub_img, sub_img_rect)
-            #entity_surf.fill((255,0,0))
             img_data = pygame.image.tostring(entity_surf, "RGBA")
-            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_no, 256, 256, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
+            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_no, size, size, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
             texture_no += 1

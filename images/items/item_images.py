@@ -112,6 +112,14 @@ vase_01_destruct_07 = pygame.image.load("images/items/decor/vase/vase_01_destruc
 
 vase_01_destruct = [vase_01_destruct_01,vase_01_destruct_02,vase_01_destruct_03,vase_01_destruct_04,vase_01_destruct_05,vase_01_destruct_06,vase_01_destruct_07]
 
+pickable_item_sprite_sheet = pygame.image.load("images/items/pickable_items.png").convert_alpha()
+pickable_item_index_map = [3, 7, 2, 8, 1]
+pickable_item_sheet_cell_size = [[17,20], [20,20], [45,42], [26,28], [19,25]]
+
+decor_item_sprite_sheet = pygame.image.load("images/items/decor_items.png").convert_alpha()
+decor_item_index_map = [8, 8, 8, 8]
+decor_item_sheet_cell_size = [[71,128], [13,57], [41,82], [35,48]]
+
                      #Weapons
 STATIC_IMAGE_DICT = {SWORD:sword, EMERALD_CROSSBOW:emerald_crossbow, NECROLIGHT:necrolight,
                      ETTIN_MACE:sword, BISHOP_MAGIC_MISSILE:sword, SPIKE_BALL_SPELL:sword, WHIRLWIND_SPELL:sword, RED_ORB_SPELL:sword,

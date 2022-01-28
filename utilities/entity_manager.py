@@ -112,10 +112,6 @@ def initialize_game():
     #fill_map_with_monsters(20)
     generate_monsters()
     update_far_proximity_matrices_and_lists()
-    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_level_sprite_list, mode=instance_renderer.BASE_TILES)
-    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_primary_wall_sprites_list, mode=instance_renderer.PRIM_TILES)
-    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_secondary_wall_sprites_list, mode=instance_renderer.SEC_TILES)
-    instance_renderer.merge_tile_buffers()
     finish_init()
 
 def initialize_player():
@@ -123,8 +119,7 @@ def initialize_player():
     hero.prevous_tile_index = level_painter.player_starting_tile
     hero.map_position = int(hero.tile_index[1] * level_painter.TILE_SIZE[X]+TILE_SIZE[X]//2), int(((level_painter.level_y_size-1) - hero.tile_index[0]) * level_painter.TILE_SIZE[Y] + TILE_SIZE[Y]//2)
     if hero.weapons[SWORD] == None:
-        give_item_to_player(Item((0,0),SWORD))
-        picked_up_item_names.pop(0)
+        give_item_to_player(Item((0,0),SWORD), notify=False)
 
 def initialize_level_matrices():
     initialize_level_sprites_matrix(level_sprites_matrix)
@@ -327,8 +322,16 @@ def finish_init():
     update_far_proximity_non_player_entities_position(far_proximity_character_sprites_list)
     update_far_proximity_non_player_entities_position(far_proximity_item_sprites_list)
     update_far_proximity_non_player_entities_position(far_proximity_projectile_sprites_list)
-    # update_far_proximity_primary_walls_position()
-    # update_far_proximity_secondary_walls_position()
+    init_static_GL_buffers()
+
+
+def init_static_GL_buffers():
+    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_level_sprite_list, mode=instance_renderer.BASE_TILES)
+    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_primary_wall_sprites_list, mode=instance_renderer.PRIM_TILES)
+    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_secondary_wall_sprites_list, mode=instance_renderer.SEC_TILES)
+    instance_renderer.merge_tile_buffers()
+    instance_renderer.generate_item_instance_buffer(far_proximity_item_sprites_list)
+
 
 #Getters
 def get_entity_sprite_group_by_id_from_matrix_cell(entity_id, tile_index, type=SHADOW):
@@ -1265,8 +1268,9 @@ def remove_item_from_the_map(item):
     far_proximity_entity_sprites_list.remove(item)
     far_proximity_item_sprites_list.remove(item)
 
-def give_item_to_player(item):
-    append_picked_item_names_list(item)
+def give_item_to_player(item, notify=True):
+    if notify:
+        append_picked_item_names_list(item)
 
     if item.is_weapon:
         hero.ammo[item.NAME] += item.ammo

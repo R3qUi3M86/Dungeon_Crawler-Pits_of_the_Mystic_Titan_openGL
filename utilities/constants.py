@@ -73,6 +73,14 @@ MONSTER = "monster"
 ITEM = "item"
 PROJECTILE = "projectile"
 
+#Entity types
+TYPE_TILE = 0
+TYPE_CHARACTER = 1
+TYPE_ITEM = 2
+TYPE_EFFECT = 3
+TYPE_PROJECTILE = 4
+TYPE_UIELEM = 5
+
 ##### Monsters #####
 ETTIN = "ettin"
 DARK_BISHOP = "dark bishop"
