@@ -21,22 +21,23 @@ quad_vertices = np.array(quad_vertices, dtype=np.float32)
 quad_indices = np.array(quad_indices, dtype=np.uint32)
 
 #####Array objects and buffers#####
-VAO = glGenVertexArrays(5)
+VAO = glGenVertexArrays(6)
 VBO = glGenBuffers(3)
 EBO = glGenBuffers(1)
 
 tilesVAO = VAO[0]
 charVAO = VAO[1]
 itemVAO = VAO[2]
-projEffectVAO = VAO[3]
-uielemVAO = VAO[4]
-VAOlist = [tilesVAO, charVAO, itemVAO, projEffectVAO, uielemVAO]
+effectVAO = VAO[3]
+projVAO = VAO[4]
+uielemVAO = VAO[5]
+VAOlist = [tilesVAO, charVAO, itemVAO, effectVAO, projVAO, uielemVAO]
 
 quadVBO = VBO[0]
 tile_inst_VBO = VBO[1]
 char_inst_VBO = VBO[2]
 
-textures = glGenTextures(5)
+textures = glGenTextures(6)
 
 ADD = "add_instance"
 REMOVE = "remove_instance"
@@ -224,7 +225,7 @@ def generate_character_instance_buffer(character_sprites):
 
     for sprite in character_sprites:
         character_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, 0, 0.5, sprite.z_offset, 
-                                                           sprite.model, sprite.texture_no, 0, 1])
+                                                           sprite.model, sprite.texture_no, 0, 1, sprite.alpha_thresh])
 
     update_character_instance_buffer()
 
@@ -237,7 +238,7 @@ def update_character_temp_instance_buffer(char_sprite, flag):
     
     elif flag == ADD:
         tile_temp_inst_buffer[char_sprite.id] = np.hstack([char_sprite.color, 0, 0.5, char_sprite.z_offset, 
-                                                           char_sprite.model, char_sprite.texture_no, 0, 1])
+                                                           char_sprite.model, char_sprite.texture_no, 0, 1, char_sprite.alpha_thresh])
 
 def update_character_instance_buffer():
     global character_inst_buffer
@@ -286,6 +287,10 @@ def bind_character_instance_buffer():
     glEnableVertexAttribArray(9)
     glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(100))
     glVertexAttribDivisor(9, 1)
+
+    glEnableVertexAttribArray(10)
+    glVertexAttribPointer(10, 1, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(104))
+    glVertexAttribDivisor(10, 1)
 
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[1])
 

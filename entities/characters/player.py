@@ -41,6 +41,7 @@ class Hero(pygame.sprite.Sprite):
         self.color = [0, 0, 0, 1]
         self.texture_index = [0, 6, 0, 0]
         self.texture_no = 42
+        self.alpha_thresh = 0
         self.z_offset = 1000 + screen_height//2
         self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,0]))
         self.model = scale_matrix.flatten()

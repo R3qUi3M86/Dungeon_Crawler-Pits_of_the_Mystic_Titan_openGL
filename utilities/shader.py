@@ -13,6 +13,7 @@ layout(location = 3) in vec3 a_offset;
 layout(location = 4) in mat4 model;
 layout(location = 8) in vec2 a_tex_index;
 layout(location = 9) in float a_object_type;
+layout(location = 10) in float a_alpha_threshold;
 
 uniform mat4 projection;
 uniform mat4 view;
@@ -21,6 +22,8 @@ out vec4 v_color;
 out vec2 v_texture;
 out vec3 crnt_pos;
 out float z_texture;
+out float z_alpha_map;
+out float alpha_threshold;
 
 void main()
 {
@@ -30,9 +33,12 @@ void main()
     v_color = a_color;
     if (a_object_type == 0){
         z_texture = 20*a_tex_index.x + a_tex_index.y;
+        z_alpha_map = 80;
     }
     else if (a_object_type == 1){
         z_texture = a_tex_index.x;
+        z_alpha_map = a_tex_index.y;
+        alpha_threshold = a_alpha_threshold;
     } else {
         z_texture = 0;
     }
@@ -47,20 +53,22 @@ in vec4 v_color;
 in vec2 v_texture;
 in vec3 crnt_pos;
 in float z_texture;
+in float z_alpha_map;
+in float alpha_threshold;
 
 out vec4 out_color;
 
 uniform int switcher;
 uniform sampler2DArray s_texture;
-uniform vec3 lightColor;
-uniform vec2 lightShape;
-uniform float lightIntensity;
+uniform vec4 lightColor;
+uniform vec2 lightShape[100];
+uniform float lightIntensity[100];
 uniform float alpha;
 uniform float ambientLight;
 uniform int lightSourceCount;
 uniform vec3 lightPos[100];
 
-float calcPointLight(vec3 lightPos){
+float calcPointLight(vec3 lightPos, float lightIntensity, vec2 lightShape){
     vec3 light_dir = normalize(abs(lightPos - crnt_pos));
     float fi = atan(light_dir.y/light_dir.x);
     float var1 = lightShape.y*cos(fi);
@@ -77,13 +85,18 @@ void main()
 {
     float diffuse = 0.0f;
     for (int i = 0; i < lightSourceCount; i++)
-        diffuse += calcPointLight(lightPos[i]);
+        diffuse += calcPointLight(lightPos[i], lightIntensity[i], lightShape[i]);
     
     diffuse = max(diffuse, ambientLight);
 
-
     if (switcher == 0){
+        vec4 alpha_map_texel = texture(s_texture, vec3(v_texture, z_alpha_map));
+        if (alpha_map_texel.r < alpha_threshold){
+            discard;
+        }
+        
         vec4 texel = texture(s_texture, vec3(v_texture, z_texture));
+        texel.a = texel.a * v_color.a;
         if (texel.a < 0.05){
             discard;
         }
@@ -96,10 +109,25 @@ void main()
         out_color = texture(s_texture, vec3(v_texture, z_texture)) * vec4(1.0f,1.0f,1.0f, alpha);
     }
     else if (switcher == 3){
-        out_color = texture(s_texture, vec3(v_texture, z_texture)) * vec4((lightColor * diffuse),1.0f);
+        vec4 texel = texture(s_texture, vec3(v_texture, z_texture));
+        texel.a = texel.a * v_color.a;
+        if (texel.a < 0.05){
+            discard;
+        }
+        out_color = texel * lightColor * diffuse;
     }
     else if (switcher == 4){
-        out_color = vec4(lightColor, 1.0f);
+        vec4 alpha_map_texel = texture(s_texture, vec3(v_texture, z_alpha_map));
+        if (alpha_map_texel.r < alpha_threshold){
+            discard;
+        }
+
+        vec4 texel = texture(s_texture, vec3(v_texture, z_texture));        
+        texel.a = texel.a * v_color.a;
+        if (texel.a < 0.05){
+            discard;
+        }
+        out_color = texel * lightColor * diffuse;
     }
 }
 """

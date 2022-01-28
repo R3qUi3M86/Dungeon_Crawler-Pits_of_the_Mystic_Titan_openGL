@@ -74,6 +74,7 @@ class Monster(pygame.sprite.Sprite):
         self.color = [0,0,0,1]
         self.texture_index = [1, facing_direction, 0, 0]
         self.texture_no = 48
+        self.alpha_thresh = 0
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
         self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,0]))
         self.model = scale_matrix.flatten()
@@ -495,14 +496,7 @@ class Monster(pygame.sprite.Sprite):
                     self.texture_index[3] = 0
 
     def character_summon_animation(self):
-        char_image = self.character_walk[self.character_walk_index[0]][self.character_walk_index[1]]
-        new_char_img_surf = pygame.Surface(char_image.get_size(),pygame.SRCALPHA)
-        new_char_img_surf.blit(char_image,(0,0))
-        flash_rect = self.summon_flash[0].get_rect()
-        flash_rect.center = char_image.get_rect().center
-        new_char_img_surf.blit(self.summon_flash[int(self.summon_flash_index)],flash_rect)
-        new_char_img_surf.set_alpha(int(255*self.summon_flash_timer/self.summon_flash_timer_limit))
-        self.image = new_char_img_surf
+        self.color[3] = (self.summon_flash_timer/self.summon_flash_timer_limit)
         
         self.summon_flash_timer += 0.02 * t_ctrl.dt
         self.summon_flash_index = (len(self.summon_flash)-1)*self.summon_flash_timer/self.summon_flash_timer_limit
