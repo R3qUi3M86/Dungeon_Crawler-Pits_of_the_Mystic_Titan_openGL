@@ -225,7 +225,7 @@ def generate_character_instance_buffer(character_sprites):
 
     for sprite in character_sprites:
         character_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, 0, 0.5, sprite.z_offset, 
-                                                           sprite.model, sprite.texture_no, 0, 1, sprite.alpha_thresh])
+                                                           sprite.model, sprite.texture_no, 1, sprite.alpha_thresh])
 
     update_character_instance_buffer()
 
@@ -234,11 +234,11 @@ def update_character_temp_instance_buffer(char_sprite, flag):
     global character_temp_inst_buffer
 
     if flag == REMOVE:
-        del tile_temp_inst_buffer[char_sprite.id]
+        del character_temp_inst_buffer[char_sprite.id]
     
     elif flag == ADD:
-        tile_temp_inst_buffer[char_sprite.id] = np.hstack([char_sprite.color, 0, 0.5, char_sprite.z_offset, 
-                                                           char_sprite.model, char_sprite.texture_no, 0, 1, char_sprite.alpha_thresh])
+        character_temp_inst_buffer[char_sprite.id] = np.hstack([char_sprite.color, 0, 0.5, char_sprite.z_offset, 
+                                                           char_sprite.model, char_sprite.texture_no, 1, char_sprite.alpha_thresh])
 
 def update_character_instance_buffer():
     global character_inst_buffer
@@ -257,35 +257,35 @@ def bind_character_instance_buffer():
     #print(character_inst_buffer)
 
     glEnableVertexAttribArray(2)
-    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(0))
+    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(0))
     glVertexAttribDivisor(2, 1)
 
     glEnableVertexAttribArray(3)
-    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(16))
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(16))
     glVertexAttribDivisor(3, 1)
 
     glEnableVertexAttribArray(4)
-    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(28))
+    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(28))
     glVertexAttribDivisor(4, 1)
 
     glEnableVertexAttribArray(5)
-    glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(44))
+    glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(44))
     glVertexAttribDivisor(5, 1)
 
     glEnableVertexAttribArray(6)
-    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(60))
+    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(60))
     glVertexAttribDivisor(6, 1)
 
     glEnableVertexAttribArray(7)
-    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(76))
+    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(76))
     glVertexAttribDivisor(7, 1)
 
     glEnableVertexAttribArray(8)
-    glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(92))
+    glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(92))
     glVertexAttribDivisor(8, 1)
 
     glEnableVertexAttribArray(9)
-    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 104, ctypes.c_void_p(100))
+    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(100))
     glVertexAttribDivisor(9, 1)
 
     glEnableVertexAttribArray(10)

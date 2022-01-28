@@ -186,11 +186,12 @@ def check_win_conditions():
 #Visuals drawing and sorting
 def draw_sprites():
     shader.update_camera(math.floor(entity_manager.hero.map_position[0]),math.floor(entity_manager.hero.map_position[1]))
-    instance_renderer.render_level_tiles(wall_drawing_mode)
-    instance_renderer.render_characters()
 
     if cutscene_manager.playing_cutscene:
         cutscene_manager.play_cutscene(BOSS_ENTRY)
+
+    instance_renderer.render_level_tiles(wall_drawing_mode)
+    instance_renderer.render_characters()
            
 def draw_ui():
     screen.blit(ui_elements.central_light,(0,0))

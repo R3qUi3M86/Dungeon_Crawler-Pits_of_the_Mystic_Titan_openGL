@@ -1154,7 +1154,7 @@ def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER):
     if summon_mode == SUMMON_MONSTER:
         sound_player.portal_open_sound.play()
         new_monster.is_summoned = True
-        order_sprites()
+        # order_sprites()
     
     elif summon_mode == BOSS_ENTRY:
         boss = new_monster

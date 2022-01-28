@@ -41,7 +41,7 @@ REFLEX_DICT = {ETTIN:2, DARK_BISHOP:2.2, IRON_LICH:3.6}
 
 monster_sheet_index_map = {ETTIN: ettin_sheet_index_map, DARK_BISHOP: bishop_sheet_index_map, IRON_LICH: lich_sheet_index_map}
 anim_texture_offset = {ETTIN: ettin_anim_texture_offset, DARK_BISHOP: bishop_anim_texture_offset, IRON_LICH: lich_anim_texture_offset}
-char_tex_index_start = {ETTIN: 73, DARK_BISHOP: 154, IRON_LICH: 219}
+char_tex_index_start = {ETTIN: 73, DARK_BISHOP: 154, IRON_LICH: 220}
 
 monster_walk = {ETTIN:ettin_walk, DARK_BISHOP:dark_bishop_walk, IRON_LICH:iron_lich_walk}
 monster_attack = {ETTIN:ettin_attack, DARK_BISHOP:dark_bishop_attack, IRON_LICH:iron_lich_attack}
@@ -73,7 +73,7 @@ class Monster(pygame.sprite.Sprite):
         self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1],2)
         self.color = [0,0,0,1]
         self.texture_index = [1, facing_direction, 0, 0]
-        self.texture_no = 48
+        self.texture_no = [self.texture_index[1] * monster_sheet_index_map[self.NAME][0] + char_tex_index_start[self.NAME], 0]
         self.alpha_thresh = 0
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
         self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,0]))
@@ -214,8 +214,8 @@ class Monster(pygame.sprite.Sprite):
     def update_position(self, vector=None):
         if vector:
             self.map_position = round(self.map_position[0]+vector[0],2), round(self.map_position[1]+vector[1],2)
-        self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1] + self.IMAGE_DISPLAY_CORRECTION,2)
-        self.rect.midbottom = self.position
+        # self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1] + self.IMAGE_DISPLAY_CORRECTION,2)
+        # self.rect.midbottom = self.position
         self.update_owned_sprites_position()
     
     def update_position_and_detect_collisions(self):
@@ -253,18 +253,8 @@ class Monster(pygame.sprite.Sprite):
 
             self.map_position = round(self.map_position[0]+x_travel,2), round(self.map_position[1]+y_travel,2)
             self.update_owned_sprites_position()
-            self.tile_index = util.get_tile_index(self.map_position)
-        
-            if self.tile_index != self.prevous_tile_index:
-                self.previous_tile_position = self.current_tile_position
-                self.current_tile_position = entity_manager.level_sprites_matrix[self.tile_index[0]][self.tile_index[1]].map_position
-                self.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(self.tile_index)
-                self.direct_proximity_collision_tiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix)
-                self.direct_proximity_items = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, ITEM)
-                self.direct_proximity_projectiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, PROJECTILE)
-                entity_manager.update_all_nearby_monsters_and_self_direct_proximity_monsters_lists(self.direct_proximity_index_matrix)
-                entity_manager.move_entity_in_all_matrices(self.id, MONSTER, self.prevous_tile_index, self.tile_index)
-                self.prevous_tile_index = self.tile_index
+
+            self.update_tile_index()
 
             collision_manager.monster_vs_monster_collision(self)
             collision_manager.character_vs_level_collision(self)
@@ -278,6 +268,20 @@ class Monster(pygame.sprite.Sprite):
 
         self.has_collided = False
         self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1] + self.IMAGE_DISPLAY_CORRECTION,2)
+
+    def update_tile_index(self):
+        self.tile_index = util.get_tile_index(self.map_position)
+        
+        if self.tile_index != self.prevous_tile_index:
+            self.previous_tile_position = self.current_tile_position
+            self.current_tile_position = entity_manager.level_sprites_matrix[self.tile_index[0]][self.tile_index[1]].map_position
+            self.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(self.tile_index)
+            self.direct_proximity_collision_tiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix)
+            self.direct_proximity_items = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, ITEM)
+            self.direct_proximity_projectiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, PROJECTILE)
+            entity_manager.update_all_nearby_monsters_and_self_direct_proximity_monsters_lists(self.direct_proximity_index_matrix)
+            entity_manager.move_entity_in_all_matrices(self.id, MONSTER, self.prevous_tile_index, self.tile_index)
+            self.prevous_tile_index = self.tile_index
 
     def update_decisions(self):
         if self.is_living:
@@ -372,7 +376,7 @@ class Monster(pygame.sprite.Sprite):
         elif self.texture_index[2] == 2:
             col_offset += anim_texture_offset[self.NAME][ATTACK_OFFSET]
 
-        self.texture_no = row_offset + col_offset + char_tex_index_start[self.NAME]
+        self.texture_no[0] = row_offset + col_offset + char_tex_index_start[self.NAME]
 
     def update_owned_sprites_position(self):
         for auxilary_sprites_row in self.entity_auxilary_sprites:

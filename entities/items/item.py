@@ -173,9 +173,10 @@ class Item(pygame.sprite.Sprite):
 
     #Getters
     def get_map_pos(self):
+        map_pos = entity_manager.level_sprites_matrix[self.tile_index[0]][self.tile_index[1]].map_position
         if self.NAME is WALL_TORCH:
-            return int(self.tile_index[1] * level_painter.TILE_SIZE[X]+screen_width//2), int(self.tile_index[0] * level_painter.TILE_SIZE[Y] + screen_height//2 - level_painter.TILE_SIZE[Y]//2)
-        return int(self.tile_index[1] * level_painter.TILE_SIZE[X]+screen_width//2), int(self.tile_index[0] * level_painter.TILE_SIZE[Y] + screen_height//2)
+            return (map_pos[0], map_pos[1] + level_painter.TILE_SIZE[Y]//2)
+        return map_pos
 
     def get_img_display_correction(self):
         if self.NAME is GOLD_COINS:

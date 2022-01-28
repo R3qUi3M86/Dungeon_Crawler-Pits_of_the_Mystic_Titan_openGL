@@ -1,7 +1,10 @@
+import pyrr
+import math
 from utilities import level_painter
 from utilities import entity_manager
 from utilities.constants import *
 from utilities import t_ctrl
+from utilities import instance_renderer
 from sounds import sound_player
 from images.misc.cutscenes import *
 
@@ -35,6 +38,10 @@ portal_is_opening = True
 portal_is_closing = False
 boss_entering = False
 
+boss_sprite = None
+
+scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
+
 def play_cutscene(cutscene_type):
     if cutscene_type == BOSS_ENTRY:
         play_boss_entry_cutscene()
@@ -65,7 +72,6 @@ def play_boss_entry_cutscene():
     global portal_is_closing
 
     global portal_animation_rect  
-    global boss_has_entered_game
 
     if init_cutscene_animation == False:
         if voice_line_timer == 0:
@@ -112,16 +118,15 @@ def play_boss_entry_cutscene():
                 portal_animation_timer = 0
                 portal_animation_index = 0
             elif portal_tick >= 3:
+                set_boss()
+                deactivate_all_monsters()
                 boss_entering = True
 
         elif boss_entering and not portal_is_closing:
-            screen.blit(boss_entry_animation[int(boss_entry_animation_index)],portal_animation_rect)
+            update_boss_entry_animation()
             boss_entry_animation_timer += 0.02 * t_ctrl.dt
-            boss_entry_animation_index = (len(boss_entry_animation)-1)*boss_entry_animation_timer/boss_entry_animation_timer_limit
             if boss_entry_animation_timer >= boss_entry_animation_timer_limit:
-                entity_manager.summon_new_monster(IRON_LICH,(cutscene_tile_index[0], cutscene_tile_index[1]),BOSS_ENTRY)
-                entity_manager.order_sprites()
-                deactivate_all_monsters()
+                finish_boss_entry_animation()
                 portal_animation_index = len(portal_animation)-1
                 portal_animation_timer = portal_animation_timer_limit
                 portal_is_closing = True
@@ -132,6 +137,33 @@ def play_boss_entry_cutscene():
             portal_animation_index = (len(portal_animation)-1)*portal_animation_timer/portal_animation_timer_limit
             if portal_animation_index < 0:
                 reset_cutscene_flags()
+
+def set_boss():
+    global boss_sprite
+
+    entity_manager.summon_new_monster(IRON_LICH,(cutscene_tile_index[0]-1, cutscene_tile_index[1]),BOSS_ENTRY)
+    boss_sprite = entity_manager.far_proximity_character_sprites_list[-1]
+    boss_sprite.texture_no[1] = 243
+    boss_sprite.alpha_thresh = 0.58
+    boss_sprite.speed_vector = (0,-0.192)
+    boss_sprite.update_position_and_detect_collisions()
+    instance_renderer.update_character_temp_instance_buffer(boss_sprite, instance_renderer.ADD)
+    instance_renderer.update_character_instance_buffer()
+
+def update_boss_entry_animation():
+    boss_sprite.speed_vector = (0,-0.192)
+    boss_sprite.update_position_and_detect_collisions()
+    boss_sprite.alpha_thresh = boss_sprite.alpha_thresh - 0.00464
+    boss_sprite.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(boss_sprite.map_position[0]),math.floor(boss_sprite.map_position[1]-boss_sprite.IMAGE_DISPLAY_CORRECTION),0]))
+    boss_sprite.model = pyrr.matrix44.multiply(scale_matrix, boss_sprite.translation_matrix).flatten()
+    instance_renderer.update_character_temp_instance_buffer(boss_sprite, instance_renderer.REMOVE)
+    instance_renderer.update_character_temp_instance_buffer(boss_sprite, instance_renderer.ADD)
+    instance_renderer.update_character_instance_buffer()
+
+def finish_boss_entry_animation():
+    boss_sprite.speed_vector = (0, 0)
+    boss_sprite.texture_no[1] = 0
+    boss_sprite.alpha_thresh = 0
 
 def deactivate_all_monsters():
     for monster in entity_manager.far_proximity_character_sprites_list:
@@ -165,7 +197,7 @@ def reset_cutscene_flags():
     global boss_entry_animation_timer
     global portal_is_opening
     global portal_is_closing
-    global boss_has_entered_game
+    global boss_sprite
 
     narrator_text = ["You have played this game too long mortal!","Are you ready to die???", "(Spell Chanting)"]
     narrator_line_1 = False
@@ -184,7 +216,7 @@ def reset_cutscene_flags():
     boss_entry_animation_timer = 0
     portal_is_opening = True
     portal_is_closing = False
-    boss_has_entered_game = False
+    boss_sprite = None
 
 
 
