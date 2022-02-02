@@ -107,13 +107,13 @@ def generate_tile_instance_buffer(tile_sprites, mode=BASE_TILES):
         y_offset = ((level_painter.level_y_size-1) - tile.tile_index[0]) + 0.5
         if mode == BASE_TILES:
             tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                tile.model, tile.texture_index, TYPE_TILE, 0])
+                                                                tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
         elif mode == PRIM_TILES:
             prim_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                     tile.model, tile.texture_index, TYPE_TILE, 0])
+                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
         elif mode == SEC_TILES:
             sec_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                    tile.model, tile.texture_index, TYPE_TILE, 0])
+                                                                    tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
 
     update_tile_instance_buffer(mode)
 
@@ -135,13 +135,13 @@ def update_tile_temp_instance_buffer(tile, flag, mode=BASE_TILES):
         y_offset = ((level_painter.level_y_size-1) - tile.tile_index[0]) + 0.5
         if mode == BASE_TILES:
             tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, x_offset, y_offset, tile.z_offset, 
-                                                                tile.model, tile.texture_index, TYPE_TILE, 0])
+                                                                tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
         elif mode == PRIM_TILES:
             prim_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, x_offset, y_offset, tile.z_offset, 
-                                                                     tile.model, tile.texture_index, TYPE_TILE, 0])
+                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
         elif mode == SEC_TILES:
             sec_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, x_offset, y_offset, tile.z_offset, 
-                                                                    tile.model, tile.texture_index, TYPE_TILE, 0])
+                                                                    tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
 
 def update_tile_instance_buffer(mode=BASE_TILES):
     global tile_inst_buffer

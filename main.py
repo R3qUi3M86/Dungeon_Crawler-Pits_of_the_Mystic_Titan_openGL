@@ -288,17 +288,17 @@ def main_game_loop():
         #Drawing
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
         draw_sprites()
-        draw_ui()
+        #draw_ui()
         cursor.cursor.cursor_w.draw_object(2950)
 
         ################
         ####Debuging####
         ################
         #debug_text(f"{entity_manager.hero.map_position}")
-        debug_text(f"{entity_manager.hero.tile_index}",x = 10, y = 30)
+        # debug_text(f"{entity_manager.hero.tile_index}",x = 10, y = 30)
         #debug_text(f"109 pos: {entity_manager.hero.direct_proximity_collision_tiles[1].map_position}",x = 10, y = 30)
         #debug_text(f"{entity_manager.hero.tile_index}", x=10, y=30)
-        debug_text(f"hero map pos: {entity_manager.hero.map_position}",x = 10, y = 45)
+        # debug_text(f"hero map pos: {entity_manager.hero.map_position}",x = 10, y = 45)
         #debug_text(f"mon 0 pos: {entity_manager.get_entity_sprite_by_id(1).position}",x = 10, y = 45)
         #debug_text(f"mon 0 map_pos: {entity_manager.get_entity_sprite_by_id(1).map_position}",x = 10, y = 60)
         #debug_text(f"mon 0 tile_index: {entity_manager.get_entity_sprite_by_id(1).tile_index}", x=10, y=75)

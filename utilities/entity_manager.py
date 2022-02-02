@@ -462,7 +462,6 @@ def update_all_objects_in_far_proximity():
 def update_all_objects_position_in_far_proximity():
     hero.update_position(hero.speed_vector)
     update_far_proximity_non_player_entities_position(far_proximity_character_sprites_list)
-    update_far_proximity_non_player_entities_position(far_proximity_item_sprites_list)
     update_far_proximity_non_player_entities_position(far_proximity_projectile_sprites_list)
     # update_far_proximity_primary_walls_position()
     # update_far_proximity_secondary_walls_position()

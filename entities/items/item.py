@@ -209,10 +209,13 @@ class Item(pygame.sprite.Sprite):
 
     def get_img_display_correction(self): #FIXME - need to figure out proper image display corrections!
         if self.NAME is GOLD_COINS:
-            return -3
+            return 3
         
         elif self.NAME is VASE:
-            return 6
+            return 9
+
+        elif self.NAME is WALL_TORCH:
+            return -15
 
         elif self.NAME is FLAME_PEDESTAL1:
             return 22

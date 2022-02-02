@@ -31,9 +31,10 @@ class Tile(pygame.sprite.Sprite):
         self.animation_timer_limit = 0
 
         ###Graphics buffer variables###
-        self.color = [0,0,0,1]
+        self.color = [1,1,1,1]
         self.texture_index = [4,17]
         self.z_offset = 10
+        self.alpha_thresh = 0
         self.model = scale_matrix.flatten()
         
         ###Object ID###
