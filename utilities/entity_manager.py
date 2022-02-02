@@ -441,8 +441,10 @@ def update_all_objects_in_far_proximity():
     for shadow_sprite_group in far_proximity_shadow_sprite_group_list:
         shadow_sprite_group.sprite.update()
 
+    render_item_list = []
     for item_sprite in far_proximity_item_sprites_list:
         item_sprite.update()
+        render_item_list.append(item_sprite)
 
     for projectile_sprite in far_proximity_projectile_sprites_list:
         projectile_sprite.update()
@@ -450,6 +452,7 @@ def update_all_objects_in_far_proximity():
     # update_far_proximity_level_liquids_sprites_list()
 
     instance_renderer.generate_character_instance_buffer(render_char_list)
+    instance_renderer.generate_item_instance_buffer(render_item_list)
 
 # @profile
 # def update_far_proximity_level_liquids_sprites_list():

@@ -26,12 +26,15 @@ class Tile(pygame.sprite.Sprite):
         self.vicinity_matrix = vicinity_matrix
         self.passable = self.get_passable()
         self.wall_mode = wall_mode
-        self.color = [0,0,0,1]
-        self.texture_index = [4,17]
-        self.z_offset = 10
 
         self.animation_timer = 0
         self.animation_timer_limit = 0
+
+        ###Graphics buffer variables###
+        self.color = [0,0,0,1]
+        self.texture_index = [4,17]
+        self.z_offset = 10
+        self.model = scale_matrix.flatten()
         
         ###Object ID###
         self.id = -1
@@ -55,7 +58,6 @@ class Tile(pygame.sprite.Sprite):
         self.cluster_x_y = self.get_cluster_x_y()
         self.rect = self.image.get_rect(center = (self.map_position))
         self.disp_rect = self.image.get_rect(center = (self.position))
-        self.model = scale_matrix.flatten()
 
         if wall_mode == HIDDEN:
             self.tile_collider = Collider(self.map_position, self.id, self.TYPE, image=self.get_collider_img())

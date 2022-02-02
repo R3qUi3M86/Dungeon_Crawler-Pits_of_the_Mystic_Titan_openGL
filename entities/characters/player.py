@@ -38,6 +38,8 @@ class Hero(pygame.sprite.Sprite):
         self.direct_proximity_projectiles = []
         self.position = position[0], position[1] + self.IMAGE_DISPLAY_CORRECTION
         self.map_position = 0, 0
+        
+        ### Graphics buffer variables###
         self.color = [0, 0, 0, 1]
         self.texture_index = [0, 6, 0, 0]
         self.texture_no = [42, 0]

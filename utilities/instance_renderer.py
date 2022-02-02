@@ -265,6 +265,7 @@ def bind_item_instance_buffer():
     glBindVertexArray(itemVAO)
     glBindBuffer(GL_ARRAY_BUFFER, item_inst_VBO)
     glBufferData(GL_ARRAY_BUFFER, item_inst_buffer.nbytes, item_inst_buffer, GL_STATIC_DRAW)
+    # print(item_temp_inst_buffer[19])
     bind_atrib_pointers()
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[2])
 
