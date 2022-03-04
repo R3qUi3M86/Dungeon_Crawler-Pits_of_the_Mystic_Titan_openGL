@@ -17,7 +17,7 @@ from utilities.level_painter import TILE_SIZE
 from images.characters.ettin_images import *
 from images.characters.dark_bishop_images import *
 from images.characters.iron_lich_images import *
-from images.abilities.ability_images import *
+from images.effects.effects_images import *
 from entities.characters.ability import Ability
 from entities.shadow import Shadow
 from entities.colliders.collider import Collider
@@ -107,7 +107,7 @@ class Monster(pygame.sprite.Sprite):
         self.character_pain_timer = 0
 
         #Summon assets
-        self.summon_flash = summon_flash
+        self.summon_flash_frames = 9
         self.summon_flash_index = 0
         self.summon_flash_timer = 0
         self.summon_flash_timer_limit = 1.5
@@ -505,7 +505,7 @@ class Monster(pygame.sprite.Sprite):
         self.color[3] = (self.summon_flash_timer/self.summon_flash_timer_limit)
         
         self.summon_flash_timer += 0.02 * t_ctrl.dt
-        self.summon_flash_index = (len(self.summon_flash)-1)*self.summon_flash_timer/self.summon_flash_timer_limit
+        self.summon_flash_index = (self.summon_flash_frames-1)*self.summon_flash_timer/self.summon_flash_timer_limit
         if self.summon_flash_timer >= self.summon_flash_timer_limit:
             self.is_summoned = False
 

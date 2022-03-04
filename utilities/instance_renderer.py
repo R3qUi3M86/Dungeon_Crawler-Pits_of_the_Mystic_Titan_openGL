@@ -22,7 +22,7 @@ quad_indices = np.array(quad_indices, dtype=np.uint32)
 
 #####Array objects and buffers#####
 VAO = glGenVertexArrays(6)
-VBO = glGenBuffers(4)
+VBO = glGenBuffers(5)
 EBO = glGenBuffers(1)
 
 tilesVAO = VAO[TYPE_TILE]
@@ -37,6 +37,7 @@ quadVBO = VBO[0]
 tile_inst_VBO = VBO[1]
 char_inst_VBO = VBO[2]
 item_inst_VBO = VBO[3]
+effect_inst_VBO = VBO[4]
 
 textures = glGenTextures(6)
 
@@ -71,6 +72,11 @@ character_inst_arr_len = None
 item_inst_buffer = None
 item_temp_inst_buffer = None
 item_inst_arr_len = None
+
+###ITEM BUFFERS
+effect_inst_buffer = None
+effect_temp_inst_buffer = None
+effect_inst_arr_len = None
 
 #Quad buffer bindings and common atrib pointers
 for i, objectVAO in enumerate(VAOlist):
@@ -265,9 +271,46 @@ def bind_item_instance_buffer():
     glBindVertexArray(itemVAO)
     glBindBuffer(GL_ARRAY_BUFFER, item_inst_VBO)
     glBufferData(GL_ARRAY_BUFFER, item_inst_buffer.nbytes, item_inst_buffer, GL_STATIC_DRAW)
-    # print(item_temp_inst_buffer[19])
     bind_atrib_pointers()
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[2])
+
+#Effects
+def generate_effect_instance_buffer(effect_sprites):
+    global effect_temp_inst_buffer
+    
+    effect_temp_inst_buffer = {}
+
+    for sprite in effect_sprites:
+        effect_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, 0, 0.5, sprite.z_offset, 
+                                                        sprite.model, sprite.texture_no, TYPE_ITEM, sprite.alpha_thresh])
+                                     
+    update_effect_instance_buffer()
+
+
+def update_effect_temp_instance_buffer(effect_sprite, flag):
+    global effect_temp_inst_buffer
+
+    if flag == REMOVE:
+        del effect_temp_inst_buffer[effect_sprite.id]
+    
+    elif flag == ADD:
+        effect_temp_inst_buffer[effect_sprite.id] = np.hstack([effect_sprite.color, 0, 0.5, effect_sprite.z_offset, 
+                                                               effect_sprite.model, effect_sprite.texture_no, TYPE_ITEM, effect_sprite.alpha_thresh])
+
+def update_effect_instance_buffer():
+    global effect_inst_buffer
+    global effect_inst_arr_len
+
+    effect_inst_buffer = list(effect_temp_inst_buffer.values())
+    effect_inst_arr_len = len(effect_inst_buffer)
+    effect_inst_buffer = np.array(effect_inst_buffer, np.float32).flatten()
+
+def bind_effect_instance_buffer():
+    glBindVertexArray(effectVAO)
+    glBindBuffer(GL_ARRAY_BUFFER, effect_inst_VBO)
+    glBufferData(GL_ARRAY_BUFFER, effect_inst_buffer.nbytes, effect_inst_buffer, GL_STATIC_DRAW)
+    bind_atrib_pointers()
+    glBindTexture(GL_TEXTURE_2D_ARRAY, textures[3])
 
 ###Atrib pointers
 def bind_atrib_pointers():
@@ -327,7 +370,13 @@ def render_items():
     bind_item_instance_buffer()
     glUniform1f(shader.alpha_loc, 1.0)
     glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
-    glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, item_inst_arr_len)    
+    glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, item_inst_arr_len)
+
+def render_effects():
+    bind_effect_instance_buffer()
+    glUniform1f(shader.alpha_loc, 1.0)
+    glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, effect_inst_arr_len)    
  
 def set_lights():
     # light_source_color = [1.0, 1.0, 1.0]

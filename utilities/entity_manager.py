@@ -48,6 +48,7 @@ far_proximity_entity_and_shadow_sprite_group_matrix = [[[]]]
 far_proximity_entity_sprite_group_matrix = [[[]]] #For faster sprite sorting
 
 #Lists
+effect_sprite_list = []
 far_proximity_shadow_sprite_group_list = [pygame.sprite.GroupSingle(hero.shadow)] #For faster drawing on screen
 
 far_proximity_entity_sprites_list = []
@@ -56,7 +57,6 @@ far_proximity_item_sprites_list = [] #For faster collision type handling
 far_proximity_projectile_sprites_list = [] #For faster collision type handling
 
 initial_far_proximity_level_sprite_list = [] #For initial OpenGL rendering during level start
-# far_proximity_level_collider_sprites_list = [] #For faster update_position
 initial_far_proximity_primary_wall_sprites_list = [] #For initial OpenGL rendering during level start
 initial_far_proximity_secondary_wall_sprites_list = [] #For initial OpenGL rendering during level start
 # far_proximity_level_liquids_sprites_list = [] #For faster update_position - animation to be implemented
@@ -68,12 +68,12 @@ def clear_all_lists():
     global usable_objects
     global all_monsters
     global boss
+    global effect_sprite_list
     global far_proximity_entity_sprites_list
     global far_proximity_character_sprites_list
     global far_proximity_item_sprites_list
     global far_proximity_projectile_sprites_list
     global initial_far_proximity_level_sprite_list
-    # global far_proximity_level_collider_sprites_list
     global initial_far_proximity_primary_wall_sprites_list
     global initial_far_proximity_secondary_wall_sprites_list
     # global far_proximity_level_liquids_sprites_list
@@ -83,12 +83,12 @@ def clear_all_lists():
     picked_up_item_names = []
     usable_objects = []
     all_monsters = []
+    effect_sprite_list = []
     far_proximity_entity_sprites_list = []
     far_proximity_character_sprites_list = []
     far_proximity_item_sprites_list = []
     far_proximity_projectile_sprites_list = []
     initial_far_proximity_level_sprite_list = []
-    # far_proximity_level_collider_sprites_list = []
     initial_far_proximity_primary_wall_sprites_list = []
     initial_far_proximity_secondary_wall_sprites_list = []
     # far_proximity_level_liquids_sprites_list = []
@@ -446,6 +446,9 @@ def update_all_objects_in_far_proximity():
         item_sprite.update()
         render_item_list.append(item_sprite)
 
+    for effect_sprite in effect_sprite_list:
+        effect_sprite.update()    
+
     for projectile_sprite in far_proximity_projectile_sprites_list:
         projectile_sprite.update()
 
@@ -453,6 +456,7 @@ def update_all_objects_in_far_proximity():
 
     instance_renderer.generate_character_instance_buffer(render_char_list)
     instance_renderer.generate_item_instance_buffer(render_item_list)
+    instance_renderer.generate_effect_instance_buffer(effect_sprite_list)
 
 # @profile
 # def update_far_proximity_level_liquids_sprites_list():

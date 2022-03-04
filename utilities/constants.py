@@ -71,6 +71,7 @@ CUTSCENE_TILE_INDICES = [(19,9),(19,10),(20,10),(20,11),(21,11),(21,12),(21,13),
 PLAYER = "player"
 MONSTER = "monster"
 ITEM = "item"
+EFFECT = "effect"
 PROJECTILE = "projectile"
 
 #Entity types
@@ -151,6 +152,11 @@ CORPSE2 = "corpse2"
 BANNER = "banner"
 
 DECORATIONS = [WALL_TORCH, VASE, SCULPTURE1, FLAME_PEDESTAL1, STALAG_S, STALAG_L, RUBY_PEDESTAL_EMPTY, RUBY_PEDESTAL_FULL, CORPSE1, CORPSE2, BANNER]
+
+##### Effects #####
+PORTAL_EFF = "open portal effect"
+SUMMON_EFF = "summon entity effect"
+BLUR_EFF = "teleport blur effect"
 
 ##### Projectiles #####
 CROSSBOW_BOLT = "crossbow bolt"

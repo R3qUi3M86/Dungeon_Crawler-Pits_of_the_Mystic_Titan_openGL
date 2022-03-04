@@ -193,6 +193,7 @@ def draw_sprites():
     instance_renderer.render_level_tiles(wall_drawing_mode)
     instance_renderer.render_characters()
     instance_renderer.render_items()
+    instance_renderer.render_effects()
            
 def draw_ui():
     screen.blit(ui_elements.central_light,(0,0))
