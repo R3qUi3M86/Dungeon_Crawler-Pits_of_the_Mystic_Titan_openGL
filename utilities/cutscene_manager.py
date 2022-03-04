@@ -110,7 +110,7 @@ def set_boss():
 def update_boss_entry_animation():
     boss_sprite.speed_vector = (0,-0.08)
     boss_sprite.update_position_and_detect_collisions()
-    boss_sprite.alpha_thresh = boss_sprite.alpha_thresh - 0.00232
+    boss_sprite.alpha_thresh = boss_sprite.alpha_thresh - 0.00116
     boss_sprite.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(boss_sprite.map_position[0]),math.floor(boss_sprite.map_position[1]-boss_sprite.IMAGE_DISPLAY_CORRECTION),0]))
     boss_sprite.model = pyrr.matrix44.multiply(scale_matrix, boss_sprite.translation_matrix).flatten()
     instance_renderer.update_character_temp_instance_buffer(boss_sprite, instance_renderer.REMOVE)

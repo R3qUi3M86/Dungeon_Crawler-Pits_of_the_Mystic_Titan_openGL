@@ -14,7 +14,7 @@ from utilities import collision_manager
 from utilities import t_ctrl
 from sounds import sound_player
 
-EFFECT_IMAGE_DISPLAY_CORRECTION = {PORTAL_EFF:0, SUMMON_EFF:0}
+EFFECT_IMAGE_DISPLAY_CORRECTION = {PORTAL_EFF:18, SUMMON_EFF:0}
 
 portal_tex_index_map = {PORTAL_EFF: 0}
 effect_tex_index_map = {SUMMON_EFF: 0}
