@@ -72,15 +72,15 @@ def create_all_level_tiles():
             vicinity_matrix = get_proximity_matrix_for_tile_index(tile_index)
 
             new_tile_sprite = create_level_tile(type, tile_index, TILE_SIZE, vicinity_matrix)
-            entity_manager.level_sprites_matrix[row_index][col_index] = new_tile_sprite
+            entity_manager.level_matrix[row_index][col_index] = new_tile_sprite
             
             new_primary_wall_sprite = create_level_tile(type, tile_index, TILE_SIZE, vicinity_matrix, PRIMARY_OVERLAY)
             if new_primary_wall_sprite.image_unscaled is not empty_tile_image:
-                entity_manager.primary_wall_sprites_matrix[row_index][col_index] = new_primary_wall_sprite
+                entity_manager.primary_wall_matrix[row_index][col_index] = new_primary_wall_sprite
             
             new_secondary_wall_sprite = create_level_tile(type, tile_index, TILE_SIZE, vicinity_matrix, SECONDARY_OVERLAY)
             if new_secondary_wall_sprite.image_unscaled is not empty_tile_image:
-                entity_manager.secondary_wall_sprites_matrix[row_index][col_index] = new_secondary_wall_sprite
+                entity_manager.secondary_wall_matrix[row_index][col_index] = new_secondary_wall_sprite
 
 def create_level_tile(type,tile_index,size,vicinity_matrix, wall_mode=HIDDEN):
     new_tile_sprite = Tile(type,tile_index,size,vicinity_matrix, wall_mode)

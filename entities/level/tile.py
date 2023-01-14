@@ -63,35 +63,6 @@ class Tile(pygame.sprite.Sprite):
         if wall_mode == HIDDEN:
             self.tile_collider = Collider(self.map_position, self.id, self.TYPE, image=self.get_collider_img())
 
-    # def update(self):
-    #     if self.image_unscaled in blue_water_images or self.image_unscaled in lava_images:
-    #         if self.animation_timer >= self.animation_timer_limit:
-    #             if self.image_unscaled in blue_water_images:
-    #                 self.texture_index = random.choice([[2,11],[2,12],[2,13],[2,14]])
-    #                 instance_renderer.update_tile_temp_instance_buffer(self, instance_renderer.REMOVE)
-    #                 instance_renderer.update_tile_temp_instance_buffer(self, instance_renderer.ADD)
-    #                 instance_renderer.update_tile_instance_buffer(instance_renderer.BASE_TILES)
-    #                 instance_renderer.merge_tile_buffers()
-    #                 self.image_unscaled = random.choice(blue_water_images)
-    #             elif self.image_unscaled in lava_images:
-    #                 self.texture_index = random.choice([[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[4,6],[4,7],[4,8],[4,9],[4,10],[4,11]])
-    #                 instance_renderer.update_tile_temp_instance_buffer(self, instance_renderer.REMOVE)
-    #                 instance_renderer.update_tile_temp_instance_buffer(self, instance_renderer.ADD)
-    #                 instance_renderer.update_tile_instance_buffer(instance_renderer.BASE_TILES)
-    #                 instance_renderer.merge_tile_buffers()
-    #                 self.image_unscaled = random.choice(lava_images)
-                
-    #             tile_size = self.image.get_size()
-    #             self.image = pygame.transform.scale(self.image_unscaled, tile_size)
-    #             self.animation_timer_limit = 1+random.choice([0.1,0.2,0.3,0.4])
-    #             self.animation_timer = 0
-    #         self.animation_timer += 0.02*t_ctrl.dt
-
-
-    # def update_position(self):
-    #     self.position = math.floor(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0]), math.floor(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1])
-    #     self.disp_rect.center = self.position
-
     ###############
     ### Getters ###
     ###############
@@ -391,7 +362,7 @@ class Tile(pygame.sprite.Sprite):
                     self.texture_index = [5,17]
                     return wall_bottom_middle_right_secondary
                 else:
-                    if entity_manager.primary_wall_sprites_matrix[self.tile_index[0]][self.tile_index[1]].image_unscaled is wall_bottom_middle_primary_01 or entity_manager.primary_wall_sprites_matrix[self.tile_index[0]][self.tile_index[1]].image_unscaled is wall_bottom_middle_overlay_01 and self.vicinity_matrix[2][1] not in LIQUIDS:
+                    if entity_manager.primary_wall_matrix[self.tile_index[0]][self.tile_index[1]].image_unscaled is wall_bottom_middle_primary_01 or entity_manager.primary_wall_matrix[self.tile_index[0]][self.tile_index[1]].image_unscaled is wall_bottom_middle_overlay_01 and self.vicinity_matrix[2][1] not in LIQUIDS:
                         self.texture_index = [5,15]
                         return wall_bottom_middle_secondary_01
                     else:
@@ -1298,34 +1269,34 @@ class Tile(pygame.sprite.Sprite):
         return True
 
     def liquid_under_wall_middle(self):
-        if (entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_water_hidden or entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_lava_hidden) and self.vicinity_matrix[2][0] not in FLOOR_LIKE and self.vicinity_matrix[2][2] not in FLOOR_LIKE and self.vicinity_matrix[2][2] not in FLOOR_LIKE:
+        if (entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_water_hidden or entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_lava_hidden) and self.vicinity_matrix[2][0] not in FLOOR_LIKE and self.vicinity_matrix[2][2] not in FLOOR_LIKE and self.vicinity_matrix[2][2] not in FLOOR_LIKE:
             return True
         return False
 
     def liquid_under_wall_left(self):
-        if (entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_corner_bottom_lower_left_gushing_water_hidden or entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_corner_bottom_lower_left_gushing_lava_hidden) and self.vicinity_matrix[2][0] not in FLOOR_LIKE:
+        if (entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_corner_bottom_lower_left_gushing_water_hidden or entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_corner_bottom_lower_left_gushing_lava_hidden) and self.vicinity_matrix[2][0] not in FLOOR_LIKE:
             return True
         return False
     
     def liquid_under_wall_right(self):
-        if (entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_corner_bottom_lower_right_gushing_water_hidden or entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_corner_bottom_lower_right_gushing_lava_hidden) and self.vicinity_matrix[2][2] not in FLOOR_LIKE:
+        if (entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_corner_bottom_lower_right_gushing_water_hidden or entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_corner_bottom_lower_right_gushing_lava_hidden) and self.vicinity_matrix[2][2] not in FLOOR_LIKE:
             return True
         return False
 
     def left_liquid_border(self):
         if self.vicinity_matrix[1][0] in FLOOR_LIKE:
-            if (self.vicinity_matrix[0][1] in LIQUIDS or entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_left_water_borders_hidden or entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_left_lava_borders_hidden) and (self.vicinity_matrix[2][1] in LIQUIDS or (self.vicinity_matrix[2][1] is WALL and (self.vicinity_matrix[2][2] is WALL or self.vicinity_matrix[2][2] in LIQUIDS))):
+            if (self.vicinity_matrix[0][1] in LIQUIDS or entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_left_water_borders_hidden or entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_left_lava_borders_hidden) and (self.vicinity_matrix[2][1] in LIQUIDS or (self.vicinity_matrix[2][1] is WALL and (self.vicinity_matrix[2][2] is WALL or self.vicinity_matrix[2][2] in LIQUIDS))):
                 return True
         return False
 
     def right_liquid_border(self):
         if self.vicinity_matrix[1][2] in FLOOR_LIKE:
-            if (self.vicinity_matrix[0][1] in LIQUIDS or entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_right_water_borders_hidden or entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_right_lava_borders_hidden) and (self.vicinity_matrix[2][1] in LIQUIDS or (self.vicinity_matrix[2][1] is WALL and (self.vicinity_matrix[2][0] is WALL or self.vicinity_matrix[2][0] in LIQUIDS))):
+            if (self.vicinity_matrix[0][1] in LIQUIDS or entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_right_water_borders_hidden or entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_right_lava_borders_hidden) and (self.vicinity_matrix[2][1] in LIQUIDS or (self.vicinity_matrix[2][1] is WALL and (self.vicinity_matrix[2][0] is WALL or self.vicinity_matrix[2][0] in LIQUIDS))):
                 return True
         return False
     
     def top_liquid_border(self):
-        if self.vicinity_matrix[0][1] in FLOOR_LIKE or entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_water_hidden or entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_lava_hidden or (entity_manager.level_sprites_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_corner_bottom_hidden and self.vicinity_matrix[0][0] not in FLOOR_LIKE and self.vicinity_matrix[0][2] not in FLOOR_LIKE):
+        if self.vicinity_matrix[0][1] in FLOOR_LIKE or entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_water_hidden or entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_bottom_lower_lava_hidden or (entity_manager.level_matrix[self.tile_index[0]-1][self.tile_index[1]].image_unscaled in wall_corner_bottom_hidden and self.vicinity_matrix[0][0] not in FLOOR_LIKE and self.vicinity_matrix[0][2] not in FLOOR_LIKE):
             if (self.vicinity_matrix[1][0] in LIQUIDS or self.vicinity_matrix[1][0] is WALL) and (self.vicinity_matrix[1][2] in LIQUIDS or self.vicinity_matrix[1][2] is WALL) and self.vicinity_matrix[2][1] not in FLOOR_LIKE:
                 return True
         return False

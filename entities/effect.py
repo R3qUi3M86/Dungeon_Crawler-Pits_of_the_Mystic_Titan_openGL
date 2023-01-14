@@ -4,7 +4,6 @@ import random
 import pyrr
 import math
 from images.effects.effects_images import *
-from entities.shadow import Shadow
 from entities.colliders.collider import Collider
 from utilities.constants import *
 from utilities import util
@@ -18,8 +17,8 @@ EFFECT_IMAGE_DISPLAY_CORRECTION = {PORTAL_EFF:18, SUMMON_EFF:0}
 
 portal_tex_index_map = {PORTAL_EFF: 0}
 effect_tex_index_map = {SUMMON_EFF: 0}
-effect_anim_len = {PORTAL_EFF: sum(portal_sprite_sheet_index_map), SUMMON_EFF: 9}
-effect_tex_index_start = sum(portal_sprite_sheet_index_map)
+effect_anim_len = {PORTAL_EFF: sum(portal_sheet_index_map), SUMMON_EFF: 9}
+effect_tex_index_start = sum(portal_sheet_index_map)
 
 scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
 
@@ -34,7 +33,6 @@ class Effect(pygame.sprite.Sprite):
         ###Position variables###
         self.tile_index = tile_index
         self.map_position = self.get_map_pos()
-        self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1] + self.IMAGE_DISPLAY_CORRECTION,2)
 
         ###Object ID###
         self.id = util.generate_entity_id()
@@ -97,19 +95,19 @@ class Effect(pygame.sprite.Sprite):
                 self.portal_is_open = False
                 self.portal_is_closing = True
                 if self.is_portal_sec_effect:
-                    entity_manager.effect_sprite_list.remove(self)
+                    entity_manager.effect_list.remove(self)
 
         elif self.portal_is_closing:
             self.animation_index -= ((effect_anim_len[self.NAME]-1)/(self.portal_closing_duration*60)) * t_ctrl.dt
             if self.animation_index < 0:
                 self.animation_index = 0
-                entity_manager.effect_sprite_list.remove(self)
+                entity_manager.effect_list.remove(self)
             self.anim_texture_index = int(self.animation_index)
 
 
     #Getters
     def get_map_pos(self):
-        return entity_manager.level_sprites_matrix[self.tile_index[0]][self.tile_index[1]].map_position
+        return entity_manager.level_matrix[self.tile_index[0]][self.tile_index[1]].map_position
 
     def get_static_texture_no(self):
         if self.NAME is not PORTAL_EFF:
@@ -123,7 +121,7 @@ class Effect(pygame.sprite.Sprite):
         self.animation_index += 0.1 * t_ctrl.dt
         self.anim_texture_index = int(self.anim_texture_index)
         if self.animation_index >= effect_anim_len[self.NAME]:
-            entity_manager.effect_sprite_list.remove(self)
+            entity_manager.effect_list.remove(self)
 
     #Other
     def add_portal_pulsating_effect(self):
@@ -135,7 +133,7 @@ class Effect(pygame.sprite.Sprite):
         sec_eff.is_portal_sec_effect = True
         sec_eff.anim_texture_index = effect_anim_len[self.NAME]-1
         sec_eff.color[3] = 0
-        entity_manager.effect_sprite_list.append(sec_eff)
+        entity_manager.effect_list.append(sec_eff)
 
     def oscilate_alpha_channel(self):
         half_cycle_time = self.pulse_osc_freq / 2

@@ -1,5 +1,3 @@
-from email.charset import BASE64
-import pygame
 import math
 import random
 from sounds import sound_player
@@ -23,43 +21,32 @@ usable_objects = []
 ##### Entities #####
 ### Whole level ###
 hero = Hero(player_position)
-hero_sprite_group = pygame.sprite.GroupSingle(hero)
 all_monsters = []
 boss = None
 
-level_sprites_matrix = [[]]
-primary_wall_sprites_matrix = [[]]
-secondary_wall_sprites_matrix = [[]]
-all_entity_and_shadow_sprite_group_matrix = [[[]]]
-
-
-### Sprite Sorting ###
-sorting_timer = 20
-sorting_timer_limit = 20
-sorted_entity_matrix = [[]]
+level_matrix = [[]]
+primary_wall_matrix = [[]]
+secondary_wall_matrix = [[]]
+all_entity_matrix = [[[]]]
 
 ### Far proximity ###
 #Matrices
 far_proximity_index_matrix = [[]] #Only indices
-far_proximity_level_sprite_matrix = [[]]
-far_proximity_primary_wall_sprite_matrix = [[]]
-far_proximity_secondary_wall_sprite_matrix = [[]]
-far_proximity_entity_and_shadow_sprite_group_matrix = [[[]]]
-far_proximity_entity_sprite_group_matrix = [[[]]] #For faster sprite sorting
+far_proximity_level_matrix = [[]]
+far_proximity_primary_wall_matrix = [[]]
+far_proximity_secondary_wall_matrix = [[]]
+far_proximity_entity_matrix = [[[]]]
 
 #Lists
-effect_sprite_list = []
-far_proximity_shadow_sprite_group_list = [pygame.sprite.GroupSingle(hero.shadow)] #For faster drawing on screen
+effect_list = []
+far_proximity_entity_list = []
+far_proximity_character_list = [] #For faster collision type handling
+far_proximity_item_list = [] #For faster collision type handling
+far_proximity_projectile_list = [] #For faster collision type handling
 
-far_proximity_entity_sprites_list = []
-far_proximity_character_sprites_list = [] #For faster collision type handling
-far_proximity_item_sprites_list = [] #For faster collision type handling
-far_proximity_projectile_sprites_list = [] #For faster collision type handling
-
-initial_far_proximity_level_sprite_list = [] #For initial OpenGL rendering during level start
-initial_far_proximity_primary_wall_sprites_list = [] #For initial OpenGL rendering during level start
-initial_far_proximity_secondary_wall_sprites_list = [] #For initial OpenGL rendering during level start
-# far_proximity_level_liquids_sprites_list = [] #For faster update_position - animation to be implemented
+initial_far_proximity_level_list = [] #For initial OpenGL rendering during level start
+initial_far_proximity_primary_wall_list = [] #For initial OpenGL rendering during level start
+initial_far_proximity_secondary_wall_list = [] #For initial OpenGL rendering during level start
 
 #Initialization
 def clear_all_lists():
@@ -68,46 +55,39 @@ def clear_all_lists():
     global usable_objects
     global all_monsters
     global boss
-    global effect_sprite_list
-    global far_proximity_entity_sprites_list
-    global far_proximity_character_sprites_list
-    global far_proximity_item_sprites_list
-    global far_proximity_projectile_sprites_list
-    global initial_far_proximity_level_sprite_list
-    global initial_far_proximity_primary_wall_sprites_list
-    global initial_far_proximity_secondary_wall_sprites_list
-    # global far_proximity_level_liquids_sprites_list
-    global far_proximity_shadow_sprite_group_list
+    global effect_list
+    global far_proximity_entity_list
+    global far_proximity_character_list
+    global far_proximity_item_list
+    global far_proximity_projectile_list
+    global initial_far_proximity_level_list
+    global initial_far_proximity_primary_wall_list
+    global initial_far_proximity_secondary_wall_list
 
     entities_id = []
     picked_up_item_names = []
     usable_objects = []
     all_monsters = []
-    effect_sprite_list = []
-    far_proximity_entity_sprites_list = []
-    far_proximity_character_sprites_list = []
-    far_proximity_item_sprites_list = []
-    far_proximity_projectile_sprites_list = []
-    initial_far_proximity_level_sprite_list = []
-    initial_far_proximity_primary_wall_sprites_list = []
-    initial_far_proximity_secondary_wall_sprites_list = []
-    # far_proximity_level_liquids_sprites_list = []
-    far_proximity_shadow_sprite_group_list = [pygame.sprite.GroupSingle(hero.shadow)]
+    effect_list = []
+    far_proximity_entity_list = []
+    far_proximity_character_list = []
+    far_proximity_item_list = []
+    far_proximity_projectile_list = []
+    initial_far_proximity_level_list = []
+    initial_far_proximity_primary_wall_list = []
+    initial_far_proximity_secondary_wall_list = []
 
     boss = None
 
 def create_new_player():
     global hero
-    global hero_sprite_group
-
     hero = Hero(player_position)
-    hero_sprite_group = pygame.sprite.GroupSingle(hero)
 
 def initialize_game():
     initialize_level_matrices()
     level_painter.paint_level()
     initialize_player()
-    initialize_all_entities_and_shadows_sprite_group_matrix()
+    initialize_all_entities_matrix()
     generate_items()
     #fill_map_with_monsters(20)
     generate_monsters()
@@ -122,14 +102,14 @@ def initialize_player():
         give_item_to_player(Item((0,0),SWORD), notify=False)
 
 def initialize_level_matrices():
-    initialize_level_sprites_matrix(level_sprites_matrix)
-    initialize_level_sprites_matrix(primary_wall_sprites_matrix)
-    initialize_level_sprites_matrix(secondary_wall_sprites_matrix)
+    initialize_level_matrix(level_matrix)
+    initialize_level_matrix(primary_wall_matrix)
+    initialize_level_matrix(secondary_wall_matrix)
 
-def initialize_level_sprites_matrix(matrix):
-    global level_sprites_matrix
-    global primary_wall_sprites_matrix
-    global secondary_wall_sprites_matrix
+def initialize_level_matrix(matrix):
+    global level_matrix
+    global primary_wall_matrix
+    global secondary_wall_matrix
 
     new_level_matrix = []
     x = len(level_painter.level_layout)
@@ -140,17 +120,17 @@ def initialize_level_sprites_matrix(matrix):
             row.append(0)
         new_level_matrix.append(row)
 
-    if matrix == level_sprites_matrix:
-        level_sprites_matrix = new_level_matrix
-    elif matrix == primary_wall_sprites_matrix:
-        primary_wall_sprites_matrix = new_level_matrix
-    elif matrix == secondary_wall_sprites_matrix:
-        secondary_wall_sprites_matrix = new_level_matrix
+    if matrix == level_matrix:
+        level_matrix = new_level_matrix
+    elif matrix == primary_wall_matrix:
+        primary_wall_matrix = new_level_matrix
+    elif matrix == secondary_wall_matrix:
+        secondary_wall_matrix = new_level_matrix
 
-def initialize_all_entities_and_shadows_sprite_group_matrix():
-    global all_entity_and_shadow_sprite_group_matrix
+def initialize_all_entities_matrix():
+    global all_entity_matrix
     
-    all_entity_and_shadow_sprite_group_matrix = []
+    all_entity_matrix = []
     x = len(level_painter.level_layout)
     y = len(level_painter.level_layout[0])
     
@@ -159,262 +139,216 @@ def initialize_all_entities_and_shadows_sprite_group_matrix():
 
         for _ in range (y):
             row.append([])
-        all_entity_and_shadow_sprite_group_matrix.append(row)
+        all_entity_matrix.append(row)
 
 def initialize_far_proximity_matrix_and_lists(matrix_type):
-    if matrix_type == far_proximity_level_sprite_matrix:
-        initialize_far_proximity_level_sprite_matrix()
-        initialize_far_proximity_primary_wall_sprite_matrix()
-        initialize_far_proximity_secondary_wall_sprite_matrix()
-        init_far_proximity_level_sprite_list()
-        # initialize_far_proximity_level_collider_and_liquids_sprites_list()
-        init_far_proximity_primary_wall_sprites_list()
-        init_far_proximity_secondary_wall_sprites_list()
+    if matrix_type == far_proximity_level_matrix:
+        initialize_far_proximity_level_matrix()
+        initialize_far_proximity_primary_wall_matrix()
+        initialize_far_proximity_secondary_wall_matrix()
+        init_far_proximity_level_list()
+        init_far_proximity_primary_wall_list()
+        init_far_proximity_secondary_wall_list()
     
-    elif matrix_type == far_proximity_entity_and_shadow_sprite_group_matrix:
-        initialize_far_proximity_entity_and_shadow_sprite_group_matrix()
-        initialize_far_proximity_all_entities_and_shadows_sprite_group_lists()
-        initialize_far_proximity_entity_sprite_group_matrix()
+    elif matrix_type == far_proximity_entity_matrix:
+        initialize_far_proximity_entity_matrix()
+        initialize_far_proximity_all_entities_lists()
 
-def initialize_far_proximity_level_sprite_matrix():
-    global far_proximity_level_sprite_matrix
+def initialize_far_proximity_level_matrix():
+    global far_proximity_level_matrix
     
     matrix = []
     for row in far_proximity_index_matrix:
         new_tiles_row = []
         for cell in row:
             if 0 <= cell[0] < len(level_painter.level_layout) and 0 <= cell[1] < len(level_painter.level_layout[0]):
-                tile_sprite = level_sprites_matrix[cell[0]][cell[1]]
-                new_tiles_row.append(tile_sprite)
+                tile = level_matrix[cell[0]][cell[1]]
+                new_tiles_row.append(tile)
         if len(new_tiles_row) > 0:
             matrix.append(new_tiles_row)
 
-    far_proximity_level_sprite_matrix = matrix 
+    far_proximity_level_matrix = matrix 
 
-def initialize_far_proximity_primary_wall_sprite_matrix():
-    global far_proximity_primary_wall_sprite_matrix
+def initialize_far_proximity_primary_wall_matrix():
+    global far_proximity_primary_wall_matrix
     
     matrix = []
     for row in far_proximity_index_matrix:
         new_tiles_row = []
         for cell in row:
             if 0 <= cell[0] < len(level_painter.level_layout) and 0 <= cell[1] < len(level_painter.level_layout[0]):
-                tile_sprite = primary_wall_sprites_matrix[cell[0]][cell[1]]
-                new_tiles_row.append(tile_sprite)
+                tile = primary_wall_matrix[cell[0]][cell[1]]
+                new_tiles_row.append(tile)
         if len(new_tiles_row) > 0:
             matrix.append(new_tiles_row)
 
-    far_proximity_primary_wall_sprite_matrix = matrix
+    far_proximity_primary_wall_matrix = matrix
 
-def initialize_far_proximity_secondary_wall_sprite_matrix():
-    global far_proximity_secondary_wall_sprite_matrix
+def initialize_far_proximity_secondary_wall_matrix():
+    global far_proximity_secondary_wall_matrix
     
     matrix = []
     for row in far_proximity_index_matrix:
         new_tiles_row = []
         for cell in row:
             if 0 <= cell[0] < len(level_painter.level_layout) and 0 <= cell[1] < len(level_painter.level_layout[0]):
-                tile_sprite = secondary_wall_sprites_matrix[cell[0]][cell[1]]
-                new_tiles_row.append(tile_sprite)
+                tile = secondary_wall_matrix[cell[0]][cell[1]]
+                new_tiles_row.append(tile)
         if len(new_tiles_row) > 0:
             matrix.append(new_tiles_row)
 
-    far_proximity_secondary_wall_sprite_matrix = matrix
+    far_proximity_secondary_wall_matrix = matrix
 
-def initialize_far_proximity_entity_and_shadow_sprite_group_matrix():
-    global far_proximity_entity_and_shadow_sprite_group_matrix
+def initialize_far_proximity_entity_matrix():
+    global far_proximity_entity_matrix
 
     matrix = []
     for row in far_proximity_index_matrix:
         new_list = []
         for cell in row:
             if 0 <= cell[0] < len(level_painter.level_layout) and 0 <= cell[1] < len(level_painter.level_layout[0]):
-                entity_and_shadow_sprite_groups_list = all_entity_and_shadow_sprite_group_matrix[cell[0]][cell[1]]
-                new_list.append(entity_and_shadow_sprite_groups_list)
+                new_list.append(all_entity_matrix[cell[0]][cell[1]])
 
         if len(new_list) > 0:
             matrix.append(new_list)
 
-    far_proximity_entity_and_shadow_sprite_group_matrix = matrix 
+    far_proximity_entity_matrix = matrix 
 
-def initialize_far_proximity_entity_sprite_group_matrix():
-    global far_proximity_entity_sprite_group_matrix
-    
-    matrix = []
-    for row in far_proximity_entity_and_shadow_sprite_group_matrix:
-        new_row = []
+def init_far_proximity_level_list():
+    global initial_far_proximity_level_list
 
-        for cell in row:
-            entities = []
-
-            for object in cell:
-                if object.sprite.TYPE is not SHADOW:
-                    entities.append(object)
-            new_row.append(entities)
-        
-        matrix.append(new_row)
-    
-    far_proximity_entity_sprite_group_matrix = matrix
-
-def init_far_proximity_level_sprite_list():
-    global initial_far_proximity_level_sprite_list
-
-    initial_far_proximity_level_sprite_list = []
-    for row in far_proximity_level_sprite_matrix:
+    initial_far_proximity_level_list = []
+    for row in far_proximity_level_matrix:
         for tile in row:
-            initial_far_proximity_level_sprite_list.append(tile)
+            initial_far_proximity_level_list.append(tile)
 
-# def initialize_far_proximity_level_collider_and_liquids_sprites_list():
-#     global far_proximity_level_collider_sprites_list
-#     global far_proximity_level_liquids_sprites_list
+def init_far_proximity_primary_wall_list():
+    global initial_far_proximity_primary_wall_list
 
-#     for row in far_proximity_level_sprite_matrix:
-#         for tile in row:
-#             if tile.TYPE in IMPASSABLE_TILES:
-#                 far_proximity_level_collider_sprites_list.append(tile)
-#                 if tile.TYPE in LIQUIDS:
-#                     far_proximity_level_liquids_sprites_list.append(tile)
-
-def init_far_proximity_primary_wall_sprites_list():
-    global initial_far_proximity_primary_wall_sprites_list
-
-    for row in far_proximity_primary_wall_sprite_matrix:
+    for row in far_proximity_primary_wall_matrix:
         for tile in row:
             if tile != 0:
-                initial_far_proximity_primary_wall_sprites_list.append(tile)
+                initial_far_proximity_primary_wall_list.append(tile)
 
-def init_far_proximity_secondary_wall_sprites_list():
-    global initial_far_proximity_secondary_wall_sprites_list
+def init_far_proximity_secondary_wall_list():
+    global initial_far_proximity_secondary_wall_list
 
-    for row in far_proximity_secondary_wall_sprite_matrix:
+    for row in far_proximity_secondary_wall_matrix:
         for tile in row:
             if tile != 0:
-                initial_far_proximity_secondary_wall_sprites_list.append(tile)
+                initial_far_proximity_secondary_wall_list.append(tile)
 
-def initialize_far_proximity_all_entities_and_shadows_sprite_group_lists():
-    global far_proximity_shadow_sprite_group_list
+def initialize_far_proximity_all_entities_lists():
+    global far_proximity_entity_list
+    global far_proximity_character_list
+    global far_proximity_item_list
+    global far_proximity_projectile_list
 
-    global far_proximity_entity_sprites_list
-    global far_proximity_character_sprites_list
-    global far_proximity_item_sprites_list
-    global far_proximity_projectile_sprites_list
+    for row in far_proximity_entity_matrix:
+        for entity_list in row:
+            for entity in entity_list:
+                far_proximity_entity_list.append(entity)
+                if entity.TYPE == MONSTER:
+                    far_proximity_character_list.append(entity)
+                
+                elif entity.TYPE == ITEM:
+                    far_proximity_item_list.append(entity)
 
-    for row in far_proximity_entity_and_shadow_sprite_group_matrix:
-        for object_sprite_group_list in row:
-            for object_sprite_group in object_sprite_group_list:
-                if object_sprite_group.sprite.TYPE == SHADOW:
-                    far_proximity_shadow_sprite_group_list.append(object_sprite_group)
-                else:
-                    far_proximity_entity_sprites_list.append(object_sprite_group.sprite)
-                    if object_sprite_group.sprite.TYPE == MONSTER:
-                        far_proximity_character_sprites_list.append(object_sprite_group.sprite)
-                    
-                    elif object_sprite_group.sprite.TYPE == ITEM:
-                        far_proximity_item_sprites_list.append(object_sprite_group.sprite)
-
-                    elif object_sprite_group.sprite.TYPE == PROJECTILE:
-                        far_proximity_projectile_sprites_list.append(object_sprite_group.sprite)
+                elif entity.TYPE == PROJECTILE:
+                    far_proximity_projectile_list.append(entity)
 
 def finish_init():
     hero.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(hero.tile_index)
     hero.direct_proximity_collision_tiles = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix)
     hero.direct_proximity_monsters = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, MONSTER)
-    update_far_proximity_non_player_entities_position(far_proximity_character_sprites_list)
-    update_far_proximity_non_player_entities_position(far_proximity_item_sprites_list)
-    update_far_proximity_non_player_entities_position(far_proximity_projectile_sprites_list)
+    update_far_proximity_non_player_entities_position(far_proximity_character_list)
+    update_far_proximity_non_player_entities_position(far_proximity_item_list)
+    update_far_proximity_non_player_entities_position(far_proximity_projectile_list)
     init_static_GL_buffers()
 
-
 def init_static_GL_buffers():
-    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_level_sprite_list, mode=instance_renderer.BASE_TILES)
-    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_primary_wall_sprites_list, mode=instance_renderer.PRIM_TILES)
-    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_secondary_wall_sprites_list, mode=instance_renderer.SEC_TILES)
+    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_level_list, mode=instance_renderer.BASE_TILES)
+    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_primary_wall_list, mode=instance_renderer.PRIM_TILES)
+    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_secondary_wall_list, mode=instance_renderer.SEC_TILES)
     instance_renderer.merge_tile_buffers()
-    instance_renderer.generate_item_instance_buffer(far_proximity_item_sprites_list)
-
 
 #Getters
-def get_entity_sprite_group_by_id_from_matrix_cell(entity_id, tile_index, type=SHADOW):
-    if type == SHADOW:
-        for shadow in all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]]:
-            if shadow.sprite.TYPE is SHADOW and shadow.sprite.id == entity_id:
-                return shadow
-    
-    elif type == MONSTER:
-        for entity in all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]]:
-            if entity.sprite.TYPE is MONSTER and entity.sprite.id == entity_id:
+def get_entity_by_id_from_matrix_cell(entity_id, tile_index, entity_type):
+    if entity_type == MONSTER:
+        for entity in all_entity_matrix[tile_index[0]][tile_index[1]]:
+            if entity.TYPE is MONSTER and entity.id == entity_id:
                 return entity
     
-    elif type == PLAYER:
-        for entity in all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]]:
-            if entity.sprite.TYPE is PLAYER and entity.sprite.id == entity_id:
+    elif entity_type == PLAYER:
+        for entity in all_entity_matrix[tile_index[0]][tile_index[1]]:
+            if entity.TYPE is PLAYER and entity.id == entity_id:
                 return entity
 
-    elif type == ITEM:
-        for entity in all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]]:
-            if entity.sprite.TYPE is ITEM and entity.sprite.id == entity_id:
+    elif entity_type == ITEM:
+        for entity in all_entity_matrix[tile_index[0]][tile_index[1]]:
+            if entity.TYPE is ITEM and entity.id == entity_id:
                 return entity
 
-    elif type == PROJECTILE:
-        for entity in all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]]:
-            if entity.sprite.TYPE is PROJECTILE and entity.sprite.id == entity_id:
+    elif entity_type == PROJECTILE:
+        for entity in all_entity_matrix[tile_index[0]][tile_index[1]]:
+            if entity.TYPE is PROJECTILE and entity.id == entity_id:
                 return entity
     
 def get_direct_proximity_objects_list(matrix, object_type = IMPASSABLE_TILES):
     if object_type == IMPASSABLE_TILES:
-        direct_proximity_impassable_tile_sprites = []
+        direct_proximity_impassable_tiles = []
         for row in matrix:
             for tile_index in row:
-                if level_sprites_matrix[tile_index[0]][tile_index[1]].passable == False:
-                    direct_proximity_impassable_tile_sprites.append(level_sprites_matrix[tile_index[0]][tile_index[1]])
+                if level_matrix[tile_index[0]][tile_index[1]].passable == False:
+                    direct_proximity_impassable_tiles.append(level_matrix[tile_index[0]][tile_index[1]])
         
-        return direct_proximity_impassable_tile_sprites
+        return direct_proximity_impassable_tiles
 
     elif object_type == WALL_LIKE:
-        direct_proximity_wall_like_tile_sprites = []
+        direct_proximity_wall_like_tiles = []
         for row in matrix:
             for tile_index in row:
-                if level_sprites_matrix[tile_index[0]][tile_index[1]].TYPE in WALL_LIKE:
-                    direct_proximity_wall_like_tile_sprites.append(level_sprites_matrix[tile_index[0]][tile_index[1]])
+                if level_matrix[tile_index[0]][tile_index[1]].TYPE in WALL_LIKE:
+                    direct_proximity_wall_like_tiles.append(level_matrix[tile_index[0]][tile_index[1]])
                 
-        return direct_proximity_wall_like_tile_sprites
+        return direct_proximity_wall_like_tiles
     
     elif object_type == MONSTER:
-        direct_proximity_monster_sprites = []
+        direct_proximity_monsters = []
         for row in matrix:
             for tile_index in row:
-                for entity in all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]]:
-                    if entity.sprite.TYPE == MONSTER:
-                        direct_proximity_monster_sprites.append(entity.sprite)
+                for entity in all_entity_matrix[tile_index[0]][tile_index[1]]:
+                    if entity.TYPE == MONSTER:
+                        direct_proximity_monsters.append(entity)
         
-        return direct_proximity_monster_sprites
+        return direct_proximity_monsters
 
     elif object_type == ITEM:
-        direct_proximity_item_sprites = []
+        direct_proximity_items = []
         for row in matrix:
             for tile_index in row:
-                for entity in all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]]:
-                    if entity.sprite.TYPE == ITEM:
-                        direct_proximity_item_sprites.append(entity.sprite)
+                for entity in all_entity_matrix[tile_index[0]][tile_index[1]]:
+                    if entity.TYPE == ITEM:
+                        direct_proximity_items.append(entity)
         
-        return direct_proximity_item_sprites
+        return direct_proximity_items
 
     elif object_type == PROJECTILE:
-        direct_proximity_projectile_sprites = []
+        direct_proximity_projectiles = []
         for row in matrix:
             for tile_index in row:
-                for entity in all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]]:
-                    if entity.sprite.TYPE == PROJECTILE:
-                        direct_proximity_projectile_sprites.append(entity.sprite)
+                for entity in all_entity_matrix[tile_index[0]][tile_index[1]]:
+                    if entity.TYPE == PROJECTILE:
+                        direct_proximity_projectiles.append(entity)
         
-        return direct_proximity_projectile_sprites
+        return direct_proximity_projectiles
 
-def get_entity_sprite_by_id(entity_id):
+def get_entity_by_id(entity_id):
     for monster in all_monsters:
         if monster.id == entity_id:
             return monster
 
-def get_far_proximity_entity_and_shadow_matrix_index(tile_index):
+def get_far_proximity_entity_matrix_index(tile_index):
     i = 0
     for row in far_proximity_index_matrix:
         if row[0][0] >= 0:
@@ -432,78 +366,54 @@ def update_all_objects_in_far_proximity():
     hero.update()
 
     render_char_list = []
-    for character_sprite in far_proximity_character_sprites_list:
-        character_sprite.update()
-        render_char_list.append(character_sprite)
+    for character in far_proximity_character_list:
+        character.update()
+        render_char_list.append(character)
 
     render_char_list.append(hero)
 
-    for shadow_sprite_group in far_proximity_shadow_sprite_group_list:
-        shadow_sprite_group.sprite.update()
+    for item in far_proximity_item_list:
+        item.update()
 
-    render_item_list = []
-    for item_sprite in far_proximity_item_sprites_list:
-        item_sprite.update()
-        render_item_list.append(item_sprite)
+    for effect in effect_list:
+        effect.update()    
 
-    for effect_sprite in effect_sprite_list:
-        effect_sprite.update()    
-
-    for projectile_sprite in far_proximity_projectile_sprites_list:
-        projectile_sprite.update()
-
-    # update_far_proximity_level_liquids_sprites_list()
+    render_projectile_list = []
+    for projectile in far_proximity_projectile_list:
+        projectile.update()
+        if not projectile.is_destroyed:
+            render_projectile_list.append(projectile)
 
     instance_renderer.generate_character_instance_buffer(render_char_list)
-    instance_renderer.generate_item_instance_buffer(render_item_list)
-    instance_renderer.generate_effect_instance_buffer(effect_sprite_list)
-
-# @profile
-# def update_far_proximity_level_liquids_sprites_list():
-#     for liquid_sprite in far_proximity_level_liquids_sprites_list:
-#         liquid_sprite.update()
+    instance_renderer.generate_item_instance_buffer(far_proximity_item_list)
+    instance_renderer.generate_effect_instance_buffer(effect_list)
+    instance_renderer.generate_projectile_instance_buffer(render_projectile_list)
 
 def update_all_objects_position_in_far_proximity():
     hero.update_position(hero.speed_vector)
-    update_far_proximity_non_player_entities_position(far_proximity_character_sprites_list)
-    update_far_proximity_non_player_entities_position(far_proximity_projectile_sprites_list)
-    # update_far_proximity_primary_walls_position()
-    # update_far_proximity_secondary_walls_position()
-    # update_far_proximity_liquids_position()
+    update_far_proximity_non_player_entities_position(far_proximity_character_list)
+    update_far_proximity_non_player_entities_position(far_proximity_projectile_list)
 
 def update_far_proximity_non_player_entities_position(entities, vector=None):
     for entity in entities:
         if entity is not hero:
             entity.update_position(vector)
 
-# def update_far_proximity_primary_walls_position():
-#     for tile in initial_far_proximity_primary_wall_sprites_list:
-#         tile.update_position()
-
-def update_far_proximity_secondary_walls_position():
-    for tile in initial_far_proximity_secondary_wall_sprites_list:
-        tile.update_position()
-
-# def update_far_proximity_liquids_position():
-#     for tile in far_proximity_level_liquids_sprites_list:
-#         tile.update_position()
-
 def update_all_nearby_monsters_and_self_direct_proximity_monsters_lists(direct_proximity_matrix):
     for row in direct_proximity_matrix:
         for tile_index in row:
-            for entity in all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]]:
-                if entity.sprite.TYPE == MONSTER:
-                    monster = entity.sprite
+            for entity in all_entity_matrix[tile_index[0]][tile_index[1]]:
+                if entity.TYPE == MONSTER:
+                    monster = entity
                     monster.direct_proximity_monsters = get_direct_proximity_objects_list(monster.direct_proximity_index_matrix, MONSTER)
 
 ##### Matrix updates #####
 def update_far_proximity_matrices_and_lists(offset = None):
     update_far_proximity_index_matrix(offset)
-    
-    update_far_proximity_matrix_and_lists(far_proximity_entity_and_shadow_sprite_group_matrix, offset)
-    update_far_proximity_matrix_and_lists(far_proximity_level_sprite_matrix, offset)
-    update_far_proximity_matrix_and_lists(far_proximity_primary_wall_sprite_matrix, offset)
-    update_far_proximity_matrix_and_lists(far_proximity_secondary_wall_sprite_matrix, offset)
+    update_far_proximity_matrix_and_lists(far_proximity_entity_matrix, offset)
+    update_far_proximity_matrix_and_lists(far_proximity_level_matrix, offset)
+    update_far_proximity_matrix_and_lists(far_proximity_primary_wall_matrix, offset)
+    update_far_proximity_matrix_and_lists(far_proximity_secondary_wall_matrix, offset)
 
     if offset != None:
         instance_renderer.update_tile_instance_buffer(mode=instance_renderer.BASE_TILES)
@@ -583,480 +493,439 @@ def offset_far_proximity_matrix_and_update_lists(matrix_type, offset):
 ### X MATRIX OFFSET ### 
 #X = +1
 def remove_first_row_from_matrix_and_objects_from_lists(matrix_type):
-    global far_proximity_entity_and_shadow_sprite_group_matrix
-    global far_proximity_entity_sprite_group_matrix
-    global far_proximity_level_sprite_matrix
-    global far_proximity_primary_wall_sprite_matrix
-    global far_proximity_secondary_wall_sprite_matrix
+    global far_proximity_entity_matrix
+    global far_proximity_level_matrix
+    global far_proximity_primary_wall_matrix
+    global far_proximity_secondary_wall_matrix
 
-    global far_proximity_shadow_sprite_group_list
-    global far_proximity_character_sprites_list
-    global far_proximity_item_sprites_list
-    global far_proximity_projectile_sprites_list
+    global far_proximity_character_list
+    global far_proximity_item_list
+    global far_proximity_projectile_list
     
     #Entities and shadows (3D MATRIX)
     if far_proximity_index_matrix[0][0][0] > 0: 
-        if matrix_type == far_proximity_entity_and_shadow_sprite_group_matrix: #3D MATRIX
-            for cell in far_proximity_entity_and_shadow_sprite_group_matrix[0]:
+        if matrix_type == far_proximity_entity_matrix: #3D MATRIX
+            for cell in far_proximity_entity_matrix[0]:
                 for object in cell:
-                    if object.sprite.TYPE is not SHADOW:
-                        far_proximity_entity_sprites_list.remove(object.sprite)
-                        if object.sprite.TYPE == MONSTER:
-                            far_proximity_character_sprites_list.remove(object.sprite)
+                    far_proximity_entity_list.remove(object)
+                    if object.TYPE == MONSTER:
+                        far_proximity_character_list.remove(object)
 
-                        elif object.sprite.TYPE == ITEM:
-                            far_proximity_item_sprites_list.remove(object.sprite)
+                    elif object.TYPE == ITEM:
+                        far_proximity_item_list.remove(object)
 
-                        elif object.sprite.TYPE == PROJECTILE:
-                            far_proximity_projectile_sprites_list.remove(object.sprite)
-                    else:
-                        far_proximity_shadow_sprite_group_list.remove(object)
+                    elif object.TYPE == PROJECTILE:
+                        far_proximity_projectile_list.remove(object)
 
-            del far_proximity_entity_and_shadow_sprite_group_matrix[0]
-            del far_proximity_entity_sprite_group_matrix[0]
+            del far_proximity_entity_matrix[0]
 
         #Level sprites (2D MATRIX)
-        elif matrix_type == far_proximity_level_sprite_matrix:
-            for tile in far_proximity_level_sprite_matrix[0]:
+        elif matrix_type == far_proximity_level_matrix:
+            for tile in far_proximity_level_matrix[0]:
                 instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.REMOVE, mode=instance_renderer.BASE_TILES)
-            del far_proximity_level_sprite_matrix[0]
+            del far_proximity_level_matrix[0]
 
-        elif matrix_type == far_proximity_primary_wall_sprite_matrix:
-            for tile in far_proximity_primary_wall_sprite_matrix[0]:
+        elif matrix_type == far_proximity_primary_wall_matrix:
+            for tile in far_proximity_primary_wall_matrix[0]:
                 if tile != 0:
                     instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.REMOVE, mode=instance_renderer.PRIM_TILES)
-            del far_proximity_primary_wall_sprite_matrix[0]
+            del far_proximity_primary_wall_matrix[0]
 
-        elif matrix_type == far_proximity_secondary_wall_sprite_matrix:
-            for tile in far_proximity_secondary_wall_sprite_matrix[0]:
+        elif matrix_type == far_proximity_secondary_wall_matrix:
+            for tile in far_proximity_secondary_wall_matrix[0]:
                 if tile != 0:
                     instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.REMOVE, mode=instance_renderer.SEC_TILES)
-            del far_proximity_secondary_wall_sprite_matrix[0]
+            del far_proximity_secondary_wall_matrix[0]
 
 def append_last_row_to_matrix_and_objects_to_lists(matrix_type, tile_indices_matrix):
-    global far_proximity_entity_and_shadow_sprite_group_matrix
-    global far_proximity_entity_sprite_group_matrix
-    global far_proximity_level_sprite_matrix
-    global far_proximity_primary_wall_sprite_matrix
-    global far_proximity_secondary_wall_sprite_matrix
+    global far_proximity_entity_matrix
+    global far_proximity_level_matrix
+    global far_proximity_primary_wall_matrix
+    global far_proximity_secondary_wall_matrix
 
-    global far_proximity_shadow_sprite_group_list
-    global far_proximity_entity_sprites_list
-    global far_proximity_character_sprites_list
-    global far_proximity_item_sprites_list
-    global far_proximity_projectile_sprites_list
+    global far_proximity_entity_list
+    global far_proximity_character_list
+    global far_proximity_item_list
+    global far_proximity_projectile_list
     
     if tile_indices_matrix[-1][0][0] < len(level_painter.level_layout):
 
         #Entities and shadows (3D MATRIX)
-        if matrix_type == far_proximity_entity_and_shadow_sprite_group_matrix:
+        if matrix_type == far_proximity_entity_matrix:
             new_entities_and_shadows_row = []
             new_entities_row = []
             
             for tile_index in tile_indices_matrix[-1]:
                 if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    objects = all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]]
+                    objects = all_entity_matrix[tile_index[0]][tile_index[1]]
                     new_entities_and_shadows_row.append(objects)
                     new_entities_cell = []
                     
                     for object in objects:
-                        if object.sprite.TYPE is not SHADOW:
-                            far_proximity_entity_sprites_list.append(object.sprite)
-                            new_entities_cell.append(object)
-                            if object.sprite.TYPE is MONSTER:
-                                far_proximity_character_sprites_list.append(object.sprite)
+                        far_proximity_entity_list.append(object)
+                        new_entities_cell.append(object)
+                        if object.TYPE is MONSTER:
+                            far_proximity_character_list.append(object)
 
-                            elif object.sprite.TYPE is ITEM:
-                                far_proximity_item_sprites_list.append(object.sprite)
+                        elif object.TYPE is ITEM:
+                            far_proximity_item_list.append(object)
 
-                            elif object.sprite.TYPE is PROJECTILE:
-                                far_proximity_projectile_sprites_list.append(object.sprite)                                
-                        else:
-                            far_proximity_shadow_sprite_group_list.append(object)
+                        elif object.TYPE is PROJECTILE:
+                            far_proximity_projectile_list.append(object)                                
+
                     new_entities_row.append(new_entities_cell)
 
-            far_proximity_entity_and_shadow_sprite_group_matrix.append(new_entities_and_shadows_row)
-            far_proximity_entity_sprite_group_matrix.append(new_entities_row)
+            far_proximity_entity_matrix.append(new_entities_row)
 
         #Level sprites (2D MATRIX)
-        elif matrix_type == far_proximity_level_sprite_matrix:
+        elif matrix_type == far_proximity_level_matrix:
             new_level_tiles_row = []
             
             for tile_index in tile_indices_matrix[-1]:
                 if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    tile = level_sprites_matrix[tile_index[0]][tile_index[1]]
+                    tile = level_matrix[tile_index[0]][tile_index[1]]
                     new_level_tiles_row.append(tile)
                     instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.BASE_TILES) 
-            far_proximity_level_sprite_matrix.append(new_level_tiles_row)
+            far_proximity_level_matrix.append(new_level_tiles_row)
 
-        elif matrix_type == far_proximity_primary_wall_sprite_matrix:
+        elif matrix_type == far_proximity_primary_wall_matrix:
             new_level_tiles_row = []
             
             for tile_index in tile_indices_matrix[-1]:
                 if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    tile = primary_wall_sprites_matrix[tile_index[0]][tile_index[1]]
+                    tile = primary_wall_matrix[tile_index[0]][tile_index[1]]
                     new_level_tiles_row.append(tile)
                     if tile != 0:
                         instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.PRIM_TILES)
-            far_proximity_primary_wall_sprite_matrix.append(new_level_tiles_row)
+            far_proximity_primary_wall_matrix.append(new_level_tiles_row)
 
-        elif matrix_type == far_proximity_secondary_wall_sprite_matrix:
+        elif matrix_type == far_proximity_secondary_wall_matrix:
             new_level_tiles_row = []
             
             for tile_index in tile_indices_matrix[-1]:
                 if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    tile = secondary_wall_sprites_matrix[tile_index[0]][tile_index[1]]
+                    tile = secondary_wall_matrix[tile_index[0]][tile_index[1]]
                     new_level_tiles_row.append(tile)
                     if tile != 0:
                         instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.SEC_TILES)
-            far_proximity_secondary_wall_sprite_matrix.append(new_level_tiles_row)
+            far_proximity_secondary_wall_matrix.append(new_level_tiles_row)
 
 #X = -1
 def remove_last_row_from_matrix_and_objects_from_lists(matrix_type):
-    global far_proximity_entity_and_shadow_sprite_group_matrix
-    global far_proximity_level_sprite_matrix
-    global far_proximity_entity_sprite_group_matrix
-    global far_proximity_primary_wall_sprite_matrix
-    global far_proximity_secondary_wall_sprite_matrix
+    global far_proximity_entity_matrix
+    global far_proximity_level_matrix
+    global far_proximity_primary_wall_matrix
+    global far_proximity_secondary_wall_matrix
 
-    global far_proximity_shadow_sprite_group_list
-    global far_proximity_character_sprites_list
-    global far_proximity_item_sprites_list
-    global far_proximity_projectile_sprites_list
+    global far_proximity_character_list
+    global far_proximity_item_list
+    global far_proximity_projectile_list
     
     if far_proximity_index_matrix[-1][0][0] < len(level_painter.level_layout)-1: 
         
         #Entities and shadows (3D MATRIX)
-        if matrix_type == far_proximity_entity_and_shadow_sprite_group_matrix:
-            for cell in far_proximity_entity_and_shadow_sprite_group_matrix[-1]:
+        if matrix_type == far_proximity_entity_matrix:
+            for cell in far_proximity_entity_matrix[-1]:
                 for object in cell:
-                    if object.sprite.TYPE is not SHADOW:
-                        far_proximity_entity_sprites_list.remove(object.sprite)
-                        if object.sprite.TYPE == MONSTER:
-                            far_proximity_character_sprites_list.remove(object.sprite)
+                    far_proximity_entity_list.remove(object)
+                    if object.TYPE == MONSTER:
+                        far_proximity_character_list.remove(object)
 
-                        elif object.sprite.TYPE == ITEM:
-                            far_proximity_item_sprites_list.remove(object.sprite)
+                    elif object.TYPE == ITEM:
+                        far_proximity_item_list.remove(object)
 
-                        elif object.sprite.TYPE == PROJECTILE:
-                            far_proximity_projectile_sprites_list.remove(object.sprite)
-                    else:
-                        far_proximity_shadow_sprite_group_list.remove(object)
+                    elif object.TYPE == PROJECTILE:
+                        far_proximity_projectile_list.remove(object)
 
-            del far_proximity_entity_and_shadow_sprite_group_matrix[-1]
-            del far_proximity_entity_sprite_group_matrix[-1]
+            del far_proximity_entity_matrix[-1]
 
         #Level sprites (2D MATRIX)
-        elif matrix_type == far_proximity_level_sprite_matrix:
-            for tile in far_proximity_level_sprite_matrix[-1]:
+        elif matrix_type == far_proximity_level_matrix:
+            for tile in far_proximity_level_matrix[-1]:
                 instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.REMOVE, instance_renderer.BASE_TILES)
-            del far_proximity_level_sprite_matrix[-1]
+            del far_proximity_level_matrix[-1]
 
-        elif matrix_type == far_proximity_primary_wall_sprite_matrix:
-            for tile in far_proximity_primary_wall_sprite_matrix[-1]:
+        elif matrix_type == far_proximity_primary_wall_matrix:
+            for tile in far_proximity_primary_wall_matrix[-1]:
                 if tile != 0:
                     instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.REMOVE, instance_renderer.PRIM_TILES)
-            del far_proximity_primary_wall_sprite_matrix[-1]
+            del far_proximity_primary_wall_matrix[-1]
 
-        elif matrix_type == far_proximity_secondary_wall_sprite_matrix:
-            for tile in far_proximity_secondary_wall_sprite_matrix[-1]:
+        elif matrix_type == far_proximity_secondary_wall_matrix:
+            for tile in far_proximity_secondary_wall_matrix[-1]:
                 if tile != 0:
                     instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.REMOVE, instance_renderer.SEC_TILES)
-            del far_proximity_secondary_wall_sprite_matrix[-1]
+            del far_proximity_secondary_wall_matrix[-1]
 
 def insert_first_row_in_matrix_and_append_objects_to_lists(matrix_type, tile_indices_matrix):
-    global far_proximity_entity_and_shadow_sprite_group_matrix
-    global far_proximity_level_sprite_matrix
-    global far_proximity_primary_wall_sprite_matrix
-    global far_proximity_secondary_wall_sprite_matrix
+    global far_proximity_entity_matrix
+    global far_proximity_level_matrix
+    global far_proximity_primary_wall_matrix
+    global far_proximity_secondary_wall_matrix
 
-    global far_proximity_shadow_sprite_group_list
-    global far_proximity_entity_sprites_list
-    global far_proximity_character_sprites_list
-    global far_proximity_item_sprites_list
-    global far_proximity_projectile_sprites_list
+    global far_proximity_entity_list
+    global far_proximity_character_list
+    global far_proximity_item_list
+    global far_proximity_projectile_list
 
     if tile_indices_matrix[0][0][0] >= 0:
 
         #Entities and shadows (3D MATRIX)
-        if matrix_type == far_proximity_entity_and_shadow_sprite_group_matrix:
+        if matrix_type == far_proximity_entity_matrix:
             new_entities_and_shadows_row = []
             new_entities_row = []
 
             for tile_index in tile_indices_matrix[0]:
                 if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    objects = all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]]
+                    objects = all_entity_matrix[tile_index[0]][tile_index[1]]
                     new_entities_and_shadows_row.append(objects)
                     new_entities_cell = []
 
                     for object in objects:
-                        if object.sprite.TYPE is not SHADOW:
-                            new_entities_cell.append(object)
-                            far_proximity_entity_sprites_list.append(object.sprite)
-                            if object.sprite.TYPE is MONSTER:
-                                far_proximity_character_sprites_list.append(object.sprite)
+                        new_entities_cell.append(object)
+                        far_proximity_entity_list.append(object)
+                        if object.TYPE is MONSTER:
+                            far_proximity_character_list.append(object)
 
-                            elif object.sprite.TYPE is ITEM:
-                                far_proximity_item_sprites_list.append(object.sprite)
+                        elif object.TYPE is ITEM:
+                            far_proximity_item_list.append(object)
 
-                            elif object.sprite.TYPE is PROJECTILE:
-                                far_proximity_projectile_sprites_list.append(object.sprite)                                
-                        else:
-                            far_proximity_shadow_sprite_group_list.append(object)
+                        elif object.TYPE is PROJECTILE:
+                            far_proximity_projectile_list.append(object)                                
+
                     new_entities_row.append(new_entities_cell)
 
-            far_proximity_entity_and_shadow_sprite_group_matrix.insert(0, new_entities_and_shadows_row)
-            far_proximity_entity_sprite_group_matrix.insert(0, new_entities_row)
+            far_proximity_entity_matrix.insert(0, new_entities_row)
 
         #Level sprites (2D MATRIX)
-        elif matrix_type == far_proximity_level_sprite_matrix:
+        elif matrix_type == far_proximity_level_matrix:
             new_level_tiles_row = []
             
             for tile_index in tile_indices_matrix[0]:
                 if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    tile = level_sprites_matrix[tile_index[0]][tile_index[1]]
+                    tile = level_matrix[tile_index[0]][tile_index[1]]
                     new_level_tiles_row.append(tile)
                     instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.BASE_TILES)
-            far_proximity_level_sprite_matrix.insert(0, new_level_tiles_row)
+            far_proximity_level_matrix.insert(0, new_level_tiles_row)
 
-        elif matrix_type == far_proximity_primary_wall_sprite_matrix:
+        elif matrix_type == far_proximity_primary_wall_matrix:
             new_level_tiles_row = []
             
             for tile_index in tile_indices_matrix[0]:
                 if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    tile = primary_wall_sprites_matrix[tile_index[0]][tile_index[1]]
+                    tile = primary_wall_matrix[tile_index[0]][tile_index[1]]
                     new_level_tiles_row.append(tile)
                     if tile != 0:
                         instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.PRIM_TILES)
-            far_proximity_primary_wall_sprite_matrix.insert(0, new_level_tiles_row)
+            far_proximity_primary_wall_matrix.insert(0, new_level_tiles_row)
 
-        elif matrix_type == far_proximity_secondary_wall_sprite_matrix:
+        elif matrix_type == far_proximity_secondary_wall_matrix:
             new_level_tiles_row = []
             
             for tile_index in tile_indices_matrix[0]:
                 if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    tile = secondary_wall_sprites_matrix[tile_index[0]][tile_index[1]]
+                    tile = secondary_wall_matrix[tile_index[0]][tile_index[1]]
                     new_level_tiles_row.append(tile)
                     if tile != 0:
                         instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.SEC_TILES)
-            far_proximity_secondary_wall_sprite_matrix.insert(0, new_level_tiles_row)
+            far_proximity_secondary_wall_matrix.insert(0, new_level_tiles_row)
 
 ### Y MATRIX OFFSET ###
 #Y = +1
 def remove_first_col_from_matrix_and_objects_from_lists(matrix_type):
-    global far_proximity_entity_and_shadow_sprite_group_matrix
-    global far_proximity_level_sprite_matrix
-    global far_proximity_primary_wall_sprite_matrix
-    global far_proximity_secondary_wall_sprite_matrix
+    global far_proximity_entity_matrix
+    global far_proximity_level_matrix
+    global far_proximity_primary_wall_matrix
+    global far_proximity_secondary_wall_matrix
 
-    global far_proximity_shadow_sprite_group_list
-    global far_proximity_character_sprites_list
-    global far_proximity_item_sprites_list
-    global far_proximity_projectile_sprites_list
+    global far_proximity_character_list
+    global far_proximity_item_list
+    global far_proximity_projectile_list
     
     if far_proximity_index_matrix[0][0][1] > 0:
 
         #Entities and shadows (3D MATRIX)
-        if matrix_type == far_proximity_entity_and_shadow_sprite_group_matrix:
-            for i, objects_row in enumerate(far_proximity_entity_and_shadow_sprite_group_matrix):
+        if matrix_type == far_proximity_entity_matrix:
+            for i, objects_row in enumerate(far_proximity_entity_matrix):
+                
                 for object in objects_row[0]:
-                    
-                    if object.sprite.TYPE is not SHADOW:
-                        far_proximity_entity_sprites_list.remove(object.sprite)
-                        if object.sprite.TYPE is MONSTER:
-                            far_proximity_character_sprites_list.remove(object.sprite)
-                        elif object.sprite.TYPE is ITEM:
-                            far_proximity_item_sprites_list.remove(object.sprite)
-                        elif object.sprite.TYPE is PROJECTILE:
-                            far_proximity_projectile_sprites_list.remove(object.sprite)
-                    else:
-                        far_proximity_shadow_sprite_group_list.remove(object)
+                    far_proximity_entity_list.remove(object)
+                    if object.TYPE is MONSTER:
+                        far_proximity_character_list.remove(object)
+                    elif object.TYPE is ITEM:
+                        far_proximity_item_list.remove(object)
+                    elif object.TYPE is PROJECTILE:
+                        far_proximity_projectile_list.remove(object)
 
-                del far_proximity_entity_and_shadow_sprite_group_matrix[i][0]
-                del far_proximity_entity_sprite_group_matrix[i][0]
+                del far_proximity_entity_matrix[i][0]
 
         #Level sprites (2D MATRIX)
-        elif matrix_type == far_proximity_level_sprite_matrix:
-            for i, tile_row in enumerate(far_proximity_level_sprite_matrix):
+        elif matrix_type == far_proximity_level_matrix:
+            for i, tile_row in enumerate(far_proximity_level_matrix):
                 instance_renderer.update_tile_temp_instance_buffer(tile_row[0], instance_renderer.REMOVE, mode=instance_renderer.BASE_TILES)
-                del far_proximity_level_sprite_matrix[i][0]
+                del far_proximity_level_matrix[i][0]
 
-        elif matrix_type == far_proximity_primary_wall_sprite_matrix:
-            for i, tile_row in enumerate(far_proximity_primary_wall_sprite_matrix):
+        elif matrix_type == far_proximity_primary_wall_matrix:
+            for i, tile_row in enumerate(far_proximity_primary_wall_matrix):
                 if tile_row[0] != 0:
                     instance_renderer.update_tile_temp_instance_buffer(tile_row[0], instance_renderer.REMOVE, mode=instance_renderer.PRIM_TILES)   
-                del far_proximity_primary_wall_sprite_matrix[i][0]
+                del far_proximity_primary_wall_matrix[i][0]
 
-        elif matrix_type == far_proximity_secondary_wall_sprite_matrix:
-            for i, tile_row in enumerate(far_proximity_secondary_wall_sprite_matrix):
+        elif matrix_type == far_proximity_secondary_wall_matrix:
+            for i, tile_row in enumerate(far_proximity_secondary_wall_matrix):
                 if tile_row[0] != 0:
                     instance_renderer.update_tile_temp_instance_buffer(tile_row[0], instance_renderer.REMOVE, mode=instance_renderer.SEC_TILES)   
-                del far_proximity_secondary_wall_sprite_matrix[i][0]
+                del far_proximity_secondary_wall_matrix[i][0]
                 
 def append_last_col_to_matrix_and_objects_to_lists(matrix_type):
-    global far_proximity_entity_and_shadow_sprite_group_matrix
-    global far_proximity_entity_sprite_group_matrix
-    global far_proximity_level_sprite_matrix
-    global far_proximity_primary_wall_sprite_matrix
-    global far_proximity_secondary_wall_sprite_matrix
+    global far_proximity_entity_matrix
+    global far_proximity_level_matrix
+    global far_proximity_primary_wall_matrix
+    global far_proximity_secondary_wall_matrix
 
-    global far_proximity_shadow_sprite_group_list
-    global far_proximity_entity_sprites_list
-    global far_proximity_character_sprites_list
-    global far_proximity_item_sprites_list
-    global far_proximity_projectile_sprites_list
+    global far_proximity_entity_list
+    global far_proximity_character_list
+    global far_proximity_item_list
+    global far_proximity_projectile_list
 
     i = 0
     for row_indices in far_proximity_index_matrix:
         if 0 <= row_indices[-1][0] < len(level_painter.level_layout) and row_indices[-1][1] < len(level_painter.level_layout[0]):
             
             #Entities and shadows (3D MATRIX)
-            if matrix_type == far_proximity_entity_and_shadow_sprite_group_matrix:
-                objects = all_entity_and_shadow_sprite_group_matrix[row_indices[-1][0]][row_indices[-1][1]]
-                far_proximity_entity_and_shadow_sprite_group_matrix[i].append(objects)
+            if matrix_type == far_proximity_entity_matrix:
+                objects = all_entity_matrix[row_indices[-1][0]][row_indices[-1][1]]
+                far_proximity_entity_matrix[i].append(objects)
                 entities = []
 
                 for object in objects:
-                    if object.sprite.TYPE is not SHADOW:
                         entities.append(object)
-                        far_proximity_entity_sprites_list.append(object.sprite)
-                        if object.sprite.TYPE is MONSTER:
-                            far_proximity_character_sprites_list.append(object.sprite)
+                        far_proximity_entity_list.append(object)
+                        if object.TYPE is MONSTER:
+                            far_proximity_character_list.append(object)
 
-                        elif object.sprite.TYPE is ITEM:
-                            far_proximity_item_sprites_list.append(object.sprite)
+                        elif object.TYPE is ITEM:
+                            far_proximity_item_list.append(object)
 
-                        elif object.sprite.TYPE is PROJECTILE:
-                            far_proximity_projectile_sprites_list.append(object.sprite)
-                    else:
-                        far_proximity_shadow_sprite_group_list.append(object)
-                far_proximity_entity_sprite_group_matrix[i].append(entities)
+                        elif object.TYPE is PROJECTILE:
+                            far_proximity_projectile_list.append(object)
+
+                far_proximity_entity_matrix[i].append(entities)
 
             #Level sprites (2D MATRIX)
-            elif matrix_type == far_proximity_level_sprite_matrix:
-                tile = level_sprites_matrix[row_indices[-1][0]][row_indices[-1][1]]
-                far_proximity_level_sprite_matrix[i].append(tile)
+            elif matrix_type == far_proximity_level_matrix:
+                tile = level_matrix[row_indices[-1][0]][row_indices[-1][1]]
+                far_proximity_level_matrix[i].append(tile)
                 instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.BASE_TILES)
 
-            elif matrix_type == far_proximity_primary_wall_sprite_matrix:
-                tile = primary_wall_sprites_matrix[row_indices[-1][0]][row_indices[-1][1]]
-                far_proximity_primary_wall_sprite_matrix[i].append(tile)
+            elif matrix_type == far_proximity_primary_wall_matrix:
+                tile = primary_wall_matrix[row_indices[-1][0]][row_indices[-1][1]]
+                far_proximity_primary_wall_matrix[i].append(tile)
                 if tile != 0:
                     instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.PRIM_TILES)
 
-            elif matrix_type == far_proximity_secondary_wall_sprite_matrix:
-                tile = secondary_wall_sprites_matrix[row_indices[-1][0]][row_indices[-1][1]]
-                far_proximity_secondary_wall_sprite_matrix[i].append(tile)
+            elif matrix_type == far_proximity_secondary_wall_matrix:
+                tile = secondary_wall_matrix[row_indices[-1][0]][row_indices[-1][1]]
+                far_proximity_secondary_wall_matrix[i].append(tile)
                 if tile != 0:
                     instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.SEC_TILES)
             i += 1
 
 #Y = -1
 def remove_last_col_from_matrix_and_objects_from_lists(matrix_type):
-    global far_proximity_entity_and_shadow_sprite_group_matrix
-    global far_proximity_entity_sprite_group_matrix
-    global far_proximity_level_sprite_matrix
-    global far_proximity_primary_wall_sprite_matrix
-    global far_proximity_secondary_wall_sprite_matrix
+    global far_proximity_entity_matrix
+    global far_proximity_level_matrix
+    global far_proximity_primary_wall_matrix
+    global far_proximity_secondary_wall_matrix
 
-    global far_proximity_shadow_sprite_group_list
-    global far_proximity_character_sprites_list
-    global far_proximity_item_sprites_list
-    global far_proximity_projectile_sprites_list
+    global far_proximity_character_list
+    global far_proximity_item_list
+    global far_proximity_projectile_list
 
     if far_proximity_index_matrix[0][-1][1] < len(level_painter.level_layout[0])-1:
         
         #Entities and shadows (3D MATRIX)
-        if matrix_type == far_proximity_entity_and_shadow_sprite_group_matrix:
-            for i, objects_row in enumerate(far_proximity_entity_and_shadow_sprite_group_matrix):
+        if matrix_type == far_proximity_entity_matrix:
+            for i, objects_row in enumerate(far_proximity_entity_matrix):
                 for object in objects_row[-1]:
-        
-                    if object.sprite.TYPE is not SHADOW:
-                        far_proximity_entity_sprites_list.remove(object.sprite)
-                        if object.sprite.TYPE is MONSTER:
-                            far_proximity_character_sprites_list.remove(object.sprite)
-                        elif object.sprite.TYPE is ITEM:
-                            far_proximity_item_sprites_list.remove(object.sprite)
-                        elif object.sprite.TYPE is PROJECTILE:
-                            far_proximity_projectile_sprites_list.remove(object.sprite)
-                    else:
-                        far_proximity_shadow_sprite_group_list.remove(object)
+                        far_proximity_entity_list.remove(object)
+                        if object.TYPE is MONSTER:
+                            far_proximity_character_list.remove(object)
+                        elif object.TYPE is ITEM:
+                            far_proximity_item_list.remove(object)
+                        elif object.TYPE is PROJECTILE:
+                            far_proximity_projectile_list.remove(object)
 
-                del far_proximity_entity_and_shadow_sprite_group_matrix[i][-1]
-                del far_proximity_entity_sprite_group_matrix[i][-1]
+                del far_proximity_entity_matrix[i][-1]
 
         #Level sprites (2D MATRIX)
-        elif matrix_type == far_proximity_level_sprite_matrix:
-            for i, tile_row in enumerate(far_proximity_level_sprite_matrix):
+        elif matrix_type == far_proximity_level_matrix:
+            for i, tile_row in enumerate(far_proximity_level_matrix):
                 instance_renderer.update_tile_temp_instance_buffer(tile_row[-1], instance_renderer.REMOVE, mode=instance_renderer.BASE_TILES)
-                del far_proximity_level_sprite_matrix[i][-1]
+                del far_proximity_level_matrix[i][-1]
 
-        elif matrix_type == far_proximity_primary_wall_sprite_matrix:
-            for i, tile_row in enumerate(far_proximity_primary_wall_sprite_matrix):
+        elif matrix_type == far_proximity_primary_wall_matrix:
+            for i, tile_row in enumerate(far_proximity_primary_wall_matrix):
                 if tile_row[-1] != 0:
                     instance_renderer.update_tile_temp_instance_buffer(tile_row[-1], instance_renderer.REMOVE, mode=instance_renderer.PRIM_TILES)  
-                del far_proximity_primary_wall_sprite_matrix[i][-1]
+                del far_proximity_primary_wall_matrix[i][-1]
 
-        elif matrix_type == far_proximity_secondary_wall_sprite_matrix:
-            for i, tile_row in enumerate(far_proximity_secondary_wall_sprite_matrix):
+        elif matrix_type == far_proximity_secondary_wall_matrix:
+            for i, tile_row in enumerate(far_proximity_secondary_wall_matrix):
                 if tile_row[-1] != 0:
                     instance_renderer.update_tile_temp_instance_buffer(tile_row[-1], instance_renderer.REMOVE, mode=instance_renderer.SEC_TILES)
-                del far_proximity_secondary_wall_sprite_matrix[i][-1]
+                del far_proximity_secondary_wall_matrix[i][-1]
                     
 def insert_first_col_in_matrix_and_append_objects_to_lists(matrix_type):
-    global far_proximity_entity_and_shadow_sprite_group_matrix
-    global far_proximity_entity_sprite_group_matrix
-    global far_proximity_level_sprite_matrix
-    global far_proximity_primary_wall_sprite_matrix
-    global far_proximity_secondary_wall_sprite_matrix
+    global far_proximity_entity_matrix
+    global far_proximity_level_matrix
+    global far_proximity_primary_wall_matrix
+    global far_proximity_secondary_wall_matrix
 
-    global far_proximity_shadow_sprite_group_list
-    global far_proximity_entity_sprites_list
-    global far_proximity_character_sprites_list
-    global far_proximity_item_sprites_list
-    global far_proximity_projectile_sprites_list
+    global far_proximity_entity_list
+    global far_proximity_character_list
+    global far_proximity_item_list
+    global far_proximity_projectile_list
 
     i = 0
     for row_indices in far_proximity_index_matrix:
         if 0 <= row_indices[0][0] < len(level_painter.level_layout) and 0 <= row_indices[0][1]:
 
             #Entities and shadows (3D MATRIX)
-            if matrix_type == far_proximity_entity_and_shadow_sprite_group_matrix:
-                objects = all_entity_and_shadow_sprite_group_matrix[row_indices[0][0]][row_indices[0][1]]
-                far_proximity_entity_and_shadow_sprite_group_matrix[i].insert(0, objects)
+            if matrix_type == far_proximity_entity_matrix:
+                objects = all_entity_matrix[row_indices[0][0]][row_indices[0][1]]
+                far_proximity_entity_matrix[i].insert(0, objects)
                 entities = []
 
                 for object in objects:
-                    if object.sprite.TYPE is not SHADOW:
                         entities.append(object)
-                        far_proximity_entity_sprites_list.append(object.sprite)
-                        if object.sprite.TYPE is MONSTER:
-                            far_proximity_character_sprites_list.append(object.sprite)
+                        far_proximity_entity_list.append(object)
+                        if object.TYPE is MONSTER:
+                            far_proximity_character_list.append(object)
 
-                        elif object.sprite.TYPE is ITEM:
-                            far_proximity_item_sprites_list.append(object.sprite)
+                        elif object.TYPE is ITEM:
+                            far_proximity_item_list.append(object)
 
-                        elif object.sprite.TYPE is PROJECTILE:
-                            far_proximity_projectile_sprites_list.append(object.sprite)
-                    else:
-                        far_proximity_shadow_sprite_group_list.append(object)
-                far_proximity_entity_sprite_group_matrix[i].insert(0,entities)
+                        elif object.TYPE is PROJECTILE:
+                            far_proximity_projectile_list.append(object)
+
+                far_proximity_entity_matrix[i].insert(0,entities)
         
             #Level sprites (2D MATRIX)
-            elif matrix_type == far_proximity_level_sprite_matrix:
-                tile = level_sprites_matrix[row_indices[0][0]][row_indices[0][1]]
-                far_proximity_level_sprite_matrix[i].insert(0, tile)
+            elif matrix_type == far_proximity_level_matrix:
+                tile = level_matrix[row_indices[0][0]][row_indices[0][1]]
+                far_proximity_level_matrix[i].insert(0, tile)
                 instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.BASE_TILES)
 
-            elif matrix_type == far_proximity_primary_wall_sprite_matrix:
-                tile = primary_wall_sprites_matrix[row_indices[0][0]][row_indices[0][1]]
-                far_proximity_primary_wall_sprite_matrix[i].insert(0, tile)
+            elif matrix_type == far_proximity_primary_wall_matrix:
+                tile = primary_wall_matrix[row_indices[0][0]][row_indices[0][1]]
+                far_proximity_primary_wall_matrix[i].insert(0, tile)
                 if tile != 0:
                     instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.PRIM_TILES)
 
-            elif matrix_type == far_proximity_secondary_wall_sprite_matrix:
-                tile = secondary_wall_sprites_matrix[row_indices[0][0]][row_indices[0][1]]
-                far_proximity_secondary_wall_sprite_matrix[i].insert(0, tile)
+            elif matrix_type == far_proximity_secondary_wall_matrix:
+                tile = secondary_wall_matrix[row_indices[0][0]][row_indices[0][1]]
+                far_proximity_secondary_wall_matrix[i].insert(0, tile)
                 if tile != 0:
                     instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.SEC_TILES)
             i += 1
@@ -1082,37 +951,10 @@ def get_diagonal_corrected_far_proximity_index_matrix(y_offset):
 
 #Entity matrix movement
 def move_entity_in_all_matrices(entity_id, entity_type, old_tile_index, new_tile_index):
-    entity_sprite_group = get_entity_sprite_group_by_id_from_matrix_cell(entity_id, old_tile_index, entity_type)
-    shadow_sprite_group = get_entity_sprite_group_by_id_from_matrix_cell(entity_id, old_tile_index, SHADOW)
+    entity = get_entity_by_id_from_matrix_cell(entity_id, old_tile_index, entity_type)
 
-    all_entity_and_shadow_sprite_group_matrix[old_tile_index[0]][old_tile_index[1]].remove(entity_sprite_group)
-    if shadow_sprite_group:
-        all_entity_and_shadow_sprite_group_matrix[old_tile_index[0]][old_tile_index[1]].remove(shadow_sprite_group)
-    
-    all_entity_and_shadow_sprite_group_matrix[new_tile_index[0]][new_tile_index[1]].append(entity_sprite_group)
-    if shadow_sprite_group:
-        all_entity_and_shadow_sprite_group_matrix[new_tile_index[0]][new_tile_index[1]].append(shadow_sprite_group)
-
-
-    if entity_is_in_far_proximity_matrix(new_tile_index):
-        proximity_matrix_old_index = get_far_proximity_entity_and_shadow_matrix_index(old_tile_index)
-        proximity_matrix_new_index = get_far_proximity_entity_and_shadow_matrix_index(new_tile_index)
-
-        far_proximity_entity_sprite_group_matrix[proximity_matrix_old_index[0]][proximity_matrix_old_index[1]].remove(entity_sprite_group)
-        far_proximity_entity_sprite_group_matrix[proximity_matrix_new_index[0]][proximity_matrix_new_index[1]].append(entity_sprite_group)
-
-#Shadow objects
-def remove_entity_shadow_from_the_game(entity):
-    global sorting_timer
-
-    sorting_timer = sorting_timer_limit
-
-    tile_index = entity.tile_index
-
-    shadow_sprite_group = get_entity_sprite_group_by_id_from_matrix_cell(entity.id, tile_index, type=SHADOW)
-    if shadow_sprite_group:
-        all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].remove(shadow_sprite_group)
-        far_proximity_shadow_sprite_group_list.remove(shadow_sprite_group)
+    all_entity_matrix[old_tile_index[0]][old_tile_index[1]].remove(entity)
+    all_entity_matrix[new_tile_index[0]][new_tile_index[1]].append(entity)
 
 #Monster entities
 def generate_monsters():
@@ -1127,7 +969,7 @@ def generate_monsters():
         generate_monster(monster_args[0],monster_args[1],monster_args[2])
 
 def fill_map_with_monsters(density):
-    for row in level_sprites_matrix:
+    for row in level_matrix:
         for tile in row:
             if tile.TYPE == FLOOR and tile.tile_index is not hero.tile_index:
                 result = random.choice(range(1,101))
@@ -1135,26 +977,24 @@ def fill_map_with_monsters(density):
                     generate_monster((tile.tile_index[0],tile.tile_index[1]),DARK_BISHOP,SECTOR_S)
 
 def generate_monster(tile_index, monster_type, facing_dir):
-    global all_entity_and_shadow_sprite_group_matrix
+    global all_entity_matrix
     global all_monsters
 
     monster = Monster(tile_index, monster_type, facing_dir)
 
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].append(pygame.sprite.GroupSingle(monster))
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].append(pygame.sprite.GroupSingle(monster.shadow))
+    all_entity_matrix[tile_index[0]][tile_index[1]].append(monster)
     all_monsters.append(monster)
 
 def get_new_monster(monster_type):
     return Monster((0,0), monster_type)
 
 def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER):
-    global all_entity_and_shadow_sprite_group_matrix
+    global all_entity_matrix
     global all_monsters
     global boss
-    global far_proximity_entity_sprite_group_matrix
-    global far_proximity_shadow_sprite_group_list
-    global far_proximity_entity_sprites_list
-    global far_proximity_character_sprites_list
+    global far_proximity_entity_matrix
+    global far_proximity_entity_list
+    global far_proximity_character_list
 
     new_monster = Monster(tile_index, monster_type)
     new_monster.update_position()
@@ -1163,39 +1003,28 @@ def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER):
     if summon_mode == SUMMON_MONSTER:
         sound_player.portal_open_sound.play()
         new_monster.is_summoned = True
-        # order_sprites()
     
     elif summon_mode == BOSS_ENTRY:
         boss = new_monster
-    
-    monster_sprite_group = pygame.sprite.GroupSingle(new_monster)
-    shadow_sprite_group = pygame.sprite.GroupSingle(new_monster.shadow)
 
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].append(monster_sprite_group)
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].append(shadow_sprite_group)
+    all_entity_matrix[tile_index[0]][tile_index[1]].append(new_monster)
     all_monsters.append(new_monster)
 
-    far_proximity_matrix_index = get_far_proximity_entity_and_shadow_matrix_index(tile_index)
+    far_proximity_matrix_index = get_far_proximity_entity_matrix_index(tile_index)
     
     if far_proximity_matrix_index:
-        far_proximity_entity_sprite_group_matrix[far_proximity_matrix_index[0]][far_proximity_matrix_index[1]].append(monster_sprite_group)
-        far_proximity_shadow_sprite_group_list.append(shadow_sprite_group)
-        far_proximity_entity_sprites_list.append(new_monster)
-        far_proximity_character_sprites_list.append(new_monster)
+        far_proximity_entity_matrix[far_proximity_matrix_index[0]][far_proximity_matrix_index[1]].append(new_monster)
+        far_proximity_entity_list.append(new_monster)
+        far_proximity_character_list.append(new_monster)
 
 def remove_monster_from_the_game(monster):
-    global sorting_timer
-
-    sorting_timer = sorting_timer_limit
-
     tile_index = monster.tile_index
 
-    monster_sprite_group = get_entity_sprite_group_by_id_from_matrix_cell(monster.id, tile_index, type=MONSTER)
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].remove(monster_sprite_group)
-    far_proximity_entity_sprite_group_matrix[tile_index[0]][tile_index[1]].remove(monster_sprite_group)
+    all_entity_matrix[tile_index[0]][tile_index[1]].remove(monster)
+    far_proximity_entity_matrix[tile_index[0]][tile_index[1]].remove(monster)
 
-    far_proximity_entity_sprites_list.remove(monster)
-    far_proximity_item_sprites_list.remove(monster)
+    far_proximity_entity_list.remove(monster)
+    far_proximity_character_list.remove(monster)
 
 #Item entities
 def generate_items():
@@ -1210,13 +1039,12 @@ def generate_items():
         generate_item(item_args[0], item_args[1])
 
 def generate_item(tile_index, item_name):
-    global all_entity_and_shadow_sprite_group_matrix
+    global all_entity_matrix
     global usable_objects
 
     item = Item(tile_index, item_name)
 
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].append(pygame.sprite.GroupSingle(item))
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].append(pygame.sprite.GroupSingle(item.shadow))
+    all_entity_matrix[tile_index[0]][tile_index[1]].append(item)
 
     if item.can_collide and not item.is_destructible and not item.is_pickable:
         level_painter.pathfinding_matrix[tile_index[0]][tile_index[1]] = 0
@@ -1226,53 +1054,27 @@ def generate_item(tile_index, item_name):
         usable_objects.append(item)
 
 def drop_item(dropping_entity, dropped_item):
-    global sorting_timer
-
-    sorting_timer = sorting_timer_limit
-
     item = Item(dropping_entity.tile_index,dropped_item)
-    item.position = dropping_entity.position[0], dropping_entity.position[1]+1
     item.map_position = dropping_entity.map_position[0], dropping_entity.map_position[1]+1
     item.update_position()
     put_item_in_matrices_and_lists(item)
     hero.direct_proximity_items = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, ITEM)
 
 def put_item_in_matrices_and_lists(new_item):
-    global sorting_timer
-
-    sorting_timer = sorting_timer_limit
-
     tile_index = new_item.tile_index
-    far_proximity_matrix_index = get_far_proximity_entity_and_shadow_matrix_index(tile_index)
+    far_proximity_matrix_index = get_far_proximity_entity_matrix_index(tile_index)
 
-    item_sprite_group = pygame.sprite.GroupSingle(new_item)
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].append(item_sprite_group)
-    far_proximity_entity_sprite_group_matrix[far_proximity_matrix_index[0]][far_proximity_matrix_index[1]].append(item_sprite_group)
+    all_entity_matrix[tile_index[0]][tile_index[1]].append(new_item)
+    far_proximity_entity_matrix[far_proximity_matrix_index[0]][far_proximity_matrix_index[1]].append(new_item)
 
-    shadow_sprite_group = pygame.sprite.GroupSingle(new_item.shadow)
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].append(shadow_sprite_group)
-
-    far_proximity_shadow_sprite_group_list.append(shadow_sprite_group)
-    far_proximity_entity_sprites_list.append(new_item)
-    far_proximity_item_sprites_list.append(new_item)
+    far_proximity_entity_list.append(new_item)
+    far_proximity_item_list.append(new_item)
 
 def remove_item_from_the_map(item):
-    global sorting_timer
-
-    sorting_timer = sorting_timer_limit
-
     tile_index = item.tile_index
-
-    far_proximity_matrix_index = get_far_proximity_entity_and_shadow_matrix_index(tile_index)
-
-    item_sprite_group = get_entity_sprite_group_by_id_from_matrix_cell(item.id, tile_index, type=ITEM)
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].remove(item_sprite_group)
-    far_proximity_entity_sprite_group_matrix[far_proximity_matrix_index[0]][far_proximity_matrix_index[1]].remove(item_sprite_group)
-
-    remove_entity_shadow_from_the_game(item)
-
-    far_proximity_entity_sprites_list.remove(item)
-    far_proximity_item_sprites_list.remove(item)
+    all_entity_matrix[tile_index[0]][tile_index[1]].remove(item)
+    far_proximity_entity_list.remove(item)
+    far_proximity_item_list.remove(item)
 
 def give_item_to_player(item, notify=True):
     if notify:
@@ -1328,10 +1130,6 @@ def use_consumable_item():
         del hero.consumables[item.NAME]
 
 def use_puzzle():
-    global sorting_timer
-
-    sorting_timer = sorting_timer_limit
-
     puzzle_object = None
 
     for usable_object in usable_objects:
@@ -1345,8 +1143,7 @@ def use_puzzle():
                 puzzle_key = item
         
         if puzzle_key:
-            puzzle_object.image = puzzle_object.item_animation_images[1]
-            puzzle_object.rect = puzzle_object.image.get_rect(midbottom = (puzzle_object.position))
+            #Change puzzle object status and image / texture_no
             sound_player.puzzle_solved_sound.play()
             menu.game_won = True
         else:
@@ -1361,95 +1158,38 @@ def apply_consumable_effect(item):
 
 #Projectiles
 def put_projectile_in_matrices_and_lists(new_projectile):
-    global sorting_timer
-
-    sorting_timer = sorting_timer_limit
-
     tile_index = new_projectile.tile_index
-    far_proximity_matrix_index = get_far_proximity_entity_and_shadow_matrix_index(tile_index)
+    far_proximity_matrix_index = get_far_proximity_entity_matrix_index(tile_index)
 
-    projectile_sprite_group = pygame.sprite.GroupSingle(new_projectile)
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].append(projectile_sprite_group)
-    far_proximity_entity_sprite_group_matrix[far_proximity_matrix_index[0]][far_proximity_matrix_index[1]].append(projectile_sprite_group)
+    all_entity_matrix[tile_index[0]][tile_index[1]].append(new_projectile)
+    far_proximity_entity_matrix[far_proximity_matrix_index[0]][far_proximity_matrix_index[1]].append(new_projectile)
 
-    shadow_sprite_group = pygame.sprite.GroupSingle(new_projectile.shadow)
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].append(shadow_sprite_group)
-
-    far_proximity_shadow_sprite_group_list.append(shadow_sprite_group)
-    far_proximity_entity_sprites_list.append(new_projectile)
-    far_proximity_projectile_sprites_list.append(new_projectile)
+    far_proximity_entity_list.append(new_projectile)
+    far_proximity_projectile_list.append(new_projectile)
 
 def remove_projectile_from_from_matrices_and_lists(projectile):
-    global sorting_timer
-
-    sorting_timer = sorting_timer_limit
-
     tile_index = projectile.tile_index
-    far_proximity_matrix_index = get_far_proximity_entity_and_shadow_matrix_index(tile_index)
-    remove_entity_shadow_from_the_game(projectile)
-
-    projectile_sprite_group = get_entity_sprite_group_by_id_from_matrix_cell(projectile.id, tile_index, type=PROJECTILE)
-    all_entity_and_shadow_sprite_group_matrix[tile_index[0]][tile_index[1]].remove(projectile_sprite_group)
-    far_proximity_entity_sprite_group_matrix[far_proximity_matrix_index[0]][far_proximity_matrix_index[1]].remove(projectile_sprite_group)
-
-    far_proximity_entity_sprites_list.remove(projectile)
-    far_proximity_projectile_sprites_list.remove(projectile)
+    all_entity_matrix[tile_index[0]][tile_index[1]].remove(projectile)
+    far_proximity_entity_list.remove(projectile)
+    far_proximity_projectile_list.remove(projectile)
 
 #Misc
 def wake_up_any_sleeping_monsters_in_far_proximity_matrix():
-    for monster in far_proximity_character_sprites_list:
+    for monster in far_proximity_character_list:
         if monster.monster_ai.is_idle:
             monster.monster_ai.is_waking_up = True
 
 def fix_all_dead_objects_to_pixel_accuracy():
-    for character in far_proximity_character_sprites_list:
+    for character in far_proximity_character_list:
         if character.is_living == False:
             character.map_position = math.ceil(character.map_position[0]), math.ceil(character.map_position[1])
     
-    for item in far_proximity_item_sprites_list:
+    for item in far_proximity_item_list:
         if item.is_destroyed:
             item.map_position = math.ceil(item.map_position[0]), math.ceil(item.map_position[1])
 
 def fix_player_position_to_pixel_accuracy():
     hero.map_position = math.ceil(hero.map_position[0]), math.ceil(hero.map_position[1])
-
-def set_entity_screen_position(entity):
-    position_x = player_position[0] + entity.sprite.map_position[0] - hero.map_position[0]
-    position_y = player_position[1] + entity.sprite.map_position[1] - hero.map_position[1]
-
-    entity.sprite.position = position_x,position_y
-
-def print_all_matrices_and_lists():
-    print(all_monsters)
-    print(far_proximity_shadow_sprite_group_list)
-    print(far_proximity_entity_sprites_list)
-    print(far_proximity_character_sprites_list)
-    print(far_proximity_item_sprites_list)
-    print(far_proximity_projectile_sprites_list)
-    print(initial_far_proximity_primary_wall_sprites_list)
-    print(initial_far_proximity_secondary_wall_sprites_list)
-
-def order_sprites():
-    global sorted_entity_matrix
-
-    sorted_entity_matrix = []
-    hero_matrix_index = get_far_proximity_entity_and_shadow_matrix_index(hero.tile_index)
-
-    for i, row in enumerate(far_proximity_entity_sprite_group_matrix):
-        sorted_entities_row = []
-        
-        for j, cell in enumerate(row):
-            if (i,j) == hero_matrix_index:
-                sorted_entities_row.append(hero_sprite_group)
-            for entity in cell:
-                sorted_entities_row.append(entity)
-                
-        
-        for _ in range(len(sorted_entities_row)-1):
-            for j in range(len(sorted_entities_row)-1):
-                if sorted_entities_row[j].sprite.map_position[Y] > sorted_entities_row[j+1].sprite.map_position[Y]:
-                    sorted_entities_row[j], sorted_entities_row[j+1] = sorted_entities_row[j+1], sorted_entities_row[j]
-        sorted_entity_matrix.append(sorted_entities_row)
 
 #Conditions
 def entity_is_in_far_proximity_matrix(new_tile_index):

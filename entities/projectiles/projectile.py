@@ -1,8 +1,8 @@
 import random
 import pygame
 import math
+import pyrr
 from images.projectiles.projectile_images import *
-from entities.shadow import Shadow
 from entities.colliders.collider import Collider
 from utilities.constants import *
 from utilities import util
@@ -17,11 +17,12 @@ from sounds import sound_player
 PROJECTILE_DISPLAY_CORRECTION = {CROSSBOW_BOLT:-30, NECRO_BALL:-5, MAGIC_MISSILE:-30, SPIKE_BALL:-15, SPIKE_SHARD:-30, WHIRLWIND:0, RED_ORB:-5}
 PROJECTILE_SPEED_DICT = {CROSSBOW_BOLT:13, NECRO_BALL:8, MAGIC_MISSILE:6, SPIKE_BALL:8, SPIKE_SHARD:13, WHIRLWIND:4, RED_ORB:5}
 PROJECTILE_SIZE_DICT = {CROSSBOW_BOLT:(15, 8), NECRO_BALL:(20, 11), MAGIC_MISSILE:(13, 7), SPIKE_BALL:(15, 8), SPIKE_SHARD:(9, 5), WHIRLWIND:(60, 34), RED_ORB:(20, 11)}
-PROJECTILE_STATIC_IMG_DICT = {CROSSBOW_BOLT:emerald_crossbow_bolt_shot[0], NECRO_BALL:necrolight_ball_shot[0], MAGIC_MISSILE:bishop_magic_missile_shot[0], SPIKE_BALL:spike_ball[0], SPIKE_SHARD:spike_shard[0], WHIRLWIND:whirlwind[0], RED_ORB:red_orb[0]}
-PROJECTILE_DYNAMIC_IMG_DICT = {CROSSBOW_BOLT:emerald_crossbow_bolt_shot, NECRO_BALL:necrolight_ball_shot, MAGIC_MISSILE:bishop_magic_missile_shot, SPIKE_BALL:spike_ball, SPIKE_SHARD:spike_shard, WHIRLWIND:whirlwind, RED_ORB:red_orb}
+PROJECTILE_TRAVEL_IMG_DICT = {CROSSBOW_BOLT:emerald_crossbow_bolt_shot, NECRO_BALL:necrolight_ball_shot, MAGIC_MISSILE:bishop_magic_missile_shot, SPIKE_BALL:spike_ball, SPIKE_SHARD:spike_shard, WHIRLWIND:whirlwind, RED_ORB:red_orb}
 PROJECTILE_DESTRUCT_IMG_DICT = {CROSSBOW_BOLT:emerald_crossbow_bolt_destruct, NECRO_BALL:necrolight_ball_destruct, MAGIC_MISSILE:bishop_magic_missile_destruct, SPIKE_BALL:spike_ball_destruct, SPIKE_SHARD:[spike_shard_destruct], WHIRLWIND:whirlwind_destruct, RED_ORB:red_orb_destruct}
 PROJECTILE_GLOW_DICT = {CROSSBOW_BOLT:GREEN_GLOW, NECRO_BALL:RED_GLOW, MAGIC_MISSILE:GREEN_GLOW, SPIKE_BALL:BLUE_GLOW, SPIKE_SHARD:BLUE_GLOW, WHIRLWIND:None, RED_ORB:RED_GLOW}
 PROJECTILE_SHADOW_SIZE_DICT = {CROSSBOW_BOLT:SIZE_SMALL, NECRO_BALL:SIZE_MEDIUM, MAGIC_MISSILE:SIZE_MEDIUM, SPIKE_BALL:SIZE_MEDIUM, SPIKE_SHARD:SIZE_TINY, WHIRLWIND:SIZE_TINY, RED_ORB:SIZE_LARGE}
+
+scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([128, 128, 1]))
 
 class Projectile(pygame.sprite.Sprite):
     def __init__(self, tile_index, map_pos, damage, angle, name, launched_by):
@@ -38,7 +39,6 @@ class Projectile(pygame.sprite.Sprite):
         self.map_position = map_pos
         self.prev_map_pos = map_pos
         self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1],2)
-        self.image_position = self.position[0], self.position[1] + self.IMAGE_DISPLAY_CORRECTION
         self.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(self.tile_index)
         self.direct_proximity_wall_like_tiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, WALL_LIKE)
         self.direct_proximity_characters = self.get_direct_proximity_characters_list()
@@ -48,26 +48,17 @@ class Projectile(pygame.sprite.Sprite):
         self.id = util.generate_entity_id()
         
         ###Animations###
-        #Static image assets
-        self.projectile_static_image = PROJECTILE_STATIC_IMG_DICT[self.NAME]
-
-        #Dynamic image assets
-        self.projectile_dynamic_images = PROJECTILE_DYNAMIC_IMG_DICT[self.NAME]
-        self.projectile_dynamic_index = 0
+        #Projectile image assets
+        self.projectile_travel_images = PROJECTILE_TRAVEL_IMG_DICT[self.NAME]
+        self.projectile_travel_index = 0
 
         #Destruction assets
-        self.projectile_destuction_image_list = PROJECTILE_DESTRUCT_IMG_DICT[self.NAME]
+        self.projectile_destuction_images = PROJECTILE_DESTRUCT_IMG_DICT[self.NAME]
         self.projectile_destruction_index = 0
 
         ###Owned sprites###
         #Colliders
         self.projectile_collider = Collider(self.map_position, self.id, PROJECTILE)
-
-        #Shadow
-        self.shadow = Shadow(self.position, self.map_position, self.id, PROJECTILE_SHADOW_SIZE_DICT[name], self.tile_index, PROJECTILE_GLOW_DICT[name])
-
-        #Sprite lists
-        self.entity_auxilary_sprites = [self.projectile_collider, self.shadow]
 
         #####General variables#####
         ###Status flags###
@@ -86,19 +77,25 @@ class Projectile(pygame.sprite.Sprite):
         self.size = PROJECTILE_SIZE_DICT[self.NAME]
         
         self.travel_speed = util.get_travel_speed(self.angle, self.speed)
+        self.set_collider_image()
         
         self.delta_travel_speed = 0,0
-        self.image = self.get_image_and_set_collider_image()
-        self.rect = self.image.get_rect(midbottom = (self.image_position))
         self.effects = []
+
+        ### Graphics buffer variables###
+        self.color = [0,0,0,1]
+        self.tex_index_start = self.get_projectile_tex_index_start()
+        self.texture_no = [self.tex_index_start, 0]
+        self.anim_texture_index = 0
+        self.alpha_thresh = 0
+        self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
+        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,0]))
+        self.model = scale_matrix.flatten()
 
     #Updates
     def update(self):
         if self.NAME is WHIRLWIND:
             self.rotate_speed_vector()
-
-        if self.leaving_far_proximity_matrix_margin() or self.is_destroyed:
-            entity_manager.remove_projectile_from_from_matrices_and_lists(self)
         
         elif self.has_impacted:
             self.tick_cooldown += 0.02 * t_ctrl.dt
@@ -116,7 +113,6 @@ class Projectile(pygame.sprite.Sprite):
                 self.is_disintegrating = True
                 self.travel_speed = 0,0
                 self.delta_travel_speed = 0,0
-                entity_manager.remove_entity_shadow_from_the_game(self)
                 sound_player.play_projectile_impact_sound(self.NAME)
                 if self.NAME is SPIKE_BALL:
                     self.launch_spike_shards()
@@ -161,7 +157,6 @@ class Projectile(pygame.sprite.Sprite):
 
                 self.prev_map_pos = self.map_position
                 self.map_position = round(self.map_position[0] + x_travel,2), round(self.map_position[1] + y_travel,2)
-                self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1],2)
                 self.tile_index = util.get_tile_index(self.map_position)
 
                 if self.tile_index != self.prevous_tile_index:
@@ -178,40 +173,48 @@ class Projectile(pygame.sprite.Sprite):
                 collision_manager.projectile_vs_entity_collision(self)
                 collision_manager.projectile_vs_level_collision(self)
 
-            if len(self.projectile_dynamic_images) >= 2:
+            if self.projectile_travel_images >= 2:
                 self.travel_animation()
 
-            self.update_owned_sprites_position()            
-            self.image_position = self.position[0], self.position[1] + self.IMAGE_DISPLAY_CORRECTION       
-            self.rect.midbottom = self.image_position
+            self.update_colliders_position()
+        
+        if self.leaving_far_proximity_matrix_margin() or self.is_destroyed:
+            entity_manager.remove_projectile_from_from_matrices_and_lists(self)
+
+        self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
+        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0]))
+        self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()        
 
     def update_position(self, vector=None):
-        self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1],2)
-        self.image_position = self.position[0], self.position[1] + self.IMAGE_DISPLAY_CORRECTION       
-        self.rect.midbottom = self.image_position
-        self.update_owned_sprites_position()
+        self.update_colliders_position()
 
-    def update_owned_sprites_position(self):
-        for auxilary_sprite in self.entity_auxilary_sprites:
-            auxilary_sprite.update_position(self.map_position)
+    def update_colliders_position(self):
+        self.projectile_collider.update_position(self.map_position)
 
     #Getters
-    def get_image_and_set_collider_image(self):
+    def get_projectile_tex_index_start(self):
+        seq_index = projectile_tex_seq.index(self.NAME)
+        text_index_start = 0
+        for i in range(seq_index):
+            text_index_start = text_index_start + projectile_sheet_index_map[i]
+        return text_index_start
+
+    def set_collider_image(self):
         total_travel_speed = math.sqrt((self.travel_speed[0]*self.travel_speed[0])+(self.travel_speed[1]*self.travel_speed[1]))
         scaling_factor = total_travel_speed/self.speed
         self.set_collider_image_and_mask(scaling_factor)
         
-        if self.NAME in [CROSSBOW_BOLT, SPIKE_SHARD]:
-            static_image_width = self.projectile_static_image.get_width()
-            static_image_height = self.projectile_static_image.get_height()
-            scaled_image = pygame.transform.scale(self.projectile_static_image,(static_image_width*scaling_factor,static_image_height))
+        # if self.NAME in [CROSSBOW_BOLT, SPIKE_SHARD]:
+        #     quad_width = 128
+        #     quad_height = 128
+        #     scaled_image = pygame.transform.scale(self.projectile_static_image,(static_image_width*scaling_factor,static_image_height))
             
-            final_image = pygame.transform.rotate(scaled_image,self.angle)
+        #     final_image = pygame.transform.rotate(scaled_image,self.angle)
 
-            return final_image
+        #     return final_image
     
-        else:
-            return self.projectile_static_image
+        # else:
+        #     return self.projectile_static_image
 
     def set_collider_image_and_mask(self, scaling_factor):
         self.projectile_collider.image = pygame.transform.scale(self.projectile_collider.image, (self.projectile_collider.image.get_width()*scaling_factor,self.projectile_collider.image.get_height()))
@@ -248,32 +251,27 @@ class Projectile(pygame.sprite.Sprite):
 
     #Animations
     def travel_animation(self):
-        self.projectile_dynamic_index += 0.075 * t_ctrl.dt
-        if self.projectile_dynamic_index >= len(self.projectile_dynamic_images):
-            self.projectile_dynamic_index = 0
-        self.image = self.projectile_dynamic_images[int(self.projectile_dynamic_index)]            
-        #self.rect = self.image.get_rect(midbottom = (self.image_position))
+        self.projectile_travel_index += 0.075 * t_ctrl.dt
+        if self.projectile_travel_index >= self.projectile_travel_images:
+            self.projectile_travel_index = 0
+        self.texture_no[0] = self.tex_index_start + (int)(self.projectile_travel_index)
 
     def disintegration_animation(self):
-        if self.projectile_destruction_index >= len(self.projectile_destuction_image_list):
+        self.projectile_destruction_index += 0.075 * t_ctrl.dt
+        if self.projectile_destruction_index >= self.projectile_destuction_images:
             self.is_destroyed = True
-        else:
-            self.image = self.projectile_destuction_image_list[int(self.projectile_destruction_index)]
-            if self.NAME is RED_ORB:
-                image_size = self.image.get_size()
-                self.image = pygame.transform.scale(self.image,(2*image_size[0], 2*image_size[1]))
-            self.projectile_destruction_index += 0.075 * t_ctrl.dt
-        self.rect = self.image.get_rect(midbottom = (self.image_position))
+            
+        self.texture_no[0] = self.tex_index_start + self.projectile_travel_images + (int)(self.projectile_destruction_index)
 
     #Special behaviours
     def launch_spike_shards(self):
         for i in range(18):
-            combat_manager.launch_projectile(self.tile_index,self.prev_map_pos,i*20,self,MONSTER,-4)
+            combat_manager.launch_projectile(self.tile_index, self.prev_map_pos, i*20, self, MONSTER, -4)
 
     def deal_aoe_damage(self):
         if not entity_manager.hero.is_dead and not entity_manager.hero.is_overkilled and util.elipses_intersect(self.map_position,entity_manager.hero.map_position,(80,44), entity_manager.hero.size):
             entity_manager.hero.take_damage(self.damage//2)
-        for character in entity_manager.far_proximity_character_sprites_list:
+        for character in entity_manager.far_proximity_character_list:
             if character is not entity_manager.hero and not character.is_dead and not character.is_overkilled:
                  if util.elipses_intersect(self.map_position,character.map_position,(100,55), character.size):
                     character.take_damage(self.damage//2)

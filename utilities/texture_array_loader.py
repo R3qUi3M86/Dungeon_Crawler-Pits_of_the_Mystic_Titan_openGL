@@ -12,6 +12,7 @@ from images.characters.dark_bishop_images import *
 from images.characters.iron_lich_images import *
 from images.items.item_images import *
 from images.effects.effects_images import *
+from images.projectiles.projectile_images import *
 
 texture_no = 0
 
@@ -45,8 +46,12 @@ def get_array_texture(texture, object_index=0):
         sheet_cell_size_array = [pickable_item_sheet_cell_size, decor_item_sheet_cell_size]
     elif object_index == 3:
         img_array = [portal_sprite_sheet, effects_sprite_sheet]
-        sheet_index_map_array = [portal_sprite_sheet_index_map, effects_sprite_sheet_index_map]
+        sheet_index_map_array = [portal_sheet_index_map, effects_sheet_index_map]
         sheet_cell_size_array = [portal_sheet_cell_size, effects_sheet_cell_size]
+    elif object_index == 4:
+        img_array = [projectile_sprite_sheet]
+        sheet_index_map_array = [projectile_sheet_index_map]
+        sheet_cell_size_array = [projectile_sheet_cell_size]
     else:
         img = cave_images
 
@@ -72,7 +77,12 @@ def get_array_texture(texture, object_index=0):
     elif object_index == 3:
         glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 256, 256, 30, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
         for n, img in enumerate(img_array):
-            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=256)        
+            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n])   
+
+    elif object_index == 4:
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 128, 128, 50, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+        for n, img in enumerate(img_array):
+            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=128)     
 
     else:
         glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 16, 16, 240, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)

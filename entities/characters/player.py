@@ -12,7 +12,6 @@ from utilities.constants import *
 from utilities import entity_manager
 from utilities import collision_manager
 from images.characters.fighter_images import *
-from entities.shadow import Shadow
 from entities.colliders.collider import Collider
 from entities.items.item import Item
 
@@ -36,7 +35,6 @@ class Hero(pygame.sprite.Sprite):
         self.direct_proximity_monsters = []
         self.direct_proximity_items = []
         self.direct_proximity_projectiles = []
-        self.position = position[0], position[1] + self.IMAGE_DISPLAY_CORRECTION
         self.map_position = 0, 0
         
         ### Graphics buffer variables###
@@ -84,16 +82,8 @@ class Hero(pygame.sprite.Sprite):
         self.wall_hider_collider_secondary = Collider((self.map_position[0], self.map_position[1] -48), self.id, WALL_HIDER2)
         self.wall_hider_collider_tertiary = Collider((self.map_position[0], self.map_position[1] -48), self.id, WALL_HIDER3)
 
-        #Shadow
-        self.shadow = Shadow(player_position, self.map_position, PLAYER_ID, SIZE_SMALL)
-
         #Sprite lists
         self.entity_collider_sprites     = [self.entity_collider_omni,self.entity_collider_nw,self.entity_collider_ne,self.entity_collider_sw,self.entity_collider_se, self.wall_hider_collider_primary, self.wall_hider_collider_secondary, self.wall_hider_collider_tertiary]
-        self.entity_auxilary_sprites     = [[self.shadow],self.entity_collider_sprites]
-
-        ###Initial sprite definition###
-        self.image = self.character_walk[self.character_walk_index[0]][self.character_walk_index[1]]
-        self.rect = self.image.get_rect(midbottom = (self.position))
 
         ###General variables###
         #Status flags
@@ -149,7 +139,6 @@ class Hero(pygame.sprite.Sprite):
     def update(self):
         self.increment_all_items_cooldown()
         self.update_animation()
-        self.rect = self.image.get_rect(midbottom = (self.position))
         self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-IMAGE_DISPLAY_CORRECTION),0]))
         self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
 
@@ -196,7 +185,6 @@ class Hero(pygame.sprite.Sprite):
                 self.direct_proximity_items = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, ITEM)
                 self.direct_proximity_projectiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, PROJECTILE)
                 entity_manager.update_far_proximity_matrices_and_lists(util.get_tile_offset(self.prevous_tile_index, self.tile_index))
-                #entity_manager.move_entity_in_all_matrices(self.id, self.TYPE, self.prevous_tile_index, self.tile_index)
                 self.prevous_tile_index = self.tile_index
 
             self.update_colliders_position()
@@ -224,7 +212,6 @@ class Hero(pygame.sprite.Sprite):
                 self.walking_animation()
                 self.texture_index[2] = 0
                 self.texture_index[3] = int(self.character_walk_index[1])
-                self.image = self.character_walk[self.character_walk_index[0]][int(self.character_walk_index[1])]
 
                 if self.is_attacking == True:
                     if self.weapons[self.selected_weapon].is_ready_to_use and (self.ammo[self.selected_weapon] > 0 or self.ammo[self.selected_weapon] == -1):
@@ -306,7 +293,6 @@ class Hero(pygame.sprite.Sprite):
             if int(self.character_pain_timer) >= 1:
                 self.is_in_pain = False
                 self.character_pain_timer = 0
-            self.image = character_pain[self.character_pain_index]
 
     def character_death_animation(self):
         if self.is_overkilled == False:
@@ -315,7 +301,6 @@ class Hero(pygame.sprite.Sprite):
                 self.character_death_index = 6
                 self.is_dying = False
                 self.is_dead = True
-            self.image = self.character_death[int(self.character_death_index)]
 
     def character_overkill_animation(self):
         self.character_overkill_index += 0.1 * t_ctrl.dt
@@ -323,14 +308,12 @@ class Hero(pygame.sprite.Sprite):
             self.character_overkill_index = 9
             self.is_overkilled = False
             self.is_dead = True
-        self.image = self.character_overkill[int(self.character_overkill_index)]       
 
     def character_walk_forward_animation(self):
         if self.speed_vector[0] != 0 or self.speed_vector[1] != 0:
             self.character_walk_index[1] += 0.1 * t_ctrl.dt
             if self.character_walk_index[1] >= 4:
                 self.character_walk_index[1] = 0
-            self.image = self.character_walk[self.character_walk_index[0]][int(self.character_walk_index[1])]
 
     def character_walk_backward_animation(self):
         if self.speed_vector[0] != 0 or self.speed_vector[1] != 0:
@@ -338,7 +321,6 @@ class Hero(pygame.sprite.Sprite):
             self.texture_index[2] -= 0.1 * t_ctrl.dt
             if self.character_walk_index[1] <= 0:
                 self.character_walk_index[1] = 3.9
-            self.image = self.character_walk[self.character_walk_index[0]][int(self.character_walk_index[1])]
 
     def character_melee_attack_animation(self):
         weapon = self.weapons[self.selected_weapon]
@@ -358,7 +340,6 @@ class Hero(pygame.sprite.Sprite):
                 self.ammo[weapon.NAME] -= 1
         
         if self.character_attack_index[1] != 0 or pygame.mouse.get_pressed()[0]:
-            self.image = self.character_attack[self.character_attack_index[0]][int(self.character_attack_index[1])]
             self.texture_index[2] = 2
             self.texture_index[3] = int(self.character_attack_index[1]) 
 
@@ -382,8 +363,6 @@ class Hero(pygame.sprite.Sprite):
                 self.weapons[self.selected_weapon].is_ready_to_use = False
                 if self.ammo[weapon.NAME] != -1:
                     self.ammo[weapon.NAME] -= 1
-
-        self.image = self.character_attack[self.character_attack_index[0]][int(self.character_attack_index[1])]
 
     def set_character_animation_direction_indices(self):
         for sector in SECTORS:

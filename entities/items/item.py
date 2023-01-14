@@ -3,7 +3,6 @@ import random
 import pyrr
 import math
 from images.items.item_images import *
-from entities.shadow import Shadow
 from entities.colliders.collider import Collider
 from utilities.constants import *
 from utilities import util
@@ -40,7 +39,6 @@ class Item(pygame.sprite.Sprite):
         self.tile_index = tile_index
         self.prevous_tile_index = tile_index
         self.map_position = self.get_map_pos()
-        self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1] + self.IMAGE_DISPLAY_CORRECTION,2)
         self.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(self.tile_index)
         self.direct_proximity_collision_tiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix)
 
@@ -62,14 +60,9 @@ class Item(pygame.sprite.Sprite):
 
         #Shadow
         self.shadow_size = self.get_shadow_size()
-        self.shadow = Shadow(self.position, self.map_position, self.id, self.shadow_size, self.tile_index)
 
         #Sprite lists
         self.entity_collider_sprites = [self.entity_small_square_collider, self.entity_tiny_omni_collider, self.entity_collider_omni]
-
-        ###Initial sprite definition###
-        self.image = self.item_static_image
-        self.rect = self.image.get_rect(midbottom = (self.position))
 
         #####General variables#####
         ###Status flags###
@@ -187,22 +180,19 @@ class Item(pygame.sprite.Sprite):
 
             self.has_collided = False
 
-        self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1] + self.IMAGE_DISPLAY_CORRECTION  ,2)   
-        self.rect.midbottom = self.position
-        self.shadow.update_position(self.map_position)
         self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0]))
         self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
 
     def update_colliders_position(self):
         for collider_sprite in self.entity_collider_sprites:
-                collider_sprite.update_position(self.map_position)
+            collider_sprite.update_position(self.map_position)
 
     def update_texture_no(self):
         self.texture_no[0] = self.anim_texture_index + self.static_texture_no
 
     #Getters
     def get_map_pos(self):
-        map_pos = entity_manager.level_sprites_matrix[self.tile_index[0]][self.tile_index[1]].map_position
+        map_pos = entity_manager.level_matrix[self.tile_index[0]][self.tile_index[1]].map_position
         if self.NAME is WALL_TORCH:
             return (map_pos[0], map_pos[1] + level_painter.TILE_SIZE[Y]//2)
         return map_pos

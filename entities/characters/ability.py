@@ -32,8 +32,8 @@ class Ability():
         #Blur visual effect variables
         self.blur_image_surf = pygame.Surface((161, 145), SRCALPHA)
         self.monster_original_img_disp_corr = owner.IMAGE_DISPLAY_CORRECTION
-        self.monster_original_image = pygame.Surface(self.monster.image.get_size(),SRCALPHA)
-        self.monster_blur_image = pygame.Surface(self.monster.image.get_size(),SRCALPHA)
+        # self.monster_original_image = pygame.Surface(self.monster.image.get_size(),SRCALPHA)
+        # self.monster_blur_image = pygame.Surface(self.monster.image.get_size(),SRCALPHA)
         self.monster_current_pos = owner.map_position
         self.travel_speed = None
 
@@ -45,7 +45,8 @@ class Ability():
                     self.apply_ability_effects()
                     self.is_ready_to_use = False
                 if self.NAME is TELEPORT_BLUR:
-                    self.apply_blur_visual_effect()
+                    # self.apply_blur_visual_effect()
+                    pass
 
                 self.increment_use_speed_timer()
             
@@ -56,6 +57,7 @@ class Ability():
     def apply_ability_effects(self):
         if self.NAME is TELEPORT_BLUR:
             self.use_teleport_blur_ability()
+            pass
         elif self.NAME is SUMMON_MONSTER:
             self.use_summon_monster_ability()
 
@@ -114,7 +116,7 @@ class Ability():
         # self.monster.image = self.blur_image_surf
 
     def use_teleport_blur_ability(self):
-        self.set_blur_visual_effects()
+        # self.set_blur_visual_effects()
 
         self.monster.can_collide_with_player = False
         
@@ -176,8 +178,8 @@ class Ability():
             self.use_speed_timer = 0
             if self.NAME is TELEPORT_BLUR:
                 self.monster.IMAGE_DISPLAY_CORRECTION = self.monster_original_img_disp_corr
-                self.monster.image = self.monster_original_image
-                self.monster.rect = self.monster.image.get_rect(midbottom = (self.monster.position))
+                # self.monster.image = self.monster_original_image
+                # self.monster.rect = self.monster.image.get_rect(midbottom = (self.monster.position))
                 self.monster.can_collide_with_player = True
         self.use_speed_timer += 0.02 * t_ctrl.dt
 

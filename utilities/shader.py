@@ -36,7 +36,7 @@ void main()
         z_alpha_map = 80;
         alpha_threshold = a_alpha_threshold;
     }
-    else if ((a_object_type == 1) || (a_object_type == 2)){
+    else if ((a_object_type == 1) || (a_object_type == 2) || (a_object_type == 3) || (a_object_type == 4)){
         z_texture = a_tex_index.x;
         z_alpha_map = a_tex_index.y;
         alpha_threshold = a_alpha_threshold;

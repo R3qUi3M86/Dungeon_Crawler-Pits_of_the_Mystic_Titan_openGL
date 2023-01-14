@@ -22,7 +22,7 @@ quad_indices = np.array(quad_indices, dtype=np.uint32)
 
 #####Array objects and buffers#####
 VAO = glGenVertexArrays(6)
-VBO = glGenBuffers(5)
+VBO = glGenBuffers(6)
 EBO = glGenBuffers(1)
 
 tilesVAO = VAO[TYPE_TILE]
@@ -38,6 +38,7 @@ tile_inst_VBO = VBO[1]
 char_inst_VBO = VBO[2]
 item_inst_VBO = VBO[3]
 effect_inst_VBO = VBO[4]
+projectile_inst_VBO = VBO[5]
 
 textures = glGenTextures(6)
 
@@ -73,10 +74,15 @@ item_inst_buffer = None
 item_temp_inst_buffer = None
 item_inst_arr_len = None
 
-###ITEM BUFFERS
+###EFFECT BUFFERS
 effect_inst_buffer = None
 effect_temp_inst_buffer = None
 effect_inst_arr_len = None
+
+###PROJECTILE BUFFERS
+projectile_inst_buffer = None
+projectile_temp_inst_buffer = None
+projectile_inst_arr_len = None
 
 #Quad buffer bindings and common atrib pointers
 for i, objectVAO in enumerate(VAOlist):
@@ -140,13 +146,13 @@ def update_tile_temp_instance_buffer(tile, flag, mode=BASE_TILES):
         x_offset = tile.tile_index[1] + 0.5
         y_offset = ((level_painter.level_y_size-1) - tile.tile_index[0]) + 0.5
         if mode == BASE_TILES:
-            tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, x_offset, y_offset, tile.z_offset, 
+            tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
                                                                 tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
         elif mode == PRIM_TILES:
-            prim_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, x_offset, y_offset, tile.z_offset, 
+            prim_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
                                                                      tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
         elif mode == SEC_TILES:
-            sec_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, x_offset, y_offset, tile.z_offset, 
+            sec_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
 
 def update_tile_instance_buffer(mode=BASE_TILES):
@@ -205,7 +211,7 @@ def generate_character_instance_buffer(character_sprites):
     character_temp_inst_buffer = {}
 
     for sprite in character_sprites:
-        character_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, 0, 0.5, sprite.z_offset, 
+        character_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, sprite.z_offset], 
                                                            sprite.model, sprite.texture_no, TYPE_CHARACTER, sprite.alpha_thresh])
 
     update_character_instance_buffer()
@@ -218,8 +224,8 @@ def update_character_temp_instance_buffer(char_sprite, flag):
         del character_temp_inst_buffer[char_sprite.id]
     
     elif flag == ADD:
-        character_temp_inst_buffer[char_sprite.id] = np.hstack([char_sprite.color, 0, 0.5, char_sprite.z_offset, 
-                                                           char_sprite.model, char_sprite.texture_no, TYPE_CHARACTER, char_sprite.alpha_thresh])
+        character_temp_inst_buffer[char_sprite.id] = np.hstack([char_sprite.color, [0, 0.5, char_sprite.z_offset], 
+                                                                char_sprite.model, char_sprite.texture_no, TYPE_CHARACTER, char_sprite.alpha_thresh])
 
 def update_character_instance_buffer():
     global character_inst_buffer
@@ -243,7 +249,7 @@ def generate_item_instance_buffer(item_sprites):
     item_temp_inst_buffer = {}
 
     for sprite in item_sprites:
-        item_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, 0, 0.5, sprite.z_offset, 
+        item_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, sprite.z_offset], 
                                                            sprite.model, sprite.texture_no, TYPE_ITEM, sprite.alpha_thresh])
 
     update_item_instance_buffer()
@@ -256,7 +262,7 @@ def update_item_temp_instance_buffer(item_sprite, flag):
         del item_temp_inst_buffer[item_sprite.id]
     
     elif flag == ADD:
-        item_temp_inst_buffer[item_sprite.id] = np.hstack([item_sprite.color, 0, 0.5, item_sprite.z_offset, 
+        item_temp_inst_buffer[item_sprite.id] = np.hstack([item_sprite.color, [0, 0.5, item_sprite.z_offset], 
                                                            item_sprite.model, item_sprite.texture_no, TYPE_ITEM, item_sprite.alpha_thresh])
 
 def update_item_instance_buffer():
@@ -281,8 +287,8 @@ def generate_effect_instance_buffer(effect_sprites):
     effect_temp_inst_buffer = {}
 
     for sprite in effect_sprites:
-        effect_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, 0, 0.5, sprite.z_offset, 
-                                                        sprite.model, sprite.texture_no, TYPE_ITEM, sprite.alpha_thresh])
+        effect_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, sprite.z_offset], 
+                                                        sprite.model, sprite.texture_no, TYPE_EFFECT, sprite.alpha_thresh])
                                      
     update_effect_instance_buffer()
 
@@ -294,8 +300,8 @@ def update_effect_temp_instance_buffer(effect_sprite, flag):
         del effect_temp_inst_buffer[effect_sprite.id]
     
     elif flag == ADD:
-        effect_temp_inst_buffer[effect_sprite.id] = np.hstack([effect_sprite.color, 0, 0.5, effect_sprite.z_offset, 
-                                                               effect_sprite.model, effect_sprite.texture_no, TYPE_ITEM, effect_sprite.alpha_thresh])
+        effect_temp_inst_buffer[effect_sprite.id] = np.hstack([effect_sprite.color, [0, 0.5, effect_sprite.z_offset], 
+                                                               effect_sprite.model, effect_sprite.texture_no, TYPE_EFFECT, effect_sprite.alpha_thresh])
 
 def update_effect_instance_buffer():
     global effect_inst_buffer
@@ -311,6 +317,45 @@ def bind_effect_instance_buffer():
     glBufferData(GL_ARRAY_BUFFER, effect_inst_buffer.nbytes, effect_inst_buffer, GL_STATIC_DRAW)
     bind_atrib_pointers()
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[3])
+
+#Projectiles
+def generate_projectile_instance_buffer(projectile_sprites):
+    global projectile_temp_inst_buffer
+    
+    projectile_temp_inst_buffer = {}
+
+    for sprite in projectile_sprites:
+        projectile_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, sprite.z_offset], 
+                                                            sprite.model, sprite.texture_no, TYPE_CHARACTER, sprite.alpha_thresh])
+
+    update_projectile_instance_buffer()
+
+
+def update_projectile_temp_instance_buffer(projectile_sprite, flag):
+    global projectile_temp_inst_buffer
+
+    if flag == REMOVE:
+        del projectile_temp_inst_buffer[projectile_sprite.id]
+    
+    elif flag == ADD:
+        projectile_temp_inst_buffer[projectile_sprite.id] = np.hstack([projectile_sprite.color, [0, 0.5, projectile_sprite.z_offset], 
+                                                                       projectile_sprite.model, projectile_sprite.texture_no, TYPE_PROJECTILE, projectile_sprite.alpha_thresh])
+
+def update_projectile_instance_buffer():
+    global projectile_inst_buffer
+    global projectile_inst_arr_len
+
+    projectile_inst_buffer = list(projectile_temp_inst_buffer.values())
+    projectile_inst_arr_len = len(projectile_inst_buffer)
+    # print(projectile_inst_buffer)
+    projectile_inst_buffer = np.array(projectile_inst_buffer, np.float32).flatten()
+
+def bind_projectile_instance_buffer():
+    glBindVertexArray(projVAO)
+    glBindBuffer(GL_ARRAY_BUFFER, projectile_inst_VBO)
+    glBufferData(GL_ARRAY_BUFFER, projectile_inst_buffer.nbytes, projectile_inst_buffer, GL_STATIC_DRAW)
+    bind_atrib_pointers()
+    glBindTexture(GL_TEXTURE_2D_ARRAY, textures[4])
 
 ###Atrib pointers
 def bind_atrib_pointers():
@@ -376,7 +421,13 @@ def render_effects():
     bind_effect_instance_buffer()
     glUniform1f(shader.alpha_loc, 1.0)
     glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
-    glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, effect_inst_arr_len)    
+    glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, effect_inst_arr_len)
+
+def render_projectiles():
+    bind_projectile_instance_buffer()
+    glUniform1f(shader.alpha_loc, 1.0)
+    glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, projectile_inst_arr_len) 
  
 def set_lights():
     # light_source_color = [1.0, 1.0, 1.0]

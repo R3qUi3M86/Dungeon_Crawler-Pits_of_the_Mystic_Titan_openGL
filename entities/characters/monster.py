@@ -19,7 +19,6 @@ from images.characters.dark_bishop_images import *
 from images.characters.iron_lich_images import *
 from images.effects.effects_images import *
 from entities.characters.ability import Ability
-from entities.shadow import Shadow
 from entities.colliders.collider import Collider
 from entities.items.item import Item
 from utilities.profile import profile
@@ -70,7 +69,6 @@ class Monster(pygame.sprite.Sprite):
         self.direct_proximity_items = []
         self.direct_proximity_projectiles = []
         self.map_position = entity_manager.level_sprites_matrix[tile_index[0]][tile_index[1]].map_position
-        self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1],2)
         
         ### Graphics buffer variables###
         self.color = [0,0,0,1]
@@ -120,16 +118,10 @@ class Monster(pygame.sprite.Sprite):
         self.entity_collider_se    = Collider(self.map_position, self.id, ENTITY_SECTOR, SECTOR_SE)
         self.entity_collider_omni  = Collider(self.map_position, self.id, ENTITY_OMNI)
 
-        #Shadow
-        self.shadow = Shadow(self.position, self.map_position, self.id, MONSTER_SHADOW_SIZE[name], self.tile_index)
-        
-        #Sprite lists
-        self.entity_collider_sprites     = [self.entity_collider_omni,self.entity_collider_nw,self.entity_collider_ne,self.entity_collider_sw,self.entity_collider_se]
-        self.entity_auxilary_sprites     = [[self.shadow],self.entity_collider_sprites]
+        #Colliders
+        self.entity_colliders = [self.entity_collider_omni,self.entity_collider_nw,self.entity_collider_ne,self.entity_collider_sw,self.entity_collider_se]
 
         ###Initial sprite definition###
-        self.image = self.character_walk[self.character_walk_index[0]][self.character_walk_index[1]]
-        self.rect = self.image.get_rect(midbottom = (self.position))
         self.monster_ai = self.get_monster_ai()
 
         #####General variables#####
@@ -204,7 +196,6 @@ class Monster(pygame.sprite.Sprite):
             
             if not self.monster_ai.is_using_ability:
                 self.update_animation()
-            self.rect = self.image.get_rect(midbottom = self.position)
             self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
             self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0]))
             self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
@@ -216,8 +207,6 @@ class Monster(pygame.sprite.Sprite):
     def update_position(self, vector=None):
         if vector:
             self.map_position = round(self.map_position[0]+vector[0],2), round(self.map_position[1]+vector[1],2)
-        # self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1] + self.IMAGE_DISPLAY_CORRECTION,2)
-        # self.rect.midbottom = self.position
         self.update_owned_sprites_position()
     
     def update_position_and_detect_collisions(self):
@@ -269,14 +258,13 @@ class Monster(pygame.sprite.Sprite):
                 break
 
         self.has_collided = False
-        self.position = round(self.map_position[0] - entity_manager.hero.map_position[0] + player_position[0],2), round(self.map_position[1] - entity_manager.hero.map_position[1] + player_position[1] + self.IMAGE_DISPLAY_CORRECTION,2)
 
     def update_tile_index(self):
         self.tile_index = util.get_tile_index(self.map_position)
         
         if self.tile_index != self.prevous_tile_index:
             self.previous_tile_position = self.current_tile_position
-            self.current_tile_position = entity_manager.level_sprites_matrix[self.tile_index[0]][self.tile_index[1]].map_position
+            self.current_tile_position = entity_manager.level_matrix[self.tile_index[0]][self.tile_index[1]].map_position
             self.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(self.tile_index)
             self.direct_proximity_collision_tiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix)
             self.direct_proximity_items = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, ITEM)
@@ -381,10 +369,9 @@ class Monster(pygame.sprite.Sprite):
         self.texture_no[0] = row_offset + col_offset + char_tex_index_start[self.NAME]
 
     def update_owned_sprites_position(self):
-        for auxilary_sprites_row in self.entity_auxilary_sprites:
-            for auxilary_sprite in auxilary_sprites_row:
-                auxilary_sprite.tile_index = self.tile_index
-                auxilary_sprite.update_position(self.map_position)
+        for collider in self.entity_colliders:
+            collider.tile_index = self.tile_index
+            collider.update_position(self.map_position)
     
     def update_abilities(self):
         for ability in self.abilities:
@@ -435,37 +422,26 @@ class Monster(pygame.sprite.Sprite):
         if self.character_pain_timer >= 1:
             self.is_in_pain = False
             self.character_pain_timer = 0
-        if self.is_in_pain:
-            self.image = self.character_pain[self.character_pain_index]
 
     def character_death_animation(self):
-        if self.NAME is DARK_BISHOP and self.character_death_index == 0:
-            entity_manager.remove_entity_shadow_from_the_game(self)
-
         self.character_death_index += 0.1 * t_ctrl.dt
-        if self.character_death_index >= len(self.character_death)-1:
-            self.character_death_index = len(self.character_death)-1
+        if self.character_death_index >= self.character_death-1:
+            self.character_death_index = self.character_death-1
             self.is_dying = False
             self.is_dead = True
-        self.image = self.character_death[int(self.character_death_index)]
 
     def character_overkill_animation(self):
-        if self.NAME is DARK_BISHOP and self.character_overkill_index == 0:
-            entity_manager.remove_entity_shadow_from_the_game(self)
-        
         self.character_overkill_index += 0.1 * t_ctrl.dt
-        if self.character_overkill_index >= len(self.character_overkill)-1:
-            self.character_overkill_index = len(self.character_overkill)-1
+        if self.character_overkill_index >= self.character_overkill-1:
+            self.character_overkill_index = self.character_overkill-1
             self.is_overkilled = False
-            self.is_dead = True
-        self.image = self.character_overkill[int(self.character_overkill_index)]       
+            self.is_dead = True     
 
     def character_walk_forward_animation(self):
         if self.speed_vector[0] != 0 or self.speed_vector[1] != 0:
             self.character_walk_index[1] += 0.1 * t_ctrl.dt
-            if self.character_walk_index[1] >= len(self.character_walk[0]):
+            if self.character_walk_index[1] >= self.character_walk[0]:
                 self.character_walk_index[1] = 0
-        self.image = self.character_walk[self.character_walk_index[0]][int(self.character_walk_index[1])]
 
     def character_attack_animation(self):
         if self.character_attack_index[1] == 0:
@@ -480,10 +456,8 @@ class Monster(pygame.sprite.Sprite):
             self.texture_index[3] = 0
 
         if self.character_attack_index[1] >= 3:
-            self.interrupt_attack()
-            self.image = self.character_walk[self.character_walk_index[0]][int(self.character_walk_index[1])]     
-        else:
-            self.image = self.character_attack[self.character_attack_index[0]][int(self.character_attack_index[1])]    
+            self.interrupt_attack()     
+        else: 
             if self.character_attack_index[1] >= 2 and weapon.chainfire > 0:
                 if weapon.chainfire_cooldown >= weapon.chainfire_cooldown_limit:
                     if self.weapons[self.selected_weapon].attack_type is MELEE:
@@ -532,8 +506,8 @@ class Monster(pygame.sprite.Sprite):
         if self.monster_ai.is_path_finding and not self.monster_ai.is_following_path:
             self.monster_ai.pathfinder.monster_tile_index = self.prevous_tile_index
             self.monster_ai.pathfinder.create_path()
-            self.monster_ai.next_tile_pos_x = entity_manager.level_sprites_matrix[self.monster_ai.pathfinder.path[0][1]][self.monster_ai.pathfinder.path[0][0]].map_position[0]
-            self.monster_ai.next_tile_pos_y = entity_manager.level_sprites_matrix[self.monster_ai.pathfinder.path[0][1]][self.monster_ai.pathfinder.path[0][0]].map_position[1]
+            self.monster_ai.next_tile_pos_x = entity_manager.level_matrix[self.monster_ai.pathfinder.path[0][1]][self.monster_ai.pathfinder.path[0][0]].map_position[0]
+            self.monster_ai.next_tile_pos_y = entity_manager.level_matrix[self.monster_ai.pathfinder.path[0][1]][self.monster_ai.pathfinder.path[0][0]].map_position[1]
             self.monster_ai.is_path_finding = False
             self.monster_ai.is_following_path = True
         
