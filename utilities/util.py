@@ -11,24 +11,24 @@ nw_quadrant = False
 sw_quadrant = False
 se_quadrant = False
 
-quartants_list = [ne_quadrant,nw_quadrant,sw_quadrant,se_quadrant]
+quadrtants_list = [ne_quadrant,nw_quadrant,sw_quadrant,se_quadrant]
 
 def determine_quadrant(x,y):
-    global quartants_list
+    global quadrtants_list
     
-    quartants_list = [False,False,False,False]
+    quadrtants_list = [False,False,False,False]
 
     if x >= 0 and y >= 0:
-        quartants_list[0] = True
+        quadrtants_list[0] = True
     
     elif x <= 0 and y >= 0:
-        quartants_list[1] = True
+        quadrtants_list[1] = True
     
     elif x <= 0 and y <= 0:
-        quartants_list[2] = True
+        quadrtants_list[2] = True
 
     else:
-        quartants_list[3] = True
+        quadrtants_list[3] = True
 
 def get_total_angle(current_entity_pos,other_entity_pos):
     rel_x = other_entity_pos[0] - current_entity_pos[0]
@@ -42,13 +42,13 @@ def get_total_angle(current_entity_pos,other_entity_pos):
 
     determine_quadrant(rel_x,rel_y)
 
-    if quartants_list[0]:
+    if quadrtants_list[0]:
         return angle_deg
-    elif quartants_list[1]:
+    elif quadrtants_list[1]:
         return 180-angle_deg
-    elif quartants_list[2]:
+    elif quadrtants_list[2]:
         return angle_deg + 180
-    elif quartants_list[3]:
+    elif quadrtants_list[3]:
         return 360-angle_deg
 
 def get_facing_direction(current_entity_pos,other_entity_pos):
