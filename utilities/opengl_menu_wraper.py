@@ -3,6 +3,7 @@ from OpenGL.GL import *
 import numpy as np
 from settings import *
 from utilities import shader
+from utilities.constants import *
 
 #Geometry definitions   XYZ             UV       OFFSET XYZ
 quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,   0.0, 0.0, 0.0,
@@ -47,10 +48,10 @@ class GL_wraper():
     def draw_object(self, depth, alpha=1.0, switcher=0):
         self.translation = pyrr.matrix44.create_from_translation([self.pos_x,self.pos_y,depth])
         self.model = pyrr.matrix44.multiply(self.scale,self.translation)
-        self.model_arr = np.array(np.hstack([[0, 0, 0, 1], self.model.flatten(), [0,0]]), dtype=np.float32)
+        self.model_arr = np.array(np.hstack([[0, 0, 0, 1], self.model.flatten(), [0,0], TYPE_UIELEM]), dtype=np.float32)
 
         glBindVertexArray(self.VAO)
-        glBindTexture(GL_TEXTURE_2D_ARRAY, self.get_current_texel())
+        glBindTexture(GL_TEXTURE_2D_ARRAY, self.get_current_texture())
 
         glBindBuffer(GL_ARRAY_BUFFER, self.VBO[1])
         glBufferData(GL_ARRAY_BUFFER, self.model_arr.nbytes, self.model_arr, GL_STATIC_DRAW)
@@ -73,6 +74,9 @@ class GL_wraper():
         glEnableVertexAttribArray(8)
         glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(80))
         glVertexAttribDivisor(8, 1)
+        glEnableVertexAttribArray(9)
+        glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(88))
+        glVertexAttribDivisor(9, 1)
 
         glUniform1i(shader.switcher_loc, switcher)
         glUniform1f(shader.alpha_loc, alpha)
@@ -96,7 +100,7 @@ class GL_wraper():
         glEnableVertexAttribArray(3)
         glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(20))
 
-    def get_current_texel(self):
+    def get_current_texture(self):
         if self.anim_indices == None:
             return self.textures
         elif type(self.anim_indices) is int:

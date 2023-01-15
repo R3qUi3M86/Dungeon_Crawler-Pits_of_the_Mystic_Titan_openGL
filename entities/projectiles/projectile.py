@@ -97,7 +97,7 @@ class Projectile(pygame.sprite.Sprite):
         if self.NAME is WHIRLWIND:
             self.rotate_speed_vector()
         
-        elif self.has_impacted:
+        if self.has_impacted:
             self.tick_cooldown += 0.02 * t_ctrl.dt
             if self.NAME is WHIRLWIND:
                 self.travel_animation()

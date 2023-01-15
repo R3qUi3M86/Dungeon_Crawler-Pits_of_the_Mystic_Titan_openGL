@@ -67,9 +67,10 @@ class Effect(pygame.sprite.Sprite):
     def update(self):
         if self.NAME is not PORTAL_EFF:
             self.increment_animation_timer()
+            self.eff_z_offset = 5
         else:
             self.update_portal_animation()
-        self.update_texture_no()    
+        self.update_texture_no()
 
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1] + self.eff_z_offset
 
@@ -119,7 +120,7 @@ class Effect(pygame.sprite.Sprite):
     #Timers
     def increment_animation_timer(self):
         self.animation_index += 0.1 * t_ctrl.dt
-        self.anim_texture_index = int(self.anim_texture_index)
+        self.anim_texture_index = (int)(self.animation_index)
         if self.animation_index >= effect_anim_len[self.NAME]:
             entity_manager.effect_list.remove(self)
 

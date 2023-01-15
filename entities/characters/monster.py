@@ -23,7 +23,7 @@ from entities.colliders.collider import Collider
 from entities.items.item import Item
 from utilities.profile import profile
 
-MONSTER_IMAGE_DISPLAY_CORRECTION = {ETTIN:12, DARK_BISHOP:0, IRON_LICH:19}
+MONSTER_IMAGE_DISPLAY_CORRECTION = {ETTIN:85, DARK_BISHOP:88, IRON_LICH:88}
 MONSTER_SHADOW_SIZE = {ETTIN:SIZE_MEDIUM, DARK_BISHOP:SIZE_SMALL, IRON_LICH:SIZE_LARGE}
 MAX_HEALTH_DICT = {ETTIN:10, DARK_BISHOP:10, IRON_LICH:1666}
 BASE_DAMAGE_DICT = {ETTIN:2, DARK_BISHOP:0, IRON_LICH:0}
@@ -72,6 +72,7 @@ class Monster(pygame.sprite.Sprite):
         
         ### Graphics buffer variables###
         self.color = [0,0,0,1]
+        self.shader_effect = [0, 0, 0, 0]
         self.texture_index = [1, facing_direction, 0, 0]
         self.texture_no = [self.texture_index[1] * monster_sheet_index_map[self.NAME][0] + char_tex_index_start[self.NAME], 0]
         self.alpha_thresh = 0
@@ -296,7 +297,7 @@ class Monster(pygame.sprite.Sprite):
                 self.initialize_attack_sequence()
             
             else:
-                self.monster_ai.use_ability_if_able()
+                self.monster_ai.use_ability_if_able()        
                 self.start_walking()
                 self.increment_make_noise_timer()
         

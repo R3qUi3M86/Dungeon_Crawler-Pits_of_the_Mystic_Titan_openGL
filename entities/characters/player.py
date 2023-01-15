@@ -15,7 +15,7 @@ from images.characters.fighter_images import *
 from entities.colliders.collider import Collider
 from entities.items.item import Item
 
-IMAGE_DISPLAY_CORRECTION = 8
+IMAGE_DISPLAY_CORRECTION = 8 + 64
 
 scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
 
@@ -39,6 +39,7 @@ class Hero(pygame.sprite.Sprite):
         
         ### Graphics buffer variables###
         self.color = [0, 0, 0, 1]
+        self.shader_effect = [0 , 0, 0, 0]
         self.texture_index = [0, 6, 0, 0]
         self.texture_no = [42, 0]
         self.alpha_thresh = 0

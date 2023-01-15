@@ -105,7 +105,7 @@ def create_entity_texture(img_sprite_sheet, sheet_index_map, sheet_cell_size, si
             entity_surf = pygame.Surface((size,size), SRCALPHA)
             entity_surf_rect = entity_surf.get_rect()
             sub_img_rect = sub_img.get_rect()
-            sub_img_rect.midtop = entity_surf_rect.midtop
+            sub_img_rect.center = entity_surf_rect.center
             entity_surf.blit(sub_img, sub_img_rect)
             img_data = pygame.image.tostring(entity_surf, "RGBA")
             glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_no, size, size, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)

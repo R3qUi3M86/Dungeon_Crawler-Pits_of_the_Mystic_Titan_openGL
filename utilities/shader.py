@@ -14,6 +14,7 @@ layout(location = 4) in mat4 model;
 layout(location = 8) in vec2 a_tex_index;
 layout(location = 9) in float a_object_type;
 layout(location = 10) in float a_alpha_threshold;
+layout(location = 11) in vec4 a_effect_params;
 
 uniform mat4 projection;
 uniform mat4 view;
@@ -24,6 +25,7 @@ out vec3 crnt_pos;
 out float z_texture;
 out float z_alpha_map;
 out float alpha_threshold;
+out vec4 effect_params;
 
 void main()
 {
@@ -31,6 +33,7 @@ void main()
     gl_Position = projection * view * vec4(crnt_pos, 1.0);
     v_texture = a_texture_uv;
     v_color = a_color;
+    effect_params = a_effect_params;
     if (a_object_type == 0){
         z_texture = 20*a_tex_index.x + a_tex_index.y;
         z_alpha_map = 80;
@@ -41,7 +44,10 @@ void main()
         z_alpha_map = a_tex_index.y;
         alpha_threshold = a_alpha_threshold;
     } else {
-        z_texture = 0;
+        z_texture = a_tex_index.x;
+        z_alpha_map = a_tex_index.y;
+        alpha_threshold = 0.0f;
+        effect_params = vec4(0);
     }
 }
 """
@@ -56,6 +62,7 @@ in vec3 crnt_pos;
 in float z_texture;
 in float z_alpha_map;
 in float alpha_threshold;
+in vec4 effect_params;
 
 out vec4 out_color;
 
@@ -82,6 +89,31 @@ float calcPointLight(vec3 lightPos, float lightIntensity, vec2 lightShape){
     return diffuse;
 }
 
+vec4 dirBlur(sampler2DArray tex, vec2 uv)
+{
+    float samples = effect_params[0];
+    float maxSamples = effect_params[1];
+    float angle = effect_params[2];
+    
+    float strength = 0.2;
+    float r = radians(angle);
+    vec2 direction = vec2(sin(r), cos(r));
+    vec2 blur_transl = direction*strength;
+    vec4 result = vec4(0);
+    
+    float delta = 1.0 / float(samples);
+    for(int i = 0; i < samples; i++)
+    {
+        float offset = i/float(maxSamples);
+        vec4 texel = texture(tex, vec3(uv - vec2(blur_transl.x * offset, blur_transl.y * offset), z_texture));
+        if (texel.a > 0.05){
+            result += texel * delta;
+        }
+    }
+    
+    return result;  
+}
+
 void main()
 {
     float diffuse = 0.0f;
@@ -91,12 +123,18 @@ void main()
     diffuse = max(diffuse, ambientLight);
 
     if (switcher == 0){
+        float effectNo = effect_params[3];
+        vec4 texel = texture(s_texture, vec3(v_texture, z_texture));
+        
+        if (effectNo == 1){
+            texel = dirBlur(s_texture, v_texture);
+        }
+
         vec4 alpha_map_texel = texture(s_texture, vec3(v_texture, z_alpha_map));
         if (alpha_map_texel.r < alpha_threshold){
             discard;
         }
         
-        vec4 texel = texture(s_texture, vec3(v_texture, z_texture));
         texel.a = texel.a * v_color.a;
         if (texel.a < 0.05){
             discard;
@@ -125,7 +163,7 @@ void main()
 
         vec4 texel = texture(s_texture, vec3(v_texture, z_texture));        
         texel.a = texel.a * v_color.a;
-        if (texel.a < 0.05){
+        if (texel.a < 0.8){
             discard;
         }
         out_color = texel * lightColor * diffuse;

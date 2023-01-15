@@ -119,13 +119,13 @@ def generate_tile_instance_buffer(tile_sprites, mode=BASE_TILES):
         y_offset = ((level_painter.level_y_size-1) - tile.tile_index[0]) + 0.5
         if mode == BASE_TILES:
             tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
+                                                                tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
         elif mode == PRIM_TILES:
             prim_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
+                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
         elif mode == SEC_TILES:
             sec_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                    tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
+                                                                    tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
 
     update_tile_instance_buffer(mode)
 
@@ -147,13 +147,13 @@ def update_tile_temp_instance_buffer(tile, flag, mode=BASE_TILES):
         y_offset = ((level_painter.level_y_size-1) - tile.tile_index[0]) + 0.5
         if mode == BASE_TILES:
             tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
+                                                                tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
         elif mode == PRIM_TILES:
             prim_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
+                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
         elif mode == SEC_TILES:
             sec_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                    tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh])
+                                                                    tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
 
 def update_tile_instance_buffer(mode=BASE_TILES):
     global tile_inst_buffer
@@ -212,7 +212,7 @@ def generate_character_instance_buffer(character_sprites):
 
     for sprite in character_sprites:
         character_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, sprite.z_offset], 
-                                                           sprite.model, sprite.texture_no, TYPE_CHARACTER, sprite.alpha_thresh])
+                                                           sprite.model, sprite.texture_no, TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect])
 
     update_character_instance_buffer()
 
@@ -225,7 +225,7 @@ def update_character_temp_instance_buffer(char_sprite, flag):
     
     elif flag == ADD:
         character_temp_inst_buffer[char_sprite.id] = np.hstack([char_sprite.color, [0, 0.5, char_sprite.z_offset], 
-                                                                char_sprite.model, char_sprite.texture_no, TYPE_CHARACTER, char_sprite.alpha_thresh])
+                                                                char_sprite.model, char_sprite.texture_no, TYPE_CHARACTER, char_sprite.alpha_thresh, char_sprite.shader_effect])
 
 def update_character_instance_buffer():
     global character_inst_buffer
@@ -250,7 +250,7 @@ def generate_item_instance_buffer(item_sprites):
 
     for sprite in item_sprites:
         item_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, sprite.z_offset], 
-                                                           sprite.model, sprite.texture_no, TYPE_ITEM, sprite.alpha_thresh])
+                                                           sprite.model, sprite.texture_no, TYPE_ITEM, sprite.alpha_thresh, [0, 0, 0, 0]])
 
     update_item_instance_buffer()
 
@@ -263,7 +263,7 @@ def update_item_temp_instance_buffer(item_sprite, flag):
     
     elif flag == ADD:
         item_temp_inst_buffer[item_sprite.id] = np.hstack([item_sprite.color, [0, 0.5, item_sprite.z_offset], 
-                                                           item_sprite.model, item_sprite.texture_no, TYPE_ITEM, item_sprite.alpha_thresh])
+                                                           item_sprite.model, item_sprite.texture_no, TYPE_ITEM, item_sprite.alpha_thresh, [0, 0, 0, 0]])
 
 def update_item_instance_buffer():
     global item_inst_buffer
@@ -288,7 +288,7 @@ def generate_effect_instance_buffer(effect_sprites):
 
     for sprite in effect_sprites:
         effect_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, sprite.z_offset], 
-                                                        sprite.model, sprite.texture_no, TYPE_EFFECT, sprite.alpha_thresh])
+                                                        sprite.model, sprite.texture_no, TYPE_EFFECT, sprite.alpha_thresh, [0, 0, 0, 0]])
                                      
     update_effect_instance_buffer()
 
@@ -301,7 +301,7 @@ def update_effect_temp_instance_buffer(effect_sprite, flag):
     
     elif flag == ADD:
         effect_temp_inst_buffer[effect_sprite.id] = np.hstack([effect_sprite.color, [0, 0.5, effect_sprite.z_offset], 
-                                                               effect_sprite.model, effect_sprite.texture_no, TYPE_EFFECT, effect_sprite.alpha_thresh])
+                                                               effect_sprite.model, effect_sprite.texture_no, TYPE_EFFECT, effect_sprite.alpha_thresh, [0, 0, 0, 0]])
 
 def update_effect_instance_buffer():
     global effect_inst_buffer
@@ -326,7 +326,7 @@ def generate_projectile_instance_buffer(projectile_sprites):
 
     for sprite in projectile_sprites:
         projectile_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, sprite.z_offset], 
-                                                            sprite.model, sprite.texture_no, TYPE_CHARACTER, sprite.alpha_thresh])
+                                                            sprite.model, sprite.texture_no, TYPE_CHARACTER, sprite.alpha_thresh, [0, 0, 0, 0]])
 
     update_projectile_instance_buffer()
 
@@ -339,7 +339,7 @@ def update_projectile_temp_instance_buffer(projectile_sprite, flag):
     
     elif flag == ADD:
         projectile_temp_inst_buffer[projectile_sprite.id] = np.hstack([projectile_sprite.color, [0, 0.5, projectile_sprite.z_offset], 
-                                                                       projectile_sprite.model, projectile_sprite.texture_no, TYPE_PROJECTILE, projectile_sprite.alpha_thresh])
+                                                                       projectile_sprite.model, projectile_sprite.texture_no, TYPE_PROJECTILE, projectile_sprite.alpha_thresh, [0, 0, 0, 0]])
 
 def update_projectile_instance_buffer():
     global projectile_inst_buffer
@@ -360,40 +360,44 @@ def bind_projectile_instance_buffer():
 ###Atrib pointers
 def bind_atrib_pointers():
     glEnableVertexAttribArray(2)
-    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(0))
+    glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 124, ctypes.c_void_p(0))
     glVertexAttribDivisor(2, 1)
 
     glEnableVertexAttribArray(3)
-    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(16))
+    glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 124, ctypes.c_void_p(16))
     glVertexAttribDivisor(3, 1)
 
     glEnableVertexAttribArray(4)
-    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(28))
+    glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 124, ctypes.c_void_p(28))
     glVertexAttribDivisor(4, 1)
 
     glEnableVertexAttribArray(5)
-    glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(44))
+    glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 124, ctypes.c_void_p(44))
     glVertexAttribDivisor(5, 1)
 
     glEnableVertexAttribArray(6)
-    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(60))
+    glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 124, ctypes.c_void_p(60))
     glVertexAttribDivisor(6, 1)
 
     glEnableVertexAttribArray(7)
-    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(76))
+    glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 124, ctypes.c_void_p(76))
     glVertexAttribDivisor(7, 1)
 
     glEnableVertexAttribArray(8)
-    glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(92))
+    glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 124, ctypes.c_void_p(92))
     glVertexAttribDivisor(8, 1)
 
     glEnableVertexAttribArray(9)
-    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(100))
+    glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 124, ctypes.c_void_p(100))
     glVertexAttribDivisor(9, 1)
 
     glEnableVertexAttribArray(10)
-    glVertexAttribPointer(10, 1, GL_FLOAT, GL_FALSE, 108, ctypes.c_void_p(104))
+    glVertexAttribPointer(10, 1, GL_FLOAT, GL_FALSE, 124, ctypes.c_void_p(104))
     glVertexAttribDivisor(10, 1)
+
+    glEnableVertexAttribArray(11)
+    glVertexAttribPointer(11, 4, GL_FLOAT, GL_FALSE, 124, ctypes.c_void_p(108))
+    glVertexAttribDivisor(11, 1)
 
 ###Render calls
 def render_level_tiles(wall_drawing_mode):

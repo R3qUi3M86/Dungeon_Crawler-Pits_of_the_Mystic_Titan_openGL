@@ -11,6 +11,7 @@ from utilities import instance_renderer
 from entities.level.level import *
 from entities.characters.monster import Monster
 from entities.characters.player import Hero
+from entities.effect import Effect
 from entities.items.item import Item
 from utilities.profile import profile
 
@@ -963,6 +964,7 @@ def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER):
     new_monster.facing_direction = util.get_facing_direction(new_monster.map_position, hero.map_position)
     
     if summon_mode == SUMMON_MONSTER:
+        effect_list.append(Effect(tile_index, SUMMON_EFF))
         sound_player.portal_open_sound.play()
         new_monster.is_summoned = True
     
