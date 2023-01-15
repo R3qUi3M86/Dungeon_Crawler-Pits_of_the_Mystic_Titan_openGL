@@ -11,7 +11,7 @@ def attack_monster_with_melee_attack(weapon, damage_modifer):
     hit_monsters = []
     
     mouse_pos = pygame.mouse.get_pos()
-    for character_sprite in entity_manager.far_proximity_character_sprites_list:
+    for character_sprite in entity_manager.far_proximity_character_list:
         hero = entity_manager.hero
         
         if not (character_sprite.is_dead or character_sprite.is_overkilled):

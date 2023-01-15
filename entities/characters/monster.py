@@ -61,14 +61,14 @@ class Monster(pygame.sprite.Sprite):
         ###Position variables###
         self.tile_index = tile_index
         self.prevous_tile_index = tile_index
-        self.current_tile_position = entity_manager.level_sprites_matrix[tile_index[0]][tile_index[1]].map_position
+        self.current_tile_position = entity_manager.level_matrix[tile_index[0]][tile_index[1]].map_position
         self.previous_tile_position = self.current_tile_position
         self.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(self.tile_index)
         self.direct_proximity_collision_tiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix)
         self.direct_proximity_monsters = []
         self.direct_proximity_items = []
         self.direct_proximity_projectiles = []
-        self.map_position = entity_manager.level_sprites_matrix[tile_index[0]][tile_index[1]].map_position
+        self.map_position = entity_manager.level_matrix[tile_index[0]][tile_index[1]].map_position
         
         ### Graphics buffer variables###
         self.color = [0,0,0,1]

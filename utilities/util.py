@@ -189,7 +189,7 @@ def particle_collided_with_player(hero_map_pos, particle_map_pos, particle_speed
     return False
 
 def particle_collided_with_wall(current_tile_index):
-    if entity_manager.level_sprites_matrix[current_tile_index[0]][current_tile_index[1]].TYPE == WALL:
+    if entity_manager.level_matrix[current_tile_index[0]][current_tile_index[1]].TYPE == WALL:
         return True
     return False
 
@@ -209,8 +209,11 @@ def print_matrix(matrix, mode="S", add_monsters=False, add_items=False):
         for row, matrix_row in enumerate(matrix):
             row_string = ""
             for col, cell in enumerate(matrix_row):
+
+                if matrix == entity_manager.far_proximity_index_matrix:
+                    row_string = row_string+"."
                 
-                if matrix == entity_manager.far_proximity_level_sprite_matrix:
+                if matrix == entity_manager.far_proximity_level_matrix:
                     if cell.TYPE in IMPASSABLE_TILES and cell.TYPE is not WATER and cell.TYPE is not LAVA:
                         row_string = row_string+"X"
                     elif cell.TYPE == WATER:
@@ -220,16 +223,16 @@ def print_matrix(matrix, mode="S", add_monsters=False, add_items=False):
                     else:
                         row_string = row_string+"."
 
-                elif matrix == entity_manager.far_proximity_entity_and_shadow_sprite_group_matrix or matrix == entity_manager.far_proximity_entity_sprite_group_matrix:
+                elif matrix == entity_manager.far_proximity_entity_matrix:
                     if cell:
                         for object in cell:
-                            if object.sprite.TYPE == PLAYER:
+                            if object.TYPE == PLAYER:
                                 row_string = row_string+"P"
-                            elif object.sprite.TYPE == PROJECTILE:
+                            elif object.TYPE == PROJECTILE:
                                 row_string = row_string+"+"
-                            elif object.sprite.TYPE == MONSTER:
+                            elif object.TYPE == MONSTER:
                                 row_string = row_string+"M"
-                            elif object.sprite.TYPE == ITEM:
+                            elif object.TYPE == ITEM:
                                 row_string = row_string+"i"
                             else:
                                 row_string = row_string+"."
@@ -237,7 +240,7 @@ def print_matrix(matrix, mode="S", add_monsters=False, add_items=False):
                     else:
                         row_string = row_string+"."
                 
-                elif matrix == entity_manager.level_sprites_matrix:
+                elif matrix == entity_manager.level_matrix:
                     if cell.TYPE in IMPASSABLE_TILES and cell.TYPE is not WATER and cell.TYPE is not LAVA:
                         row_string = row_string+"X"
                     elif cell.TYPE == WATER:
@@ -249,13 +252,13 @@ def print_matrix(matrix, mode="S", add_monsters=False, add_items=False):
                             if row == entity_manager.hero.tile_index[0] and col == entity_manager.hero.tile_index[1]:
                                 row_string = row_string+"P"
                             else:
-                                entities = entity_manager.all_entity_and_shadow_sprite_group_matrix[row][col]
+                                entities = entity_manager.all_entity_matrix[row][col]
                                 found_monster = False
                                 corpse = False
                                 for entity in entities:
-                                    if entity.sprite.TYPE == MONSTER:
+                                    if entity.TYPE == MONSTER:
                                         found_monster = True
-                                        if entity.sprite.is_corpse:
+                                        if entity.is_corpse:
                                             corpse = True
                                         break
                                 if found_monster:

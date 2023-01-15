@@ -195,8 +195,8 @@ class Ai():
         if self.monster_reached_point_destination():
             self.pathfinder.path.remove(self.pathfinder.path[0])
             if self.pathfinder.path:
-                self.next_tile_pos_x = entity_manager.level_sprites_matrix[self.pathfinder.path[0][1]][self.pathfinder.path[0][0]].map_position[0]
-                self.next_tile_pos_y = entity_manager.level_sprites_matrix[self.pathfinder.path[0][1]][self.pathfinder.path[0][0]].map_position[1]
+                self.next_tile_pos_x = entity_manager.level_matrix[self.pathfinder.path[0][1]][self.pathfinder.path[0][0]].map_position[0]
+                self.next_tile_pos_y = entity_manager.level_matrix[self.pathfinder.path[0][1]][self.pathfinder.path[0][0]].map_position[1]
         self.increment_path_follow_dir_change_timer()
 
     def reset_obstacle_avoidance_flags(self):

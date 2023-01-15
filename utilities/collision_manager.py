@@ -191,24 +191,24 @@ def correct_character_position_by_vector(current_entity_sprite,colliding_entity_
     north_tile_index = colliding_tile_index[0]-1,colliding_tile_index[1]
   
     if colliding_tile_index[0] == 0:
-        level_collision_sprite_north = entity_manager.level_sprites_matrix[0][0]
+        level_collision_sprite_north = entity_manager.level_matrix[0][0]
     else:
-        level_collision_sprite_north = entity_manager.level_sprites_matrix[north_tile_index[0]][north_tile_index[1]]        
+        level_collision_sprite_north = entity_manager.level_matrix[north_tile_index[0]][north_tile_index[1]]        
         
     if colliding_tile_index[0] == len(level_painter.level_layout)-1:
-        level_collision_sprite_south = entity_manager.level_sprites_matrix[0][0]
+        level_collision_sprite_south = entity_manager.level_matrix[0][0]
     else:
-        level_collision_sprite_south = entity_manager.level_sprites_matrix[south_tile_index[0]][south_tile_index[1]]
+        level_collision_sprite_south = entity_manager.level_matrix[south_tile_index[0]][south_tile_index[1]]
 
     if colliding_tile_index[1] == len(level_painter.level_layout[0])-1:
-        level_collision_sprite_east = entity_manager.level_sprites_matrix[0][0]
+        level_collision_sprite_east = entity_manager.level_matrix[0][0]
     else:
-        level_collision_sprite_east = entity_manager.level_sprites_matrix[east_tile_index[0]][east_tile_index[1]]
+        level_collision_sprite_east = entity_manager.level_matrix[east_tile_index[0]][east_tile_index[1]]
 
     if colliding_tile_index[1] == 0:
-        level_collision_sprite_west = entity_manager.level_sprites_matrix[0][0]
+        level_collision_sprite_west = entity_manager.level_matrix[0][0]
     else:
-        level_collision_sprite_west = entity_manager.level_sprites_matrix[west_tile_index[0]][west_tile_index[1]]
+        level_collision_sprite_west = entity_manager.level_matrix[west_tile_index[0]][west_tile_index[1]]
 
     current_collision_matrix = collision_matrix
     
@@ -410,7 +410,7 @@ def correct_character_position_by_vector(current_entity_sprite,colliding_entity_
             entity_manager.hero.update_colliders_position()
         else:
             current_entity_sprite.update_position(speed_correction_vector)
-            if entity_manager.level_sprites_matrix[colliding_tile_index[0]][colliding_tile_index[1]].is_convex == False:
+            if entity_manager.level_matrix[colliding_tile_index[0]][colliding_tile_index[1]].is_convex == False:
                 current_entity_sprite.facing_direction = util.get_facing_direction(current_entity_sprite.map_position,current_entity_sprite.current_tile_position)
             else:
                 current_entity_sprite.facing_direction = util.get_facing_direction(current_entity_sprite.map_position,current_entity_sprite.previous_tile_position)
