@@ -79,7 +79,7 @@ def play_boss_entry_cutscene():
             sound_player.play_music(4)
             portal_effect = Effect(cutscene_tile_index, PORTAL_EFF)
             portal_effect.set_open_duration(14)
-            entity_manager.effect_sprite_list.append(portal_effect)
+            entity_manager.effect_list.append(portal_effect)
 
         if portal_effect.portal_open_time >= 3 and not boss_entering:
             set_boss()
@@ -99,7 +99,7 @@ def set_boss():
     global boss_sprite
 
     entity_manager.summon_new_monster(IRON_LICH,(cutscene_tile_index[0]-1, cutscene_tile_index[1]),BOSS_ENTRY)
-    boss_sprite = entity_manager.far_proximity_character_sprites_list[-1]
+    boss_sprite = entity_manager.far_proximity_character_list[-1]
     boss_sprite.texture_no[1] = 243
     boss_sprite.alpha_thresh = 0.58
     boss_sprite.speed_vector = (0,-0.08)
@@ -123,16 +123,16 @@ def finish_boss_entry_animation():
     boss_sprite.alpha_thresh = 0
 
 def deactivate_all_monsters():
-    for monster in entity_manager.far_proximity_character_sprites_list:
+    for monster in entity_manager.far_proximity_character_list:
         monster.deactivate()
 
 def overkill_kill_all_monsters():
-    for monster in entity_manager.far_proximity_character_sprites_list:
+    for monster in entity_manager.far_proximity_character_list:
         if not monster.is_dead:
             monster.take_damage(2*monster.maxhealth)
 
 def destroy_all_projectiles():
-    for projectile in entity_manager.far_proximity_projectile_sprites_list:
+    for projectile in entity_manager.far_proximity_projectile_list:
         if not projectile.is_disintegrating:
             projectile.is_disintegrating = True
 
