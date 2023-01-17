@@ -87,8 +87,8 @@ def initialize_game():
     initialize_player()
     initialize_all_entities_matrix()
     generate_items()
-    #fill_map_with_monsters(20)
-    generate_monsters()
+    fill_map_with_monsters(20)
+    # generate_monsters()
     update_far_proximity_matrices_and_lists()
     finish_init()
 
@@ -358,6 +358,7 @@ def get_far_proximity_entity_matrix_index(tile_index):
             i += 1
 
 #Objects updates
+@profile
 def update_all_objects_in_far_proximity():
     hero.update()
 
@@ -387,8 +388,8 @@ def update_all_objects_in_far_proximity():
 
 def update_all_objects_position_in_far_proximity():
     hero.update_position(hero.speed_vector)
-    update_far_proximity_non_player_entities_position(far_proximity_character_list)
-    update_far_proximity_non_player_entities_position(far_proximity_projectile_list)
+    # update_far_proximity_non_player_entities_position(far_proximity_character_list)
+    # update_far_proximity_non_player_entities_position(far_proximity_projectile_list)
 
 def update_far_proximity_non_player_entities_position(entities, vector=None):
     for entity in entities:
