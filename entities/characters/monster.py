@@ -1,7 +1,7 @@
 import pygame
 import random
-import pyrr
 import math
+import numpy as np
 from settings import *
 from sounds import sound_player
 from utilities import util
@@ -48,7 +48,7 @@ monster_death = {ETTIN:ettin_death, DARK_BISHOP:dark_bishop_death, IRON_LICH:iro
 monster_overkill = {ETTIN:ettin_overkill, DARK_BISHOP:dark_bishop_overkill, IRON_LICH:iron_lich_overkill}
 monster_pain = {ETTIN:ettin_pain, DARK_BISHOP:dark_bishop_pain, IRON_LICH:iron_lich_pain}
 
-scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
+scale_vector = [256, 256, 1, 0]
 
 class Monster(pygame.sprite.Sprite):
     def __init__(self,tile_index, name, facing_direction=SECTOR_S):
@@ -77,8 +77,8 @@ class Monster(pygame.sprite.Sprite):
         self.texture_no = [self.texture_index[1] * monster_sheet_index_map[self.NAME][0] + char_tex_index_start[self.NAME], 0]
         self.alpha_thresh = 0
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
-        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,0]))
-        self.model = scale_matrix.flatten()
+        self.translation_vector = [0,0,0,0]
+        self.model = np.array([scale_vector, self.translation_vector, [0,0,0,0], [0,0,0,0]], np.float32).flatten()
 
         ###Object ID###
         self.id = util.generate_entity_id()
@@ -198,10 +198,9 @@ class Monster(pygame.sprite.Sprite):
             if not self.monster_ai.is_using_ability:
                 self.update_animation()
             self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
-            self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0]))
-            self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
-
-
+            self.translation_vector = (math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0,0)
+            self.model = np.array([scale_vector, self.translation_vector, [0,0,0,0],[0,0,0,0]], np.float32).flatten()
+            
         else:
             self.deactivate()
 

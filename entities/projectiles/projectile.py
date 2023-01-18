@@ -1,7 +1,7 @@
 import random
 import pygame
 import math
-import pyrr
+import numpy as np
 from images.projectiles.projectile_images import *
 from entities.colliders.collider import Collider
 from utilities.constants import *
@@ -22,7 +22,7 @@ PROJECTILE_DESTRUCT_IMG_DICT = {CROSSBOW_BOLT:emerald_crossbow_bolt_destruct, NE
 PROJECTILE_GLOW_DICT = {CROSSBOW_BOLT:GREEN_GLOW, NECRO_BALL:RED_GLOW, MAGIC_MISSILE:GREEN_GLOW, SPIKE_BALL:BLUE_GLOW, SPIKE_SHARD:BLUE_GLOW, WHIRLWIND:None, RED_ORB:RED_GLOW}
 PROJECTILE_SHADOW_SIZE_DICT = {CROSSBOW_BOLT:SIZE_SMALL, NECRO_BALL:SIZE_MEDIUM, MAGIC_MISSILE:SIZE_MEDIUM, SPIKE_BALL:SIZE_MEDIUM, SPIKE_SHARD:SIZE_TINY, WHIRLWIND:SIZE_TINY, RED_ORB:SIZE_LARGE}
 
-scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([128, 128, 1]))
+scale_vector = [128, 128, 1, 0]
 
 class Projectile(pygame.sprite.Sprite):
     def __init__(self, tile_index, map_pos, damage, angle, name, launched_by):
@@ -89,8 +89,8 @@ class Projectile(pygame.sprite.Sprite):
         self.anim_texture_index = 0
         self.alpha_thresh = 0
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
-        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,0]))
-        self.model = scale_matrix.flatten()
+        self.translation_vector = [0,0,0,0]
+        self.model = np.array([scale_vector, self.translation_vector, [0,0,0,0], [0,0,0,0]], np.float32).flatten()
 
     #Updates
     def update(self):
@@ -182,8 +182,8 @@ class Projectile(pygame.sprite.Sprite):
             entity_manager.remove_projectile_from_from_matrices_and_lists(self)
 
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
-        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0]))
-        self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()        
+        self.translation_vector = [math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0,0]
+        self.model = np.array([scale_vector, self.translation_vector, [0,0,0,0],[0,0,0,0]], np.float32).flatten()     
 
     def update_position(self, vector=None):
         self.update_colliders_position()

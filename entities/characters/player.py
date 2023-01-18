@@ -1,7 +1,7 @@
 import pygame
 import random
-import pyrr
 import math
+import numpy as np
 from settings import *
 from sounds import sound_player
 from utilities import t_ctrl
@@ -17,7 +17,7 @@ from entities.items.item import Item
 
 IMAGE_DISPLAY_CORRECTION = 8 + 64
 
-scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
+scale_vector = [256, 256, 1, 0]
 
 class Hero(pygame.sprite.Sprite):
     def __init__(self,position):
@@ -44,8 +44,8 @@ class Hero(pygame.sprite.Sprite):
         self.texture_no = [42, 0]
         self.alpha_thresh = 0
         self.z_offset = 1000 + screen_height//2
-        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,0]))
-        self.model = scale_matrix.flatten()
+        self.translation_vector = [0,0,0,0]
+        self.model = np.array([scale_vector, self.translation_vector, [0,0,0,0],[0,0,0,0]], np.float32).flatten()
 
         ###Object ID###
         self.id = PLAYER_ID
@@ -140,8 +140,8 @@ class Hero(pygame.sprite.Sprite):
     def update(self):
         self.increment_all_items_cooldown()
         self.update_animation()
-        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-IMAGE_DISPLAY_CORRECTION),0]))
-        self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
+        self.translation_vector = [math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0,0]
+        self.model = np.array([scale_vector, self.translation_vector, [0,0,0,0],[0,0,0,0]], np.float32).flatten()
 
     def update_position(self,vector):
         traveled_distance_x = 0

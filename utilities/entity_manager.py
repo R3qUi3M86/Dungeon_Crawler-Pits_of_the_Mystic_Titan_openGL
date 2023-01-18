@@ -358,7 +358,6 @@ def get_far_proximity_entity_matrix_index(tile_index):
             i += 1
 
 #Objects updates
-@profile
 def update_all_objects_in_far_proximity():
     hero.update()
 

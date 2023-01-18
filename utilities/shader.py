@@ -29,7 +29,17 @@ out vec4 effect_params;
 
 void main()
 {
-    crnt_pos = vec3(model * vec4(a_position + a_offset, 1.0f));
+    mat4 calc_model;
+    if (a_object_type == 1 || a_object_type == 4){
+        calc_model = mat4(
+            model[0][0],    0.0,           0.0,         0.0,
+            0.0,            model[0][1],   0.0,         0.0,
+            0.0,            0.0,           model[0][2], 0.0,
+            model[1][0],    model[1][1],   model[1][2], 1.0);
+    } else {
+        calc_model = model;
+    }
+    crnt_pos = vec3(calc_model * vec4(a_position + a_offset, 1.0f));
     gl_Position = projection * view * vec4(crnt_pos, 1.0);
     v_texture = a_texture_uv;
     v_color = a_color;
