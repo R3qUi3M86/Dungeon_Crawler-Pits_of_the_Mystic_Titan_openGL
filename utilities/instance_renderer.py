@@ -206,32 +206,20 @@ def bind_tile_instance_buffer(wall_drawing_mode):
 
 #Characters
 def generate_character_instance_buffer(character_sprites):
-    global character_temp_inst_buffer
+    global character_inst_buffer
     
-    character_temp_inst_buffer = {}
+    character_inst_buffer = []
 
     for sprite in character_sprites:
-        character_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, sprite.z_offset], 
-                                                           sprite.model, sprite.texture_no, TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect])
-
+        character_inst_buffer += [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0.5, sprite.z_offset, 
+                                  sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], 0,0,0,0,0,0,0,0,
+                                  sprite.texture_no[0], sprite.texture_no[1], TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect[0], sprite.shader_effect[1], sprite.shader_effect[2], sprite.shader_effect[3]]
     update_character_instance_buffer()
-
-
-def update_character_temp_instance_buffer(char_sprite, flag):
-    global character_temp_inst_buffer
-
-    if flag == REMOVE:
-        del character_temp_inst_buffer[char_sprite.id]
-    
-    elif flag == ADD:
-        character_temp_inst_buffer[char_sprite.id] = np.hstack([char_sprite.color, [0, 0.5, char_sprite.z_offset], 
-                                                                char_sprite.model, char_sprite.texture_no, TYPE_CHARACTER, char_sprite.alpha_thresh, char_sprite.shader_effect])
 
 def update_character_instance_buffer():
     global character_inst_buffer
     global character_inst_arr_len
 
-    character_inst_buffer = list(character_temp_inst_buffer.values())
     character_inst_arr_len = len(character_inst_buffer)
     character_inst_buffer = np.array(character_inst_buffer, np.float32).flatten()
 
@@ -320,32 +308,22 @@ def bind_effect_instance_buffer():
 
 #Projectiles
 def generate_projectile_instance_buffer(projectile_sprites):
-    global projectile_temp_inst_buffer
+    global projectile_inst_buffer
     
-    projectile_temp_inst_buffer = {}
+    projectile_inst_buffer = []
 
     for sprite in projectile_sprites:
-        projectile_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, sprite.z_offset], 
-                                                            sprite.model, sprite.texture_no, TYPE_CHARACTER, sprite.alpha_thresh, [0, 0, 0, 0]])
+        projectile_inst_buffer += [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0.5, sprite.z_offset, 
+                                  sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], 0,0,0,0,0,0,0,0,
+                                  sprite.texture_no[0], sprite.texture_no[1], TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect[0], sprite.shader_effect[1], sprite.shader_effect[2], sprite.shader_effect[3]]
 
     update_projectile_instance_buffer()
 
-
-def update_projectile_temp_instance_buffer(projectile_sprite, flag):
-    global projectile_temp_inst_buffer
-
-    if flag == REMOVE:
-        del projectile_temp_inst_buffer[projectile_sprite.id]
-    
-    elif flag == ADD:
-        projectile_temp_inst_buffer[projectile_sprite.id] = np.hstack([projectile_sprite.color, [0, 0.5, projectile_sprite.z_offset], 
-                                                                       projectile_sprite.model, projectile_sprite.texture_no, TYPE_PROJECTILE, projectile_sprite.alpha_thresh, [0, 0, 0, 0]])
 
 def update_projectile_instance_buffer():
     global projectile_inst_buffer
     global projectile_inst_arr_len
 
-    projectile_inst_buffer = list(projectile_temp_inst_buffer.values())
     projectile_inst_arr_len = len(projectile_inst_buffer)
     # print(projectile_inst_buffer)
     projectile_inst_buffer = np.array(projectile_inst_buffer, np.float32).flatten()

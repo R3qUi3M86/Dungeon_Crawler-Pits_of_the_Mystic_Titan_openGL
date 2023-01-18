@@ -84,6 +84,7 @@ class Projectile(pygame.sprite.Sprite):
 
         ### Graphics buffer variables###
         self.color = [0,0,0,1]
+        self.shader_effect = [0, 0, 0, 0]
         self.tex_index_start = self.get_projectile_tex_index_start()
         self.texture_no = [self.tex_index_start, 0]
         self.anim_texture_index = 0
@@ -156,7 +157,7 @@ class Projectile(pygame.sprite.Sprite):
                 traveled_distance_y += y_travel
 
                 self.prev_map_pos = self.map_position
-                self.map_position = round(self.map_position[0] + x_travel,2), round(self.map_position[1] + y_travel,2)
+                self.map_position = self.map_position[0] + x_travel, self.map_position[1] + y_travel
                 self.tile_index = util.get_tile_index(self.map_position)
 
                 if self.tile_index != self.prevous_tile_index:
@@ -167,8 +168,8 @@ class Projectile(pygame.sprite.Sprite):
                     entity_manager.move_entity_in_all_matrices(self.id, PROJECTILE, self.prevous_tile_index, self.tile_index)
                     self.prevous_tile_index = self.tile_index
               
-                if self.leaving_far_proximity_matrix_margin():
-                    break
+                # if self.leaving_far_proximity_matrix_margin():
+                #     break
 
                 collision_manager.projectile_vs_entity_collision(self)
                 collision_manager.projectile_vs_level_collision(self)
@@ -183,7 +184,7 @@ class Projectile(pygame.sprite.Sprite):
 
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
         self.translation_vector = [math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0,0]
-        self.model = np.array([scale_vector, self.translation_vector, [0,0,0,0],[0,0,0,0]], np.float32).flatten()     
+        self.model = [scale_vector[0],scale_vector[1],scale_vector[2],0, self.translation_vector[0], self.translation_vector[1], self.translation_vector[2], 0, 0,0,0,0,0,0,0,0]
 
     def update_position(self, vector=None):
         self.update_colliders_position()
@@ -226,7 +227,13 @@ class Projectile(pygame.sprite.Sprite):
         if self.launched_by is PLAYER:
             return entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, MONSTER)
         else:
-            return [entity_manager.hero]
+            if (self.tile_index[0] - entity_manager.hero.tile_index[0] <= 1 and
+                entity_manager.hero.tile_index[0] - self.tile_index[0] <= 1 and
+                self.tile_index[1] - entity_manager.hero.tile_index[1] <= 1 and
+                entity_manager.hero.tile_index[1] - self.tile_index[1] <= 1):
+                return [entity_manager.hero]
+            else:
+                return []
     
     def get_direct_proximity_colidable_items(self):
         items_list = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, ITEM)

@@ -374,11 +374,16 @@ def update_all_objects_in_far_proximity():
     for effect in effect_list:
         effect.update()    
 
-    render_projectile_list = []
-    for projectile in far_proximity_projectile_list:
-        projectile.update()
-        if not projectile.is_destroyed:
-            render_projectile_list.append(projectile)
+    # @profile
+    def update_projectiles():
+        render_projectile_list = []
+        for projectile in far_proximity_projectile_list:
+            projectile.update()
+            if not projectile.is_destroyed:
+                render_projectile_list.append(projectile)
+        return render_projectile_list
+    
+    render_projectile_list = update_projectiles()
 
     instance_renderer.generate_character_instance_buffer(render_char_list)
     instance_renderer.generate_item_instance_buffer(far_proximity_item_list)
