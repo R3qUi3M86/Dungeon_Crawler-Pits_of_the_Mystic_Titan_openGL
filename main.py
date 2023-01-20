@@ -197,18 +197,18 @@ def draw_sprites():
     instance_renderer.render_projectiles()
            
 def draw_ui():
-    screen.blit(ui_elements.central_light,(0,0))
-    ui_elements.draw_damage_overlay()
-    ui_elements.draw_health_bar()
-    ui_elements.draw_weapon_ammo_counter()
-    ui_elements.draw_consumable_counter()
-    if entity_manager.boss and entity_manager.boss.health > 0:
-        ui_elements.draw_boss_hp_bar()
+    # screen.blit(ui_elements.central_light,(0,0))
+    # ui_elements.draw_damage_overlay()
+    # ui_elements.draw_health_bar()
+    # ui_elements.draw_weapon_ammo_counter()
+    # ui_elements.draw_consumable_counter()
+    # if entity_manager.boss and entity_manager.boss.health > 0:
+    #     ui_elements.draw_boss_hp_bar()
 
-    if len(entity_manager.picked_up_item_names) != 0 and not cutscene_manager.playing_cutscene:
-        ui_elements.display_pickup_text()
-    elif len(cutscene_manager.narrator_text) != 0 and cutscene_manager.playing_cutscene:
-        ui_elements.display_narrator_text()
+    # if len(entity_manager.picked_up_item_names) != 0 and not cutscene_manager.playing_cutscene:
+    #     ui_elements.display_pickup_text()
+    # elif len(cutscene_manager.narrator_text) != 0 and cutscene_manager.playing_cutscene:
+    #     ui_elements.display_narrator_text()
 
     if ui_elements.fading_in:
         ui_elements.fade_overlay_w.update_position(entity_manager.hero.map_position)
@@ -226,7 +226,7 @@ def start_new_game():
     entity_manager.clear_all_lists()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.levels[3] #level_painter.levels[2] #level_painter.test_map #
+    level_painter.level_layout = level_painter.levels[0] #level_painter.levels[2] #level_painter.test_map #
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
@@ -290,7 +290,7 @@ def main_game_loop():
         #Drawing
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
         draw_sprites()
-        #draw_ui()
+        draw_ui()
         cursor.cursor.cursor_w.draw_object(2950)
 
         ################

@@ -1,10 +1,7 @@
-import pyrr
-import math
 from utilities import level_painter
 from utilities import entity_manager
 from utilities.constants import *
 from utilities import t_ctrl
-from utilities import instance_renderer
 from entities.effect import Effect
 from sounds import sound_player
 
