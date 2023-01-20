@@ -1,6 +1,7 @@
 import pygame
 import random
 import math
+import pyrr
 import numpy as np
 from settings import *
 from sounds import sound_player
@@ -17,10 +18,22 @@ from entities.items.item import Item
 
 IMAGE_DISPLAY_CORRECTION = 8 + 64
 
-scale_vector = [256, 256, 1, 0]
+scale_vector = [256, 256, 1, 1]
+trans_mat = pyrr.matrix44.create_from_translation([1,2,3])
+rotation_mat = pyrr.Matrix44.from_z_rotation(math.radians(45))
+print(math.cos(math.radians(45)))
+print(math.sin(math.radians(45)))
+scale_mat = pyrr.matrix44.create_from_scale(pyrr.Vector3([1, 2, 3]))
+print(trans_mat)
+print(rotation_mat)
+print(scale_mat)
+trans_rot_mat = pyrr.matrix44.multiply(trans_mat, rotation_mat)
+trans_rot_scale_mat = pyrr.matrix44.multiply(trans_rot_mat, scale_mat)
+print(trans_rot_mat)
+print(trans_rot_scale_mat)
 
 class Hero(pygame.sprite.Sprite):
-    def __init__(self,position):
+    def __init__(self):
         super().__init__()
         ###Constants###
         self.IMAGE_DISPLAY_CORRECTION = IMAGE_DISPLAY_CORRECTION
@@ -44,8 +57,8 @@ class Hero(pygame.sprite.Sprite):
         self.texture_no = [42, 0]
         self.alpha_thresh = 0
         self.z_offset = 1000 + screen_height//2
-        self.translation_vector = [0,0,0,0]
-        self.model = np.array([scale_vector, self.translation_vector, [0,0,0,0],[0,0,0,0]], np.float32).flatten()
+        self.translation_vector = [0,0,0,1]
+        self.model = np.array([self.translation_vector, [0,0,0,0], scale_vector,[0,0,0,0]], np.float32).flatten()
 
         ###Object ID###
         self.id = PLAYER_ID
@@ -140,8 +153,8 @@ class Hero(pygame.sprite.Sprite):
     def update(self):
         self.increment_all_items_cooldown()
         self.update_animation()
-        self.translation_vector = [math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0,0]
-        self.model = np.array([scale_vector, self.translation_vector, [0,0,0,0],[0,0,0,0]], np.float32).flatten()
+        self.translation_vector = [math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0,1]
+        self.model = np.array([self.translation_vector, [0,0,0,0], scale_vector, [0,0,0,0]], np.float32).flatten()
 
     def update_position(self,vector):
         traveled_distance_x = 0

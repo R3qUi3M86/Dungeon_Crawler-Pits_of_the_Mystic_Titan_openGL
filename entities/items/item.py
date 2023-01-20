@@ -12,6 +12,7 @@ from utilities import collision_manager
 from utilities import t_ctrl
 from sounds import sound_player
 
+ITEM_DISPLAY_CORRECTION = {QUARTZ_FLASK: 54, GOLD_COINS: 54, SWORD: 0, EMERALD_CROSSBOW: 41, NECROLIGHT: 41, ETTIN_MACE: 0, BISHOP_MAGIC_MISSILE: 0, SPIKE_BALL_SPELL: 0, WHIRLWIND_SPELL: 0, RED_ORB_SPELL: 0, EMERALD_CROSSBOW_BOLTS: 50, EMERALD_CROSSBOW_QUIVER: 50, NECRO_SMALL_AMMO: 50, NECRO_LARGE_AMMO: 50, LICH_EYE: 51, VASE: 40, WALL_TORCH: 35, FLAME_PEDESTAL1: 24, SCULPTURE1: 1, STALAG_S: 0, STALAG_L: 1, RUBY_PEDESTAL_FULL: 1, RUBY_PEDESTAL_EMPTY: 1, CORPSE1: 0, CORPSE2: 0, BANNER: 0}
 WEAPON_DAMAGE_DICT = {SWORD:2, EMERALD_CROSSBOW:2, NECROLIGHT:15, ETTIN_MACE:1, BISHOP_MAGIC_MISSILE:1, SPIKE_BALL_SPELL:5, WHIRLWIND_SPELL:1, RED_ORB_SPELL:8}
 WEAPON_RANGE_DICT = {EMERALD_CROSSBOW:30, NECROLIGHT:30, BISHOP_MAGIC_MISSILE:20, SPIKE_BALL_SPELL:30, WHIRLWIND_SPELL:30, RED_ORB_SPELL:30}
 WEAPON_CHAINFIRE_DICT = {SWORD:1, NECROLIGHT:1, ETTIN_MACE:1, BISHOP_MAGIC_MISSILE:5, EMERALD_CROSSBOW:1, SPIKE_BALL_SPELL:1, WHIRLWIND_SPELL:1, RED_ORB_SPELL:1}
@@ -33,7 +34,7 @@ class Item(pygame.sprite.Sprite):
         ###Constants###
         self.NAME = name
         self.TYPE = ITEM
-        self.IMAGE_DISPLAY_CORRECTION = self.get_img_display_correction()
+        self.IMAGE_DISPLAY_CORRECTION = ITEM_DISPLAY_CORRECTION[self.NAME]
 
         ###Position variables###
         self.tile_index = tile_index
@@ -46,9 +47,6 @@ class Item(pygame.sprite.Sprite):
         self.id = util.generate_entity_id()
         
         ###Animations###
-        self.item_static_image = STATIC_IMAGE_DICT[name]
-        self.item_animation_images = self.get_item_animation_images()
-        self.item_destruction_images = self.get_item_destruction_images()
         self.animation_index = 0
         self.destruction_index = 0
 
@@ -101,7 +99,7 @@ class Item(pygame.sprite.Sprite):
 
         ###Graphics buffer variables###
         self.color = [0,0,0,1]
-        self.texture_index = 0
+        self.texture_index = self.get_static_texture_no()
         self.static_texture_no = self.get_static_texture_no()
         self.texture_no = [self.static_texture_no, 0]
         self.anim_texture_index = 0
@@ -197,37 +195,6 @@ class Item(pygame.sprite.Sprite):
             return (map_pos[0], map_pos[1] + level_painter.TILE_SIZE[Y]//2)
         return map_pos
 
-    def get_img_display_correction(self): #FIXME - need to figure out proper image display corrections!
-        if self.NAME is GOLD_COINS:
-            return 3
-        
-        elif self.NAME is VASE:
-            return 9
-
-        elif self.NAME is WALL_TORCH:
-            return -15
-
-        elif self.NAME is FLAME_PEDESTAL1:
-            return 22
-
-        elif self.NAME is SCULPTURE1:
-            return 6
-
-        elif self.NAME is STALAG_S:
-            return 2
-
-        elif self.NAME is STALAG_L:
-            return 3
-        
-        elif self.NAME is RUBY_PEDESTAL_FULL or self.NAME is RUBY_PEDESTAL_EMPTY:
-            return 3
-
-        elif self.NAME is CORPSE1:
-            return 3
-
-        else:
-            return 0
-
     def get_is_pickable(self):
         if self.NAME in PICKABLES:
             return True
@@ -237,16 +204,6 @@ class Item(pygame.sprite.Sprite):
         if self.NAME in DESTRUCTIBLE_ITEMS:
             return True
         return False
-
-    def get_item_animation_images(self):
-        if self.NAME in ANIMATED_ITEMS:
-            return ANIMATED_ITEM_IMAGES[self.NAME]
-        elif self.NAME in [RUBY_PEDESTAL_EMPTY, RUBY_PEDESTAL_FULL]:
-            return ruby_pedestal_images
-
-    def get_item_destruction_images(self):
-        if self.NAME in DESTRUCTIBLE_ITEMS:
-            return DESTRUCTIBLE_ITEM_IMAGES[self.NAME]
 
     def get_shadow_size(self):
         if self.NAME in [FLAME_PEDESTAL1, SCULPTURE1, RUBY_PEDESTAL_EMPTY, RUBY_PEDESTAL_FULL, STALAG_L, CORPSE2, BANNER, CORPSE1]:

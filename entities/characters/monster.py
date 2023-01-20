@@ -78,7 +78,7 @@ class Monster(pygame.sprite.Sprite):
         self.alpha_thresh = 0
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
         self.translation_vector = [0,0,0,0]
-        self.model = np.array([scale_vector, self.translation_vector, [0,0,0,0], [0,0,0,0]], np.float32).flatten()
+        self.model = np.array([self.translation_vector, [0,0,0,0], scale_vector, [0,0,0,0]], np.float32).flatten()
 
         ###Object ID###
         self.id = util.generate_entity_id()
@@ -199,7 +199,7 @@ class Monster(pygame.sprite.Sprite):
                 self.update_animation()
             self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
             self.translation_vector = (math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0,0)
-            self.model = [scale_vector[0],scale_vector[1],scale_vector[2],0, self.translation_vector[0], self.translation_vector[1], self.translation_vector[2], 0, 0,0,0,0,0,0,0,0]
+            self.model = [self.translation_vector[0], self.translation_vector[1], self.translation_vector[2], 0, 0,0,0,0, scale_vector[0],scale_vector[1],scale_vector[2],0,0,0,0,0]
 
         else:
             self.deactivate()

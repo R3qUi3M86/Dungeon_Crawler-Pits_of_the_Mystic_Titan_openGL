@@ -4,16 +4,12 @@ import random
 import pyrr
 import math
 from images.effects.effects_images import *
-from entities.colliders.collider import Collider
 from utilities.constants import *
 from utilities import util
-from utilities import level_painter
 from utilities import entity_manager
-from utilities import collision_manager
 from utilities import t_ctrl
-from sounds import sound_player
 
-EFFECT_IMAGE_DISPLAY_CORRECTION = {PORTAL_EFF:18, SUMMON_EFF:0}
+EFFECT_IMAGE_DISPLAY_CORRECTION = {PORTAL_EFF:47, SUMMON_EFF:90}
 
 portal_tex_index_map = {PORTAL_EFF: 0}
 effect_tex_index_map = {SUMMON_EFF: 0}

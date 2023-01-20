@@ -212,7 +212,7 @@ def generate_character_instance_buffer(character_sprites):
 
     for sprite in character_sprites:
         character_inst_buffer += [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0.5, sprite.z_offset, 
-                                  sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], 0,0,0,0,0,0,0,0,
+                                  sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], sprite.model[8], sprite.model[9], sprite.model[10], sprite.model[11],0,0,0,0,
                                   sprite.texture_no[0], sprite.texture_no[1], TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect[0], sprite.shader_effect[1], sprite.shader_effect[2], sprite.shader_effect[3]]
     update_character_instance_buffer()
 
@@ -313,8 +313,8 @@ def generate_projectile_instance_buffer(projectile_sprites):
     projectile_inst_buffer = []
 
     for sprite in projectile_sprites:
-        projectile_inst_buffer += [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0.5, sprite.z_offset, 
-                                  sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], 0,0,0,0,0,0,0,0,
+        projectile_inst_buffer += [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0, sprite.z_offset, 
+                                  sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], sprite.model[8], sprite.model[9], sprite.model[10], sprite.model[11],0,0,0,0,
                                   sprite.texture_no[0], sprite.texture_no[1], TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect[0], sprite.shader_effect[1], sprite.shader_effect[2], sprite.shader_effect[3]]
 
     update_projectile_instance_buffer()
@@ -325,7 +325,6 @@ def update_projectile_instance_buffer():
     global projectile_inst_arr_len
 
     projectile_inst_arr_len = len(projectile_inst_buffer)
-    # print(projectile_inst_buffer)
     projectile_inst_buffer = np.array(projectile_inst_buffer, np.float32).flatten()
 
 def bind_projectile_instance_buffer():

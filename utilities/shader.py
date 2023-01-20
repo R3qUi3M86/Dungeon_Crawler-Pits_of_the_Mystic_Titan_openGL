@@ -27,15 +27,36 @@ out float z_alpha_map;
 out float alpha_threshold;
 out vec4 effect_params;
 
+mat4 BuildTranslation(vec3 delta)
+{
+    return mat4(1.0, 0.0, 0.0, 0.0,
+                0.0, 1.0, 0.0, 0.0,
+                0.0, 0.0, 1.0, 0.0,
+                delta, 1.0);
+}
+
+mat4 BuildRotation(vec3 delta){
+    return mat4(cos(radians(delta[2])), -sin(radians(delta[2])),  0.0, 0.0,
+                sin(radians(delta[2])),  cos(radians(delta[2])),  0.0, 0.0,
+                0.0,         0.0,         1.0, 0.0,
+                0.0,         0.0,         0.0, 1.0);
+}
+
+mat4 BuildScale(vec3 delta){
+    return mat4(delta[0], 0.0, 0.0, 0.0,
+                0.0, delta[1], 0.0, 0.0,
+                0.0, 0.0, delta[2], 0.0,
+                0.0, 0.0, 0.0, 1.0);
+}
+
 void main()
 {
     mat4 calc_model;
     if (a_object_type == 1 || a_object_type == 4){
-        calc_model = mat4(
-            model[0][0],    0.0,           0.0,         0.0,
-            0.0,            model[0][1],   0.0,         0.0,
-            0.0,            0.0,           model[0][2], 0.0,
-            model[1][0],    model[1][1],   model[1][2], 1.0);
+        mat4 translation = BuildTranslation(model[0].xyz);
+        mat4 rotation = BuildRotation(model[1].xyz);
+        mat4 scale = BuildScale(model[2].xyz);
+        calc_model = translation * rotation * scale;
     } else {
         calc_model = model;
     }

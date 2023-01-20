@@ -21,7 +21,7 @@ usable_objects = []
 
 ##### Entities #####
 ### Whole level ###
-hero = Hero(player_position)
+hero = Hero()
 all_monsters = []
 boss = None
 
@@ -79,7 +79,7 @@ def clear_all_lists():
 
 def create_new_player():
     global hero
-    hero = Hero(player_position)
+    hero = Hero()
 
 def initialize_game():
     initialize_level_matrices()
@@ -87,8 +87,8 @@ def initialize_game():
     initialize_player()
     initialize_all_entities_matrix()
     generate_items()
-    fill_map_with_monsters(20)
-    # generate_monsters()
+    # fill_map_with_monsters(20)
+    generate_monsters()
     update_far_proximity_matrices_and_lists()
     finish_init()
 

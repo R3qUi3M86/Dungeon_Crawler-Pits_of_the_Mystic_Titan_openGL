@@ -14,7 +14,6 @@ from utilities import combat_manager
 from utilities import t_ctrl
 from sounds import sound_player
 
-PROJECTILE_DISPLAY_CORRECTION = {CROSSBOW_BOLT:-30, NECRO_BALL:-5, MAGIC_MISSILE:-30, SPIKE_BALL:-15, SPIKE_SHARD:-30, WHIRLWIND:0, RED_ORB:-5}
 PROJECTILE_SPEED_DICT = {CROSSBOW_BOLT:13, NECRO_BALL:8, MAGIC_MISSILE:6, SPIKE_BALL:8, SPIKE_SHARD:13, WHIRLWIND:4, RED_ORB:5}
 PROJECTILE_SIZE_DICT = {CROSSBOW_BOLT:(15, 8), NECRO_BALL:(20, 11), MAGIC_MISSILE:(13, 7), SPIKE_BALL:(15, 8), SPIKE_SHARD:(9, 5), WHIRLWIND:(60, 34), RED_ORB:(20, 11)}
 PROJECTILE_TRAVEL_IMG_DICT = {CROSSBOW_BOLT:emerald_crossbow_bolt_shot, NECRO_BALL:necrolight_ball_shot, MAGIC_MISSILE:bishop_magic_missile_shot, SPIKE_BALL:spike_ball, SPIKE_SHARD:spike_shard, WHIRLWIND:whirlwind, RED_ORB:red_orb}
@@ -22,13 +21,11 @@ PROJECTILE_DESTRUCT_IMG_DICT = {CROSSBOW_BOLT:emerald_crossbow_bolt_destruct, NE
 PROJECTILE_GLOW_DICT = {CROSSBOW_BOLT:GREEN_GLOW, NECRO_BALL:RED_GLOW, MAGIC_MISSILE:GREEN_GLOW, SPIKE_BALL:BLUE_GLOW, SPIKE_SHARD:BLUE_GLOW, WHIRLWIND:None, RED_ORB:RED_GLOW}
 PROJECTILE_SHADOW_SIZE_DICT = {CROSSBOW_BOLT:SIZE_SMALL, NECRO_BALL:SIZE_MEDIUM, MAGIC_MISSILE:SIZE_MEDIUM, SPIKE_BALL:SIZE_MEDIUM, SPIKE_SHARD:SIZE_TINY, WHIRLWIND:SIZE_TINY, RED_ORB:SIZE_LARGE}
 
-scale_vector = [128, 128, 1, 0]
-
 class Projectile(pygame.sprite.Sprite):
     def __init__(self, tile_index, map_pos, damage, angle, name, launched_by):
         super().__init__()
         ###Constants###
-        self.IMAGE_DISPLAY_CORRECTION = PROJECTILE_DISPLAY_CORRECTION[name]
+        self.IMAGE_DISPLAY_CORRECTION = 28-64
         self.NAME = name
         self.TYPE = PROJECTILE
 
@@ -66,6 +63,19 @@ class Projectile(pygame.sprite.Sprite):
         self.is_disintegrating = False
         self.is_destroyed = False
 
+        ### Graphics buffer variables###
+        self.color = [0,0,0,1]
+        self.shader_effect = [0, 0, 0, 0]
+        self.tex_index_start = self.get_projectile_tex_index_start()
+        self.texture_no = [self.tex_index_start, 0]
+        self.anim_texture_index = 0
+        self.alpha_thresh = 0
+        self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
+        self.translation_vector = [0,0,0,0]
+        self.rotation_vector = [0,0,0,0]
+        self.scale_vector = [128, 128, 1, 0]
+        self.model = np.array([self.translation_vector, self.rotation_vector, self.scale_vector, [0,0,0,0]], np.float32).flatten()
+
         ###Projectile properties###
         #General
         self.angle = angle
@@ -77,21 +87,10 @@ class Projectile(pygame.sprite.Sprite):
         self.size = PROJECTILE_SIZE_DICT[self.NAME]
         
         self.travel_speed = util.get_travel_speed(self.angle, self.speed)
-        self.set_collider_image()
+        self.set_image()
         
         self.delta_travel_speed = 0,0
         self.effects = []
-
-        ### Graphics buffer variables###
-        self.color = [0,0,0,1]
-        self.shader_effect = [0, 0, 0, 0]
-        self.tex_index_start = self.get_projectile_tex_index_start()
-        self.texture_no = [self.tex_index_start, 0]
-        self.anim_texture_index = 0
-        self.alpha_thresh = 0
-        self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
-        self.translation_vector = [0,0,0,0]
-        self.model = np.array([scale_vector, self.translation_vector, [0,0,0,0], [0,0,0,0]], np.float32).flatten()
 
     #Updates
     def update(self):
@@ -184,7 +183,7 @@ class Projectile(pygame.sprite.Sprite):
 
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
         self.translation_vector = [math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0,0]
-        self.model = [scale_vector[0],scale_vector[1],scale_vector[2],0, self.translation_vector[0], self.translation_vector[1], self.translation_vector[2], 0, 0,0,0,0,0,0,0,0]
+        self.model = [self.translation_vector[0], self.translation_vector[1], self.translation_vector[2], 0, self.rotation_vector[0], self.rotation_vector[1], self.rotation_vector[2], 0, self.scale_vector[0],self.scale_vector[1],self.scale_vector[2],0, 0,0,0,0]
 
     def update_position(self, vector=None):
         self.update_colliders_position()
@@ -200,22 +199,14 @@ class Projectile(pygame.sprite.Sprite):
             text_index_start = text_index_start + projectile_sheet_index_map[i]
         return text_index_start
 
-    def set_collider_image(self):
+    def set_image(self):
         total_travel_speed = math.sqrt((self.travel_speed[0]*self.travel_speed[0])+(self.travel_speed[1]*self.travel_speed[1]))
         scaling_factor = total_travel_speed/self.speed
         self.set_collider_image_and_mask(scaling_factor)
         
-        # if self.NAME in [CROSSBOW_BOLT, SPIKE_SHARD]:
-        #     quad_width = 128
-        #     quad_height = 128
-        #     scaled_image = pygame.transform.scale(self.projectile_static_image,(static_image_width*scaling_factor,static_image_height))
-            
-        #     final_image = pygame.transform.rotate(scaled_image,self.angle)
-
-        #     return final_image
-    
-        # else:
-        #     return self.projectile_static_image
+        if self.NAME in [CROSSBOW_BOLT, SPIKE_SHARD]:
+            self.rotation_vector[2] = self.angle
+            self.scale_vector[0] = scaling_factor*128
 
     def set_collider_image_and_mask(self, scaling_factor):
         self.projectile_collider.image = pygame.transform.scale(self.projectile_collider.image, (self.projectile_collider.image.get_width()*scaling_factor,self.projectile_collider.image.get_height()))
