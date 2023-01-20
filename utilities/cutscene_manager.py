@@ -31,9 +31,7 @@ portal_effect = None
 
 boss_entering = False
 
-boss_sprite = None
-
-scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
+boss = None
 
 def play_cutscene(cutscene_type):
     if cutscene_type == BOSS_ENTRY:
@@ -96,31 +94,25 @@ def play_boss_entry_cutscene():
             reset_cutscene_flags()
 
 def set_boss():
-    global boss_sprite
+    global boss
 
     entity_manager.summon_new_monster(IRON_LICH,(cutscene_tile_index[0]-1, cutscene_tile_index[1]),BOSS_ENTRY)
-    boss_sprite = entity_manager.far_proximity_character_list[-1]
-    boss_sprite.texture_no[1] = 243
-    boss_sprite.alpha_thresh = 0.58
-    boss_sprite.speed_vector = (0,-0.08)
-    boss_sprite.update_position_and_detect_collisions()
-    instance_renderer.update_character_temp_instance_buffer(boss_sprite, instance_renderer.ADD)
-    instance_renderer.update_character_instance_buffer()
+    boss = entity_manager.far_proximity_character_list[-1]
+    boss.texture_no[1] = 243
+    boss.alpha_thresh = 0.58
+    boss.speed_vector = (0,-0.08)
+    boss.update_position_and_detect_collisions()
 
 def update_boss_entry_animation():
-    boss_sprite.speed_vector = (0,-0.08)
-    boss_sprite.update_position_and_detect_collisions()
-    boss_sprite.alpha_thresh = boss_sprite.alpha_thresh - 0.00116
-    boss_sprite.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(boss_sprite.map_position[0]),math.floor(boss_sprite.map_position[1]-boss_sprite.IMAGE_DISPLAY_CORRECTION),0]))
-    boss_sprite.model = pyrr.matrix44.multiply(scale_matrix, boss_sprite.translation_matrix).flatten()
-    instance_renderer.update_character_temp_instance_buffer(boss_sprite, instance_renderer.REMOVE)
-    instance_renderer.update_character_temp_instance_buffer(boss_sprite, instance_renderer.ADD)
-    instance_renderer.update_character_instance_buffer()
+    boss.speed_vector = (0,-0.08)
+    boss.update_position_and_detect_collisions()
+    boss.alpha_thresh = boss.alpha_thresh - 0.00116
+    boss.update_render_model()
 
 def finish_boss_entry_animation():
-    boss_sprite.speed_vector = (0, 0)
-    boss_sprite.texture_no[1] = 0
-    boss_sprite.alpha_thresh = 0
+    boss.speed_vector = (0, 0)
+    boss.texture_no[1] = 0
+    boss.alpha_thresh = 0
 
 def deactivate_all_monsters():
     for monster in entity_manager.far_proximity_character_list:
@@ -149,7 +141,7 @@ def reset_cutscene_flags():
 
     global boss_entry_animation_index
     global boss_entry_animation_timer
-    global boss_sprite
+    global boss
     global portal_effect
 
     narrator_text = ["You have played this game too long mortal!","Are you ready to die???", "(Spell Chanting)"]
@@ -163,7 +155,7 @@ def reset_cutscene_flags():
     cutscene_map_pos = None
     boss_entry_animation_index = 0
     boss_entry_animation_timer = 0
-    boss_sprite = None
+    boss = None
     portal_effect = None
 
 

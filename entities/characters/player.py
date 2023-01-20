@@ -19,18 +19,6 @@ from entities.items.item import Item
 IMAGE_DISPLAY_CORRECTION = 8 + 64
 
 scale_vector = [256, 256, 1, 1]
-trans_mat = pyrr.matrix44.create_from_translation([1,2,3])
-rotation_mat = pyrr.Matrix44.from_z_rotation(math.radians(45))
-print(math.cos(math.radians(45)))
-print(math.sin(math.radians(45)))
-scale_mat = pyrr.matrix44.create_from_scale(pyrr.Vector3([1, 2, 3]))
-print(trans_mat)
-print(rotation_mat)
-print(scale_mat)
-trans_rot_mat = pyrr.matrix44.multiply(trans_mat, rotation_mat)
-trans_rot_scale_mat = pyrr.matrix44.multiply(trans_rot_mat, scale_mat)
-print(trans_rot_mat)
-print(trans_rot_scale_mat)
 
 class Hero(pygame.sprite.Sprite):
     def __init__(self):

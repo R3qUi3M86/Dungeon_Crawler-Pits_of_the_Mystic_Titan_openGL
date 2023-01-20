@@ -197,9 +197,7 @@ class Monster(pygame.sprite.Sprite):
             
             if not self.monster_ai.is_using_ability:
                 self.update_animation()
-            self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
-            self.translation_vector = (math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0,0)
-            self.model = [self.translation_vector[0], self.translation_vector[1], self.translation_vector[2], 0, 0,0,0,0, scale_vector[0],scale_vector[1],scale_vector[2],0,0,0,0,0]
+            self.update_render_model()
 
         else:
             self.deactivate()
@@ -208,6 +206,11 @@ class Monster(pygame.sprite.Sprite):
         if vector:
             self.map_position = round(self.map_position[0]+vector[0],2), round(self.map_position[1]+vector[1],2)
         self.update_owned_sprites_position()
+
+    def update_render_model(self):
+        self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
+        self.translation_vector = (math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0,0)
+        self.model = [self.translation_vector[0], self.translation_vector[1], self.translation_vector[2], 0, 0,0,0,0, scale_vector[0],scale_vector[1],scale_vector[2],0,0,0,0,0]
     
     def update_position_and_detect_collisions(self):
         traveled_distance_x = 0
