@@ -1,6 +1,10 @@
+import pyrr
+
+
 from OpenGL.GL import glUniformMatrix4fv, glGetUniformLocation, glUseProgram, glClearColor, glEnable, glBlendFunc, GL_DEPTH_TEST, GL_VERTEX_SHADER, GL_FRAGMENT_SHADER, GL_BLEND, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_FALSE
 from OpenGL.GL.shaders import compileProgram, compileShader
-import pyrr
+from settings import screen_width, screen_height
+
 
 #Vertex shader definition
 vertex_src = """
@@ -264,7 +268,7 @@ def create_menu_look_at_and_projection_matrix():
     global projection
     global look_at_matrix
 
-    projection = pyrr.matrix44.create_orthogonal_projection_matrix(-640, 640, -360, 360, 0, 3000)
+    projection = pyrr.matrix44.create_orthogonal_projection_matrix(-screen_width//2, screen_width//2, -screen_height//2, screen_height//2, 0, 3000)
     look_at_matrix = pyrr.matrix44.create_look_at(pyrr.Vector3([0, 0, 3000]), pyrr.Vector3([0, 0, 0]), pyrr.Vector3([0, 1, 0]))
 
 def update_camera(camera_x, camera_y):
