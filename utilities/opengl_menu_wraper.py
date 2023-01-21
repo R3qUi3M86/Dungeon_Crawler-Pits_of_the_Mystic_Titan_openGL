@@ -26,7 +26,7 @@ class GL_wraper():
         self.look_at_matrix = look_at_matrix
         self.scale = pyrr.matrix44.create_from_scale(pyrr.Vector3([rect.width, rect.height, 1]))
         self.pos_x=self.rect.centerx
-        self.pos_y=screen_height-self.rect.centery
+        self.pos_y=screen_height//2-self.rect.centery
 
         self.VAO = glGenVertexArrays(1)
         self.VBO = glGenBuffers(2)

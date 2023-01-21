@@ -6,7 +6,7 @@ from utilities import entity_manager
 from utilities import t_ctrl
 from utilities.constants import *
 
-class Ai():
+class Ai:
     def __init__(self,owner, pathfinding_matrix, tile_index):
         self.monster = owner
 

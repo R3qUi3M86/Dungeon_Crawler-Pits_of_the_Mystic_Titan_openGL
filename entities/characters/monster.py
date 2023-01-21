@@ -191,7 +191,6 @@ class Monster(pygame.sprite.Sprite):
                         entity_manager.remove_monster_from_the_game(self)
                     else:
                         entity_manager.fix_all_dead_objects_to_pixel_accuracy()
-                        entity_manager.fix_player_position_to_pixel_accuracy()
                         if self.NAME is IRON_LICH:
                             entity_manager.drop_item(self, LICH_EYE)
             
@@ -204,12 +203,12 @@ class Monster(pygame.sprite.Sprite):
 
     def update_position(self, vector=None):
         if vector:
-            self.map_position = round(self.map_position[0]+vector[0],2), round(self.map_position[1]+vector[1],2)
+            self.map_position = self.map_position[0]+vector[0], self.map_position[1]+vector[1]
         self.update_owned_sprites_position()
 
     def update_render_model(self):
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
-        self.translation_vector = (math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0,0)
+        self.translation_vector = (self.map_position[0],self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION,0,0)
         self.model = [self.translation_vector[0], self.translation_vector[1], self.translation_vector[2], 0, 0,0,0,0, scale_vector[0],scale_vector[1],scale_vector[2],0,0,0,0,0]
     
     def update_position_and_detect_collisions(self):
@@ -245,7 +244,7 @@ class Monster(pygame.sprite.Sprite):
             traveled_distance_x += x_travel
             traveled_distance_y += y_travel
 
-            self.map_position = round(self.map_position[0]+x_travel,2), round(self.map_position[1]+y_travel,2)
+            self.map_position = self.map_position[0]+x_travel, self.map_position[1]+y_travel
             self.update_owned_sprites_position()
 
             self.update_tile_index()

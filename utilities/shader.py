@@ -77,7 +77,7 @@ void main()
     } else {
         z_texture = a_tex_index.x;
         z_alpha_map = a_tex_index.y;
-        alpha_threshold = 0.0f;
+        alpha_threshold = a_alpha_threshold;
         effect_params = vec4(0);
     }
 }
@@ -265,7 +265,7 @@ def create_menu_look_at_and_projection_matrix():
     global look_at_matrix
 
     projection = pyrr.matrix44.create_orthogonal_projection_matrix(-640, 640, -360, 360, 0, 3000)
-    look_at_matrix = pyrr.matrix44.create_look_at(pyrr.Vector3([640, 360, 3000]), pyrr.Vector3([640, 360, 0]), pyrr.Vector3([0, 1, 0]))
+    look_at_matrix = pyrr.matrix44.create_look_at(pyrr.Vector3([0, 0, 3000]), pyrr.Vector3([0, 0, 0]), pyrr.Vector3([0, 1, 0]))
 
 def update_camera(camera_x, camera_y):
     global look_at_matrix

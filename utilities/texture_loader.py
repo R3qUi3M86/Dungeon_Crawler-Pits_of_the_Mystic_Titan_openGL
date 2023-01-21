@@ -25,11 +25,9 @@ def get_texture(img : Surface, texture, mode=GL_LINEAR):
     img = flip(img, False, True)
     
     glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, img.get_width(), img.get_height(), 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
-    for x in range(1):
-        for y in range(1):
-            sub_img = img.subsurface((0,0,img.get_width(),img.get_height()))
-            img_data = pygame.image.tostring(sub_img, "RGBA")
-            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0, img.get_width(), img.get_height(), 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
+    sub_img = img.subsurface((0,0,img.get_width(),img.get_height()))
+    img_data = pygame.image.tostring(sub_img, "RGBA")
+    glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0, img.get_width(), img.get_height(), 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
 
     return texture
 

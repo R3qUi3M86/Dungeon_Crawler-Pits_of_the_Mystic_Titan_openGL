@@ -27,7 +27,7 @@ fade_alpha = 0
 fade_overlay = pygame.Surface((screen_width, screen_height))
 fade_overlay.fill((0,0,0))
 fade_overlay_rect = fade_overlay.get_rect()
-fade_overlay_rect.center = (screen_width//2, screen_height//2)
+fade_overlay_rect.center = (0, 0)
 texture = glGenTextures(1)
 fade_overlay_texel = texture_loader.get_texture(fade_overlay, texture)
 fade_overlay_w = None
@@ -255,5 +255,7 @@ def fade_out():
 
 def GL_wrap_fade_overlay():
     global fade_overlay_w
-
+    
     fade_overlay_w = GL_wraper(fade_overlay_rect, fade_overlay_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    print(fade_overlay_w.pos_x)
+    print(fade_overlay_w.pos_y)

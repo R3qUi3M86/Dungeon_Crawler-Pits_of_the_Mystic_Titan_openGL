@@ -141,7 +141,7 @@ class Hero(pygame.sprite.Sprite):
     def update(self):
         self.increment_all_items_cooldown()
         self.update_animation()
-        self.translation_vector = [math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0,1]
+        self.translation_vector = [self.map_position[0],self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION,0,1]
         self.model = np.array([self.translation_vector, [0,0,0,0], scale_vector, [0,0,0,0]], np.float32).flatten()
 
     def update_position(self,vector):
@@ -177,7 +177,7 @@ class Hero(pygame.sprite.Sprite):
             traveled_distance_x += x_travel
             traveled_distance_y += y_travel
 
-            self.map_position = round(self.map_position[0] + x_travel,2),round(self.map_position[1] + y_travel,2)
+            self.map_position = self.map_position[0] + x_travel, self.map_position[1] + y_travel
             self.tile_index = util.get_tile_index(self.map_position)
             
             if self.tile_index != self.prevous_tile_index:

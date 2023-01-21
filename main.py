@@ -185,7 +185,7 @@ def check_win_conditions():
 
 #Visuals drawing and sorting
 def draw_sprites():
-    shader.update_camera(math.floor(entity_manager.hero.map_position[0]),math.floor(entity_manager.hero.map_position[1]))
+    shader.update_camera(entity_manager.hero.map_position[0],entity_manager.hero.map_position[1])
 
     if cutscene_manager.playing_cutscene:
         cutscene_manager.play_cutscene(BOSS_ENTRY)
@@ -278,7 +278,7 @@ def main_game_loop():
                 elif event.key == pygame.K_p:
                     resurrect_player()
                 elif event.key == pygame.K_ESCAPE:
-                    shader.update_camera(640,360)
+                    shader.update_camera(0,0)
                     menu.menu()
                     pause_mouse_input()
                     if settings.starting_new_game:

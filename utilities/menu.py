@@ -40,72 +40,72 @@ angle = 0
 #Text images
 game_title_text_w = None
 title_rect = game_title_text.get_rect()
-title_rect.center = (screen_width//2, 134)
+title_rect.center = (0, 134)
 
 game_paused_text_w = None
 settings_text_rect = settings_text.get_rect()
-settings_text_rect.center = (screen_width//2, 134)
+settings_text_rect.center = (0, 134)
 
 settings_text_w = None
 game_paused_rect = game_paused_text.get_rect()
-game_paused_rect.center = (screen_width//2, 134)
+game_paused_rect.center = (0, 134)
 
 sound_volume_text_w = None
 sound_volume_rect = sound_volume_text.get_rect()
-sound_volume_rect.center = (screen_width//2+100, 280)
+sound_volume_rect.center = (100, 280)
 
 leave_question_text_w = None
 leave_question_rect = leave_question_text.get_rect()
-leave_question_rect.center = (screen_width//2, 300)
+leave_question_rect.center = (0, 300)
 
 quit_question_text_w = None
 quit_question_rect = quit_question_text.get_rect()
-quit_question_rect.center = (screen_width//2, 280)
+quit_question_rect.center = (0, 280)
 
 scores_text_w = None
 scores_rect = scores_text.get_rect()
-scores_rect.center = (screen_width//2, screen_height//2)
+scores_rect.center = (0, 0)
 
 #Button images and rects
 new_game_button_w = None
 new_game_rect = new_game_button[0].get_rect()
-new_game_rect.center = (screen_width//2,310)
+new_game_rect.center = (0,310)
 
 settings_button_w = None
 settings_rect = settings_button[0].get_rect()
-settings_rect.center = (screen_width//2,400)
+settings_rect.center = (0,400)
 
 quit_button_w = None
 quit_rect = quit_button[0].get_rect()
-quit_rect.center = (screen_width//2,490)
+quit_rect.center = (0,490)
 
 effects_button_w = None
 effects_rect = effects_button[0].get_rect()
-effects_rect.center = (screen_width//2-400,380)
+effects_rect.center = (-400,380)
 
 music_button_w = None
 music_rect = music_button[0].get_rect()
-music_rect.center = (screen_width//2-400,470)
+music_rect.center = (-400,470)
 
 back_button_w = None
 back_rect = back_button[0].get_rect()
-back_rect.center = (screen_width-120,screen_height-80)
+back_rect.center = (screen_width//2-120,screen_height-80)
 
 resume_button_w = None
 resume_rect = resume_button[0].get_rect()
-resume_rect.center = (screen_width//2,310)
+resume_rect.center = (0,310)
 
 leave_game_button_w = None
 leave_game_rect = leave_game_button[0].get_rect()
-leave_game_rect.center = (screen_width//2,490)
+leave_game_rect.center = (0,490)
 
 yes_button_w = None
 yes_rect = yes_button[0].get_rect()
-yes_rect.center = (screen_width//2-120,440)
+yes_rect.center = (-120,440)
 
 no_button_w = None
 no_rect = no_button[0].get_rect()
-no_rect.center = (screen_width//2+150,440)
+no_rect.center = (150,440)
 
 #Button animation
 new_game_button_index = 0
@@ -291,7 +291,7 @@ def draw_settings_menu_elements():
     music_slider_bar_w.draw_object(900)
     if int(sfx_slider_pip_rect.center[0]) != int(get_slider_pip_rect_pos(SFX_PIP)[0]):
         sfx_slider_pip_rect.center = get_slider_pip_rect_pos(SFX_PIP)
-        sfx_slider_pip_w.update_position((sfx_slider_pip_rect.center[0], screen_height - sfx_slider_pip_rect.center[1]))
+        sfx_slider_pip_w.update_position((sfx_slider_pip_rect.center[0], screen_height//2 - sfx_slider_pip_rect.center[1]))
         mask_slider_fill(sfx_slider_fill)
         texture = glGenTextures(1)
         sfx_slider_fill_texel = get_texture(sfx_slider_fill, texture)
@@ -299,7 +299,7 @@ def draw_settings_menu_elements():
     
     if int(music_slider_pip_rect.center[0]) != int(get_slider_pip_rect_pos(MUSIC_PIP)[0]):
         music_slider_pip_rect.center = get_slider_pip_rect_pos(MUSIC_PIP)
-        music_slider_pip_w.update_position((music_slider_pip_rect.center[0], screen_height - music_slider_pip_rect.center[1]))
+        music_slider_pip_w.update_position((music_slider_pip_rect.center[0], screen_height//2 - music_slider_pip_rect.center[1]))
         mask_slider_fill(music_slider_fill)
         texture = glGenTextures(1)
         music_slider_fill_texel = get_texture(music_slider_fill, texture)
@@ -466,7 +466,7 @@ def animate_background():
         background_pos = background_pos[0], 0
         background_velocity = 0, 0
     
-    menu_bg_w.update_position((menu_background_image.get_size()[0]//2 + background_pos[0], menu_background_image.get_size()[1]//2 + background_pos[1]))
+    menu_bg_w.update_position((menu_background_image.get_size()[0]//2 + background_pos[0] - screen_width//2, menu_background_image.get_size()[1]//2 + background_pos[1] - screen_height//2))
 
 def mask_slider_fill(slider_type):
     global sfx_slider_fill
@@ -680,6 +680,7 @@ def menu():
 
     while True:
         m_x, m_y = pygame.mouse.get_pos()
+        m_x -= screen_width//2
         cursor.cursor.update()
         
         #Events
@@ -873,10 +874,10 @@ def menu():
         draw_menu_elements()
         cursor.cursor.cursor_w.draw_object(2950)
         if ui_elements.fading_out:
-            ui_elements.fade_overlay_w.update_position((settings.screen_width//2, screen_height//2))
+            ui_elements.fade_overlay_w.update_position((0, 0))
             ui_elements.fade_out()
         elif ui_elements.fading_in:
-            ui_elements.fade_overlay_w.update_position((settings.screen_width//2, screen_height//2))
+            ui_elements.fade_overlay_w.update_position((0, 0))
             ui_elements.fade_in()
 
         #Other

@@ -7,7 +7,7 @@ pickable_item_sheet_cell_size = [[17,20], [20,20], [45,42], [26,28], [19,25]]
 
 decor_item_sprite_sheet = pygame.image.load("images/items/decor_items.png").convert_alpha()
 decor_item_index_map = [8, 8, 8, 8]
-decor_item_sheet_cell_size = [[71,128], [13,57], [41,82], [35,48]]
+decor_item_sheet_cell_size = [[71,128], [13,57], [41,82], [35,40]]
 
 ANIMATED_ITEMS = [EMERALD_CROSSBOW_QUIVER,
                   QUARTZ_FLASK, 
