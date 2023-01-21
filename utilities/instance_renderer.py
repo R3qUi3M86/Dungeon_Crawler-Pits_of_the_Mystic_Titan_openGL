@@ -367,8 +367,8 @@ def bind_atrib_pointers():
 ###Render calls
 def render_level_tiles(wall_drawing_mode):
     bind_tile_instance_buffer(wall_drawing_mode)
-    glUniform1f(shader.alpha_loc, 1.0)
-    glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     if wall_drawing_mode == VISIBLE:
         glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, merged_tile_inst_arr_len)
     elif wall_drawing_mode == HIDDEN:
@@ -376,26 +376,26 @@ def render_level_tiles(wall_drawing_mode):
 
 def render_characters():
     bind_character_instance_buffer()
-    glUniform1f(shader.alpha_loc, 1.0)
-    glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, character_inst_arr_len)
 
 def render_items():
     bind_item_instance_buffer()
-    glUniform1f(shader.alpha_loc, 1.0)
-    glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, item_inst_arr_len)
 
 def render_effects():
     bind_effect_instance_buffer()
-    glUniform1f(shader.alpha_loc, 1.0)
-    glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, effect_inst_arr_len)
 
 def render_projectiles():
     bind_projectile_instance_buffer()
-    glUniform1f(shader.alpha_loc, 1.0)
-    glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, projectile_inst_arr_len) 
  
 def set_lights():

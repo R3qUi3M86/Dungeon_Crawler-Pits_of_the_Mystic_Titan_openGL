@@ -185,6 +185,7 @@ def check_win_conditions():
 
 #Visuals drawing and sorting
 def draw_sprites():
+    glUseProgram(shader.entity_shader)
     shader.update_camera(entity_manager.hero.map_position[0],entity_manager.hero.map_position[1])
 
     if cutscene_manager.playing_cutscene:
@@ -197,6 +198,7 @@ def draw_sprites():
     instance_renderer.render_projectiles()
            
 def draw_ui():
+    glUseProgram(shader.gui_shader)
     # screen.blit(ui_elements.central_light,(0,0))
     # ui_elements.draw_damage_overlay()
     # ui_elements.draw_health_bar()
@@ -211,10 +213,8 @@ def draw_ui():
     #     ui_elements.display_narrator_text()
 
     if ui_elements.fading_in:
-        ui_elements.fade_overlay_w.update_position(entity_manager.hero.map_position)
         ui_elements.fade_in()
     elif ui_elements.fading_out:
-        ui_elements.fade_overlay_w.update_position(entity_manager.hero.map_position)
         ui_elements.fade_out()
 
 #Game initialization
@@ -278,7 +278,6 @@ def main_game_loop():
                 elif event.key == pygame.K_p:
                     resurrect_player()
                 elif event.key == pygame.K_ESCAPE:
-                    shader.update_camera(0,0)
                     menu.menu()
                     pause_mouse_input()
                     if settings.starting_new_game:
@@ -291,7 +290,7 @@ def main_game_loop():
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
         draw_sprites()
         draw_ui()
-        cursor.cursor.cursor_w.draw_object(2950)
+        cursor.cursor.cursor_w.draw_object(2995)
 
         ################
         ####Debuging####
