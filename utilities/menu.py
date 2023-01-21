@@ -209,7 +209,7 @@ def GL_wrap_menu_objects():
     sound_volume_text_w = GL_wraper(sound_volume_rect, sound_volume_text_texel, None)
     leave_question_text_w = GL_wraper(leave_question_rect, leave_question_text_texel, None)
     quit_question_text_w = GL_wraper(quit_question_rect, quit_question_text_texel, None)
-    scores_text_w = GL_wraper(scores_rect, scores_text_texel, None, shader.projection)
+    scores_text_w = GL_wraper(scores_rect, scores_text_texel, None)
 
     new_game_button_w = GL_wraper(new_game_rect, new_game_button_texels, 0)
     settings_button_w = GL_wraper(settings_rect, settings_button_texels, 0)

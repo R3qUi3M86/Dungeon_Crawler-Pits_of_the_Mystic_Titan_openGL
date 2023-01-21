@@ -256,4 +256,4 @@ def fade_out():
 def GL_wrap_fade_overlay():
     global fade_overlay_w
     
-    fade_overlay_w = GL_wraper(fade_overlay_rect, fade_overlay_texel, None, shader.projection, shader.look_at_matrix2)
+    fade_overlay_w = GL_wraper(fade_overlay_rect, fade_overlay_texel, None)

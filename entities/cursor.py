@@ -30,7 +30,6 @@ class Cursor(pygame.sprite.Sprite):
                 settings.screen_height//2-position[1]+GAME_CURS_Y_OFFSET))
 
     def GL_wrap_cursor_object(self):
-        self.cursor_w = GL_wraper(self.rect, attack_cursor_texel, None, shader.projection, shader.look_at_matrix2)
-        self.cursor_w.bind_buffer_data()
+        self.cursor_w = GL_wraper(self.rect, attack_cursor_texel, None)
 
 cursor = Cursor(pygame.mouse.get_pos())
