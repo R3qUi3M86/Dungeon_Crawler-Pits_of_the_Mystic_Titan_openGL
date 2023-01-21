@@ -95,11 +95,13 @@ for i, objectVAO in enumerate(VAOlist):
 
     textures[i] = get_array_texture(textures[i], i)
 
-    for i in range(12):
-        glEnableVertexAttribArray(i)
+    for j in range(12):
+        glEnableVertexAttribArray(j)
 
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(0))
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(12))
+
+    glBindBuffer(GL_ARRAY_BUFFER, VBO[i+1])
 
 ###Instance buffer data
 #Tiles
@@ -195,12 +197,11 @@ def merge_tile_buffers():
 
 def bind_tile_instance_buffer(wall_drawing_mode):
     glBindVertexArray(tilesVAO)
-    glBindBuffer(GL_ARRAY_BUFFER, tile_inst_VBO)
 
     if wall_drawing_mode == VISIBLE:
-        glNamedBufferData(tile_inst_VBO, merged_tile_inst_buffer.nbytes, merged_tile_inst_buffer, GL_STATIC_DRAW)
+        glBufferData(GL_ARRAY_BUFFER, merged_tile_inst_buffer.nbytes, merged_tile_inst_buffer, GL_STATIC_DRAW)
     elif wall_drawing_mode == HIDDEN:
-        glNamedBufferData(tile_inst_VBO, tile_inst_buffer.nbytes, tile_inst_buffer, GL_STATIC_DRAW)
+        glBufferData(GL_ARRAY_BUFFER, tile_inst_buffer.nbytes, tile_inst_buffer, GL_STATIC_DRAW)
 
     bind_atrib_pointers()
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[0])
@@ -226,7 +227,6 @@ def update_character_instance_buffer():
 
 def bind_character_instance_buffer():
     glBindVertexArray(charVAO)
-    glBindBuffer(GL_ARRAY_BUFFER, char_inst_VBO)
     glBufferData(GL_ARRAY_BUFFER, character_inst_buffer.nbytes, character_inst_buffer, GL_STATIC_DRAW)
     bind_atrib_pointers()
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[1])
@@ -264,7 +264,6 @@ def update_item_instance_buffer():
 
 def bind_item_instance_buffer():
     glBindVertexArray(itemVAO)
-    glBindBuffer(GL_ARRAY_BUFFER, item_inst_VBO)
     glBufferData(GL_ARRAY_BUFFER, item_inst_buffer.nbytes, item_inst_buffer, GL_STATIC_DRAW)
     bind_atrib_pointers()
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[2])
@@ -302,7 +301,6 @@ def update_effect_instance_buffer():
 
 def bind_effect_instance_buffer():
     glBindVertexArray(effectVAO)
-    glBindBuffer(GL_ARRAY_BUFFER, effect_inst_VBO)
     glBufferData(GL_ARRAY_BUFFER, effect_inst_buffer.nbytes, effect_inst_buffer, GL_STATIC_DRAW)
     bind_atrib_pointers()
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[3])
@@ -330,7 +328,6 @@ def update_projectile_instance_buffer():
 
 def bind_projectile_instance_buffer():
     glBindVertexArray(projVAO)
-    glBindBuffer(GL_ARRAY_BUFFER, projectile_inst_VBO)
     glBufferData(GL_ARRAY_BUFFER, projectile_inst_buffer.nbytes, projectile_inst_buffer, GL_STATIC_DRAW)
     bind_atrib_pointers()
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[4])
