@@ -289,6 +289,8 @@ projection = None
 look_at_matrix1 = None
 look_at_matrix2 = None
 
+view_loc1 = None
+proj_loc1 = None
 switcher_loc1 = None
 light_color_loc1 = None
 light_pos_loc1 = None
@@ -299,24 +301,17 @@ ambient_lght_loc1 = None
 lght_src_count1 = None
 alpha_loc1 = None
 
-switcher_loc2 = None
-light_color_loc2 = None
-light_pos_loc2 = None
-light_shape_loc2 = None
-light_intensity_loc2 = None
-rotation_loc2 = None
-ambient_lght_loc2 = None
-lght_src_count2 = None
-alpha_loc2 = None
-
 view_loc2 = None
 proj_loc2 = None
+switcher_loc2 = None
 
 #Shader program compilation
 def prepare_GL_env():
     global entity_shader
     global gui_shader
 
+    global view_loc1
+    global proj_loc1
     global switcher_loc1
     global light_color_loc1
     global light_pos_loc1
@@ -326,20 +321,9 @@ def prepare_GL_env():
     global lght_src_count1
     global alpha_loc1
 
-    global view_loc1
-    global proj_loc1
-
-    global switcher_loc2
-    global light_color_loc2
-    global light_pos_loc2
-    global light_shape_loc2
-    global light_intensity_loc2
-    global ambient_lght_loc2
-    global lght_src_count2
-    global alpha_loc2
-
     global view_loc2
     global proj_loc2
+    global switcher_loc2
 
     entity_shader = compileProgram(compileShader(vertex_src1, GL_VERTEX_SHADER), compileShader(fragment_src1, GL_FRAGMENT_SHADER))
     gui_shader = compileProgram(compileShader(vertex_src2, GL_VERTEX_SHADER), compileShader(fragment_src2, GL_FRAGMENT_SHADER))
@@ -360,7 +344,6 @@ def prepare_GL_env():
     light_intensity_loc1 = glGetUniformLocation(entity_shader, "lightIntensity")
     ambient_lght_loc1 = glGetUniformLocation(entity_shader, "ambientLight")
     lght_src_count1 = glGetUniformLocation(entity_shader, "lightSourceCount")
-
     view_loc1 = glGetUniformLocation(entity_shader, "view")
     proj_loc1 = glGetUniformLocation(entity_shader, "projection")
 
