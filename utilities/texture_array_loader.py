@@ -13,6 +13,7 @@ from images.characters.iron_lich_images import *
 from images.items.item_images import *
 from images.effects.effects_images import *
 from images.projectiles.projectile_images import *
+from images.ui.ui_images import *
 
 texture_no = 0
 
@@ -33,7 +34,6 @@ def get_array_texture(texture, object_index=0):
     glEnable(GL_TEXTURE_3D)
 
     #Image loading
-    #img = flip(cave_images, False, True)
     if object_index == 0:
         img = cave_images
     elif object_index == 1:
@@ -52,6 +52,10 @@ def get_array_texture(texture, object_index=0):
         img_array = [projectile_sprite_sheet]
         sheet_index_map_array = [projectile_sheet_index_map]
         sheet_cell_size_array = [projectile_sheet_cell_size]
+    elif object_index == 5:
+        img_array = [ui_sprite_sheet]
+        sheet_index_map_array = [ui_sheet_index_map]
+        sheet_cell_size_array = [ui_sheet_cell_size]
     else:
         img = cave_images
 
@@ -72,42 +76,38 @@ def get_array_texture(texture, object_index=0):
     elif object_index == 2:
         glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 128, 128, 53, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
         for n, img in enumerate(img_array):
-            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=128)
+            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=[128,128])
 
     elif object_index == 3:
         glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 256, 256, 30, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
         for n, img in enumerate(img_array):
-            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=256)   
+            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=[256,256])   
 
     elif object_index == 4:
         glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 128, 128, 50, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
         for n, img in enumerate(img_array):
-            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=128)     
+            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=[128,128])     
 
-    else:
-        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 16, 16, 240, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
-        for x in range(12):
-            for y in range(20):
-                sub_img = flip(img.subsurface((y*16,x*16,16,16)), False, True)
-                img_data = pygame.image.tostring(sub_img, "RGBA")
-                glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_no, 16, 16, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
-                texture_no += 1
+    elif object_index == 5:
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 1024, 128, 18, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+        for n, img in enumerate(img_array):
+            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=[1024,128])
 
     return texture
 
-def create_entity_texture(img_sprite_sheet, sheet_index_map, sheet_cell_size, size=256):
+def create_entity_texture(img_sprite_sheet, sheet_index_map, sheet_cell_size, size=[256,256]):
     global texture_no
-
+    
     vert_rect_start_pos = 0
     for x in range(len(sheet_index_map)):
         for y in range(sheet_index_map[x]):
             sub_img = flip(img_sprite_sheet.subsurface((y*sheet_cell_size[x][0], vert_rect_start_pos, sheet_cell_size[x][0], sheet_cell_size[x][1])), False, True)
-            entity_surf = pygame.Surface((size,size), SRCALPHA)
+            entity_surf = pygame.Surface((size[0],size[1]), SRCALPHA)
             entity_surf_rect = entity_surf.get_rect()
             sub_img_rect = sub_img.get_rect()
             sub_img_rect.center = entity_surf_rect.center
             entity_surf.blit(sub_img, sub_img_rect)
             img_data = pygame.image.tostring(entity_surf, "RGBA")
-            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_no, size, size, 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
+            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_no, size[0], size[1], 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
             texture_no += 1
         vert_rect_start_pos += sheet_cell_size[x][1]

@@ -3,7 +3,7 @@ from OpenGL.GL import glGenTextures
 import pygame
 from pygame.constants import SRCALPHA
 from settings import *
-from images.ui import ui
+from images.ui import ui_images
 from utilities.constants import *
 from utilities import entity_manager
 from utilities.text_printer import *
@@ -44,8 +44,8 @@ health_surface = pygame.Surface(HEALTH_BAR_SIZE)
 health_surface.set_colorkey((0,0,255))
 health_surf_rect = health_surface.get_rect()
 health_surf_rect.center = HEALTH_BAR_POS
-ui.health_bar_health_mask.set_colorkey((0,255,0))
-ui.health_bar_empty.set_colorkey((0,0,255))
+ui_images.health_bar_health_mask.set_colorkey((0,255,0))
+ui_images.health_bar_empty.set_colorkey((0,0,255))
 
 BOSS_HP_BAR_POS = screen_width//2, 35
 BOSS_HP_BAR_SIZE = 734, 46
@@ -53,7 +53,7 @@ BOSS_HP_LENGTH = 666
 
 boss_health_surface = pygame.Surface(BOSS_HP_BAR_SIZE, pygame.SRCALPHA)
 
-boss_hp_bar_rect = ui.boss_hp_bar_empty.get_rect()
+boss_hp_bar_rect = ui_images.boss_hp_bar_empty.get_rect()
 boss_hp_bar_rect.center = BOSS_HP_BAR_POS
 
 AMMO_COUNTER_BOX_SIZE = 108, 82
@@ -93,8 +93,8 @@ PICKUP_TEXT = "You have found "
 # wall_hider_mask_rect = wall_hider_mask.get_rect(center = WALL_HIDER_POSITION)
 # wall_hider_surf.blit(wall_hider_mask,(0,0))
 
-central_light = ui.central_light6
-damage_overlay = ui.damage_overaly
+central_light = ui_images.central_light6
+damage_overlay = ui_images.damage_overaly
 
 def draw_damage_overlay():
     if entity_manager.hero.has_taken_damage == True:
@@ -110,38 +110,38 @@ def draw_health_bar():
     missing_health = entity_manager.hero.maxhealth - entity_manager.hero.health
 
     health_surface.fill((0,0,255))
-    health_surface.blit(ui.health_bar_health,(-health_step*missing_health,0))
-    health_surface.blit(ui.health_bar_health_mask,(0,0))
-    screen.blit(ui.outer_shadow, health_surf_rect)
-    screen.blit(ui.health_bar_empty, health_surf_rect)
+    health_surface.blit(ui_images.health_bar_health,(-health_step*missing_health,0))
+    health_surface.blit(ui_images.health_bar_health_mask,(0,0))
+    screen.blit(ui_images.outer_shadow, health_surf_rect)
+    screen.blit(ui_images.health_bar_empty, health_surf_rect)
     screen.blit(health_surface, health_surf_rect)
-    screen.blit(ui.inner_shadow, health_surf_rect)
+    screen.blit(ui_images.inner_shadow, health_surf_rect)
 
 def draw_boss_hp_bar():
     health_step = BOSS_HP_LENGTH / (entity_manager.boss.maxhealth)
     missing_health = entity_manager.boss.maxhealth - entity_manager.boss.health
 
     boss_health_surface.fill((0,0,255))
-    boss_health_surface.blit(ui.boss_hp_bar_health,(-health_step*missing_health,0))
-    boss_health_surface.blit(ui.boss_hp_bar_mask,(0,0))
+    boss_health_surface.blit(ui_images.boss_hp_bar_health,(-health_step*missing_health,0))
+    boss_health_surface.blit(ui_images.boss_hp_bar_mask,(0,0))
     boss_health_surface.set_colorkey((0,0,255))
-    screen.blit(ui.boss_hp_bar_empty, boss_hp_bar_rect)
+    screen.blit(ui_images.boss_hp_bar_empty, boss_hp_bar_rect)
     screen.blit(boss_health_surface, boss_hp_bar_rect)
 
 def draw_weapon_ammo_counter():
-    screen.blit(ui.ammo_counter_overlay2, AMMO_COUNTER_BOX_POS)
+    screen.blit(ui_images.ammo_counter_overlay2, AMMO_COUNTER_BOX_POS)
     screen.blit(get_selected_weapon_image(), AMMO_WEAP_IMAGE_POS)
     ammo = entity_manager.hero.ammo[entity_manager.hero.selected_weapon]
     ammo_text = format_ammo_text(ammo)
     if ammo_text != "INF":
         display_ammo_runic_text(ammo_text, PALE_WHITE_COLOR, AMMO_NUMBER_POS[0], AMMO_NUMBER_POS[1])
     else:
-        screen.blit(ui.infinity_sign, AMMO_INF_POS)
+        screen.blit(ui_images.infinity_sign, AMMO_INF_POS)
 
 def draw_consumable_counter():
     global consumable_use_image_index
 
-    screen.blit(ui.consumable_counter_overlay, CONSUMABLE_COUNTER_BOX_POS)
+    screen.blit(ui_images.consumable_counter_overlay, CONSUMABLE_COUNTER_BOX_POS)
     selected_consumable_image = get_selected_consumable_image()
     if selected_consumable_image:
         cooldown = entity_manager.hero.consumables[entity_manager.hero.selected_consumable].use_cooldown
@@ -151,7 +151,7 @@ def draw_consumable_counter():
         else:
             selected_consumable_image.set_alpha(int(255*cooldown/cooldown_limit))
 
-        consumable_use_image = ui.consumable_use[int(consumable_use_image_index)]
+        consumable_use_image = ui_images.consumable_use[int(consumable_use_image_index)]
 
         screen.blit(selected_consumable_image, CONSUMABLE_IMAGE_POS)
         if cooldown != 0 and cooldown < 0.4:
@@ -198,12 +198,12 @@ def display_narrator_text():
 
 def get_selected_weapon_image():
     weapon = entity_manager.hero.selected_weapon
-    return ui.inventory_weapons[HERO_WEAPONS.index(weapon)]
+    return ui_images.inventory_weapons[HERO_WEAPONS.index(weapon)]
 
 def get_selected_consumable_image():
     consumable = entity_manager.hero.selected_consumable
     if consumable:
-        return ui.inventory_consumables[CONSUMABLES.index(consumable)]
+        return ui_images.inventory_consumables[CONSUMABLES.index(consumable)]
 
 def format_ammo_text(ammo):
     if ammo != -1:

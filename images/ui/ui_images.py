@@ -52,3 +52,17 @@ health_potion_inv = pygame.image.load("images/ui/consumables/healh_potion.png").
 consumable_use = [consumable_use_01,consumable_use_02,consumable_use_03,consumable_use_04]
 inventory_consumables = [health_potion_inv]
 
+ui_sprite_sheet = pygame.image.load("images/ui/ui_images.png").convert_alpha()
+ui_sheet_index_map = [3, 5, 2, 1, 1, 1, 1, 1, 1, 1, 1]
+ui_sheet_cell_size = [
+    [27,47], 
+    [35,35], 
+    [108,82], 
+    [654,35], 
+    [654,35], 
+    [654,35], 
+    [654,35], 
+    [654,35], 
+    [734, 46], 
+    [734, 46], 
+    [734, 46]]

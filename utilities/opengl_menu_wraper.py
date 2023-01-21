@@ -35,7 +35,6 @@ class GL_wraper():
         self.bind_buffer_data()
 
     def update(self, anim_indices):
-        #self.rect = rect
         self.anim_indices = anim_indices
 
     def update_position(self, position):

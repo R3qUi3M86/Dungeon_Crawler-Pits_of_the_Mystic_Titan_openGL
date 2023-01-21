@@ -270,9 +270,6 @@ def create_menu_look_at_and_projection_matrix():
 def update_camera(camera_x, camera_y):
     global look_at_matrix
 
-    #print(camera_x, camera_y)
-
     look_at_matrix = pyrr.matrix44.create_look_at(pyrr.Vector3([camera_x, camera_y, 3000]), pyrr.Vector3([camera_x, camera_y, 0]), pyrr.Vector3([0, 1, 0]))
-
     glUniformMatrix4fv(view_loc, 1, GL_FALSE, look_at_matrix)
     
