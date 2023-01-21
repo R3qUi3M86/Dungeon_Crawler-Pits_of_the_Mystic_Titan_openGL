@@ -21,7 +21,8 @@ def get_array_texture(texture, object_index=0):
     global texture_no
 
     texture_no = 0
-    
+
+    glActiveTexture(GL_TEXTURE0)
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture)
     
     #Set the texture wrapping params
@@ -52,10 +53,10 @@ def get_array_texture(texture, object_index=0):
         img_array = [projectile_sprite_sheet]
         sheet_index_map_array = [projectile_sheet_index_map]
         sheet_cell_size_array = [projectile_sheet_cell_size]
-    elif object_index == 5:
+    elif 10 > object_index >= 5:
         img_array = [ui_sprite_sheet]
-        sheet_index_map_array = [ui_sheet_index_map]
-        sheet_cell_size_array = [ui_sheet_cell_size]
+        sheet_index_map_array = [ui_sheet_index_map[object_index-5]]
+        sheet_cell_size_array = [ui_sheet_cell_size[object_index-5]]
     else:
         img = cave_images
 
@@ -88,10 +89,11 @@ def get_array_texture(texture, object_index=0):
         for n, img in enumerate(img_array):
             create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=[128,128])     
 
-    elif object_index == 5:
-        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 1024, 128, 18, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+    elif 10 > object_index >= 5:
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 1024, 128, sheet_index_map_array[0], 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
         for n, img in enumerate(img_array):
-            create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=[1024,128])
+            # create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=[1024,128])
+            pass
 
     return texture
 

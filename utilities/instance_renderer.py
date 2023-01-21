@@ -41,7 +41,7 @@ effect_inst_VBO = VBO[4]
 projectile_inst_VBO = VBO[5]
 ui_inst_VBO = VBO[6]
 
-textures = glGenTextures(6)
+textures = glGenTextures(11)
 
 ADD = "add_instance"
 REMOVE = "remove_instance"
@@ -93,10 +93,14 @@ for i, objectVAO in enumerate(VAOlist):
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO)
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, quad_indices.nbytes, quad_indices, GL_STATIC_DRAW)
 
-    textures[i] = get_array_texture(textures[i], i)
+    if i != 5:
+        textures[i] = get_array_texture(textures[i], i)
+    else:
+        for j in range(5):
+            textures[i+j] = get_array_texture(textures[i+j], i+j)
 
-    for j in range(12):
-        glEnableVertexAttribArray(j)
+    for k in range(12):
+        glEnableVertexAttribArray(k)
 
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(0))
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(12))
@@ -227,7 +231,7 @@ def update_character_instance_buffer():
 
 def bind_character_instance_buffer():
     glBindVertexArray(charVAO)
-    glBufferData(GL_ARRAY_BUFFER, character_inst_buffer.nbytes, character_inst_buffer, GL_STATIC_DRAW)
+    glBufferData(GL_ARRAY_BUFFER, character_inst_buffer.nbytes, character_inst_buffer, GL_DYNAMIC_DRAW)
     bind_atrib_pointers()
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[1])
 
@@ -301,7 +305,7 @@ def update_effect_instance_buffer():
 
 def bind_effect_instance_buffer():
     glBindVertexArray(effectVAO)
-    glBufferData(GL_ARRAY_BUFFER, effect_inst_buffer.nbytes, effect_inst_buffer, GL_STATIC_DRAW)
+    glBufferData(GL_ARRAY_BUFFER, effect_inst_buffer.nbytes, effect_inst_buffer, GL_DYNAMIC_DRAW)
     bind_atrib_pointers()
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[3])
 
@@ -328,9 +332,11 @@ def update_projectile_instance_buffer():
 
 def bind_projectile_instance_buffer():
     glBindVertexArray(projVAO)
-    glBufferData(GL_ARRAY_BUFFER, projectile_inst_buffer.nbytes, projectile_inst_buffer, GL_STATIC_DRAW)
+    glBufferData(GL_ARRAY_BUFFER, projectile_inst_buffer.nbytes, projectile_inst_buffer, GL_DYNAMIC_DRAW)
     bind_atrib_pointers()
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[4])
+
+#GUI
 
 ###Atrib pointers
 def bind_atrib_pointers():
@@ -367,8 +373,8 @@ def bind_atrib_pointers():
 ###Render calls
 def render_level_tiles(wall_drawing_mode):
     bind_tile_instance_buffer(wall_drawing_mode)
-    glUniform1f(shader.alpha_loc, 1.0)
-    glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     if wall_drawing_mode == VISIBLE:
         glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, merged_tile_inst_arr_len)
     elif wall_drawing_mode == HIDDEN:
@@ -376,27 +382,33 @@ def render_level_tiles(wall_drawing_mode):
 
 def render_characters():
     bind_character_instance_buffer()
-    glUniform1f(shader.alpha_loc, 1.0)
-    glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, character_inst_arr_len)
 
 def render_items():
     bind_item_instance_buffer()
-    glUniform1f(shader.alpha_loc, 1.0)
-    glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, item_inst_arr_len)
 
 def render_effects():
     bind_effect_instance_buffer()
-    glUniform1f(shader.alpha_loc, 1.0)
-    glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, effect_inst_arr_len)
 
 def render_projectiles():
     bind_projectile_instance_buffer()
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
+    glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, projectile_inst_arr_len)
+
+def render_player_health_bar():
+    # bind_player_health_buffer()
     glUniform1f(shader.alpha_loc, 1.0)
     glUniform1i(shader.switcher_loc, 0) #if condition for UI ELEMENTS; all others switcher = 2
-    glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, projectile_inst_arr_len) 
+    glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, 1) 
  
 def set_lights():
     # light_source_color = [1.0, 1.0, 1.0]

@@ -5,11 +5,11 @@ from settings import *
 from utilities import shader
 from utilities.constants import *
 
-#Geometry definitions   XYZ             UV       OFFSET XYZ
-quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,   0.0, 0.0, 0.0,
-                  0.5, -0.5, 0.0,   1.0, 0.0,   0.0, 0.0, 0.0,
-                  0.5,  0.5, 0.0,   1.0, 1.0,   0.0, 0.0, 0.0,
-                 -0.5,  0.5, 0.0,   0.0, 1.0,   0.0, 0.0, 0.0]
+#Geometry definitions   XYZ             UV
+quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,
+                  0.5, -0.5, 0.0,   1.0, 0.0,
+                  0.5,  0.5, 0.0,   1.0, 1.0,
+                 -0.5,  0.5, 0.0,   0.0, 1.0]
 
 quad_indices = [0, 1, 2, 2, 3, 0]
 
@@ -17,16 +17,18 @@ quad_vertices = np.array(quad_vertices, dtype=np.float32)
 quad_indices = np.array(quad_indices, dtype=np.uint32)
 
 class GL_wraper():
-    def __init__(self, rect, textures, anim_indices, shader, proj_matrix, look_at_matrix):
+    def __init__(self, rect, textures, anim_indices, proj_matrix, look_at_matrix):
         self.rect = rect
+        self.color = [0, 0, 0, 1]
         self.textures = textures
+        self.texture_index = [0, 0]
         self.anim_indices = anim_indices
-        self.shader = shader
         self.projection = proj_matrix
         self.look_at_matrix = look_at_matrix
-        self.scale = pyrr.matrix44.create_from_scale(pyrr.Vector3([rect.width, rect.height, 1]))
+        self.scale = [rect.width, rect.height, 1]
         self.pos_x=self.rect.centerx
         self.pos_y=screen_height//2-self.rect.centery
+        self.shader_effect = [0, 0, 0, 0]
 
         self.VAO = glGenVertexArrays(1)
         self.VBO = glGenBuffers(2)
@@ -44,41 +46,28 @@ class GL_wraper():
     def update_textures(self, textures):
         self.textures = textures
 
-    def draw_object(self, depth, alpha=1.0, switcher=0):
-        self.translation = pyrr.matrix44.create_from_translation([self.pos_x,self.pos_y,depth])
-        self.model = pyrr.matrix44.multiply(self.scale,self.translation)
-        self.model_arr = np.array(np.hstack([[0, 0, 0, 1], self.model.flatten(), [0,0], TYPE_UIELEM]), dtype=np.float32)
+    def draw_object(self, depth):
+        translation = [self.pos_x,self.pos_y,depth]
+        buffer_data = np.array(
+            [self.color[0], self.color[1], self.color[2], self.color[3],
+             translation[0], translation[1], translation[2],
+             self.scale[0], self.scale[1], self.scale[2],
+             self.texture_index[0], self.texture_index[1],
+             self.shader_effect[0], self.shader_effect[1], self.shader_effect[2], self.shader_effect[3]],
+             dtype=np.float32)
 
         glBindVertexArray(self.VAO)
         glBindTexture(GL_TEXTURE_2D_ARRAY, self.get_current_texture())
 
-        glBindBuffer(GL_ARRAY_BUFFER, self.VBO[1])
-        glBufferData(GL_ARRAY_BUFFER, self.model_arr.nbytes, self.model_arr, GL_STATIC_DRAW)
+        glBufferData(GL_ARRAY_BUFFER, buffer_data.nbytes, buffer_data, GL_STATIC_DRAW)
 
-        glEnableVertexAttribArray(2)
-        glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(0))
-        glVertexAttribDivisor(2, 1)
-        glEnableVertexAttribArray(4)
-        glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(16))
-        glVertexAttribDivisor(4, 1)
-        glEnableVertexAttribArray(5)
-        glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(32))
-        glVertexAttribDivisor(5, 1)
-        glEnableVertexAttribArray(6)
-        glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(48))
-        glVertexAttribDivisor(6, 1)
-        glEnableVertexAttribArray(7)
-        glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(64))
-        glVertexAttribDivisor(7, 1)
-        glEnableVertexAttribArray(8)
-        glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(80))
-        glVertexAttribDivisor(8, 1)
-        glEnableVertexAttribArray(9)
-        glVertexAttribPointer(9, 1, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(88))
-        glVertexAttribDivisor(9, 1)
+        glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 64, ctypes.c_void_p(0))
+        glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 64, ctypes.c_void_p(16))
+        glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, 64, ctypes.c_void_p(28))
+        glVertexAttribPointer(5, 2, GL_FLOAT, GL_FALSE, 64, ctypes.c_void_p(40))
+        glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 64, ctypes.c_void_p(48))
 
-        glUniform1i(shader.switcher_loc, switcher)
-        glUniform1f(shader.alpha_loc, alpha)
+        glUniform1i(shader.switcher_loc2, 0)
 
         glDrawElements(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None)
 
@@ -90,14 +79,13 @@ class GL_wraper():
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, self.EBO)
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, quad_indices.nbytes, quad_indices, GL_STATIC_DRAW)
 
-        glEnableVertexAttribArray(0)
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(0))
-
-        glEnableVertexAttribArray(1)
-        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(12))
-
-        glEnableVertexAttribArray(3)
-        glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 32, ctypes.c_void_p(20))
+        for i in range(7):
+            glEnableVertexAttribArray(i)
+        
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(0))
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(12))
+        
+        glBindBuffer(GL_ARRAY_BUFFER, self.VBO[1])
 
     def get_current_texture(self):
         if self.anim_indices == None:

@@ -175,6 +175,20 @@ PROJECTILE_DICT = {EMERALD_CROSSBOW:CROSSBOW_BOLT,
                    WHIRLWIND_SPELL:WHIRLWIND, 
                    RED_ORB_SPELL:RED_ORB}
 
+##### GUI Elements #####
+PLAYER_HEALTH = "player health bar"
+BOSS_HEALTH = "boss health bar"
+CONSUMABLE_BG = "consumable gui background"
+CONSUMABLE_ITEM = "consumable gui item image"
+CONSUMABLE_ITEM_EFFECT = "consumable gui item effect"
+WEAPON_BG = "weapon gui background"
+WEAPON_ITEM = "weapon gui item image"
+WEAPON_ITEM_EFFECT = "weapon gui item effect"
+AMMO_COUNTER_TEXT = "ammo counter text"
+USE_COUNTER_TEXT = "use counter text"
+MESSAGE_TEXT = "game info message text"
+
+
 #######################
 ##### Level Tiles #####
 #######################

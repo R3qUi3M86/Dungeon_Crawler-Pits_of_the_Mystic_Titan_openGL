@@ -1,9 +1,15 @@
 import numpy as np
-from utilities.constants import TYPE_UIELEM
+from utilities.constants import *
+
+SCALE_VEC_DICT =  {PLAYER_HEALTH: 0,BOSS_HEALTH: 0, CONSUMABLE_BG: 0, CONSUMABLE_ITEM: 0, CONSUMABLE_ITEM_EFFECT: 0, WEAPON_BG: 0, WEAPON_ITEM: 0, WEAPON_ITEM_EFFECT: 0, AMMO_COUNTER_TEXT: 0, MESSAGE_TEXT: 0}
+COLOR_DICT =      {PLAYER_HEALTH: 0,BOSS_HEALTH: 0, CONSUMABLE_BG: 0, CONSUMABLE_ITEM: 0, CONSUMABLE_ITEM_EFFECT: 0, WEAPON_BG: 0, WEAPON_ITEM: 0, WEAPON_ITEM_EFFECT: 0, AMMO_COUNTER_TEXT: 0, MESSAGE_TEXT: 0}
+SHADER_EFF_DICT = {PLAYER_HEALTH: 0,BOSS_HEALTH: 0, CONSUMABLE_BG: 0, CONSUMABLE_ITEM: 0, CONSUMABLE_ITEM_EFFECT: 0, WEAPON_BG: 0, WEAPON_ITEM: 0, WEAPON_ITEM_EFFECT: 0, AMMO_COUNTER_TEXT: 0, MESSAGE_TEXT: 0}
+
 
 class GuiElement():
-    def __init__(self):
+    def __init__(self, name):
         self.TYPE = TYPE_UIELEM
+        self.NAME = name
         self.scale_vector = [1, 1, 1, 0]
         self.color = [0,0,0,1]
         self.shader_effect = [0, 0, 0, 0]

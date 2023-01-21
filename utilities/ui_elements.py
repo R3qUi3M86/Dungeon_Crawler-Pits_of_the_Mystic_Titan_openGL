@@ -206,15 +206,15 @@ def get_selected_consumable_image():
         return ui_images.inventory_consumables[CONSUMABLES.index(consumable)]
 
 def format_ammo_text(ammo):
-    if ammo != -1:
+    if ammo == -1:
+        return "INF"
+    else:
         if len(str(ammo)) == 1:
             return "  "+str(ammo)
         elif len(str(ammo)) == 2:
             return " "+str(ammo)
         else:
             return str(ammo)
-    else:
-        return "INF"
 
 def format_consumable_text(uses):
     if len(str(uses)) == 1:
@@ -235,7 +235,7 @@ def fade_in():
             fade_alpha = 0
     
     alpha = fade_alpha/255
-    fade_overlay_w.draw_object(2990, alpha, switcher=2)
+    fade_overlay_w.draw_object(2990)
 
 def fade_out():
     global fading_out
@@ -251,11 +251,9 @@ def fade_out():
             fade_alpha = 255
 
     alpha = fade_alpha/255
-    fade_overlay_w.draw_object(2990, alpha, switcher=2)
+    fade_overlay_w.draw_object(2990)
 
 def GL_wrap_fade_overlay():
     global fade_overlay_w
     
-    fade_overlay_w = GL_wraper(fade_overlay_rect, fade_overlay_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
-    print(fade_overlay_w.pos_x)
-    print(fade_overlay_w.pos_y)
+    fade_overlay_w = GL_wraper(fade_overlay_rect, fade_overlay_texel, None, shader.projection, shader.look_at_matrix2)

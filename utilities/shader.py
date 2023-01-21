@@ -7,7 +7,7 @@ from settings import screen_width, screen_height
 
 
 #Vertex shader definition
-vertex_src = """
+vertex_src1 = """
 # version 330 core
 
 layout(location = 0) in vec3 a_position;
@@ -88,7 +88,7 @@ void main()
 """
 
 #Fragment shader definition
-fragment_src = """
+fragment_src1 = """
 # version 330 core
 
 in vec4 v_color;
@@ -206,74 +206,186 @@ void main()
 }
 """
 
-shader = None
+vertex_src2 = """
+# version 330 core
+
+layout(location = 0) in vec3 a_position;
+layout(location = 1) in vec2 a_texture_uv;
+layout(location = 2) in vec4 a_color;
+layout(location = 3) in vec3 a_translation;
+layout(location = 4) in vec3 a_scale;
+layout(location = 5) in vec2 a_tex_index;
+layout(location = 6) in vec4 a_effect_params;
+
+uniform mat4 projection;
+uniform mat4 view;
+
+out vec4 v_color;
+out vec2 v_texture;
+out float z_texture1;
+out float z_texture2;
+out vec4 effect_params;
+
+mat4 BuildTranslation(vec3 delta)
+{
+    return mat4(1.0, 0.0, 0.0, 0.0,
+                0.0, 1.0, 0.0, 0.0,
+                0.0, 0.0, 1.0, 0.0,
+                delta, 1.0);
+}
+
+mat4 BuildScale(vec3 delta){
+    return mat4(delta[0], 0.0, 0.0, 0.0,
+                0.0, delta[1], 0.0, 0.0,
+                0.0, 0.0, delta[2], 0.0,
+                0.0, 0.0, 0.0, 1.0);
+}
+
+void main()
+{
+    mat4 model = BuildTranslation(a_translation) * BuildScale(a_scale);
+    vec3 crnt_pos = vec3(model * vec4(a_position, 1.0f));
+    gl_Position = projection * view * vec4(crnt_pos, 1.0);
+    v_texture = a_texture_uv;
+    v_color = a_color;
+    z_texture1 = a_tex_index.x;
+    z_texture2 = a_tex_index.y;
+    effect_params = a_effect_params;
+}
+"""
+
+#Fragment shader definition
+fragment_src2 = """
+# version 330 core
+
+in vec4 v_color;
+in vec2 v_texture;
+in float z_texture1;
+in float z_texture2;
+in vec4 effect_params;
+
+out vec4 out_color;
+
+uniform int switcher;
+uniform sampler2DArray s_texture;
+
+void main()
+{
+    if (switcher == 0){
+        vec4 texel = texture(s_texture, vec3(v_texture, z_texture1));
+        
+        //texel.a = texel.a * v_color.a;
+        //if (texel.a < 0.05){
+        //    discard;
+        //}
+        out_color = texel;
+    }
+}
+"""
+
+entity_shader = None
+gui_shader = None
 projection = None
-look_at_matrix = None
+look_at_matrix1 = None
+look_at_matrix2 = None
 
-switcher_loc = None
-light_color_loc = None
-light_pos_loc = None
-light_shape_loc = None
-light_intensity_loc = None
-rotation_loc = None
-ambient_lght_loc = None
-lght_src_count = None
-alpha_loc = None
+switcher_loc1 = None
+light_color_loc1 = None
+light_pos_loc1 = None
+light_shape_loc1 = None
+light_intensity_loc1 = None
+rotation_loc1 = None
+ambient_lght_loc1 = None
+lght_src_count1 = None
+alpha_loc1 = None
 
-view_loc = None
-proj_loc = None
+switcher_loc2 = None
+light_color_loc2 = None
+light_pos_loc2 = None
+light_shape_loc2 = None
+light_intensity_loc2 = None
+rotation_loc2 = None
+ambient_lght_loc2 = None
+lght_src_count2 = None
+alpha_loc2 = None
+
+view_loc2 = None
+proj_loc2 = None
 
 #Shader program compilation
 def prepare_GL_env():
-    global shader
+    global entity_shader
+    global gui_shader
 
-    global switcher_loc
-    global light_color_loc
-    global light_pos_loc
-    global light_shape_loc
-    global light_intensity_loc
-    global ambient_lght_loc
-    global lght_src_count
-    global alpha_loc
+    global switcher_loc1
+    global light_color_loc1
+    global light_pos_loc1
+    global light_shape_loc1
+    global light_intensity_loc1
+    global ambient_lght_loc1
+    global lght_src_count1
+    global alpha_loc1
 
-    global view_loc
-    global proj_loc
+    global view_loc1
+    global proj_loc1
 
-    shader = compileProgram(compileShader(vertex_src, GL_VERTEX_SHADER), compileShader(fragment_src, GL_FRAGMENT_SHADER))
+    global switcher_loc2
+    global light_color_loc2
+    global light_pos_loc2
+    global light_shape_loc2
+    global light_intensity_loc2
+    global ambient_lght_loc2
+    global lght_src_count2
+    global alpha_loc2
 
-    glUseProgram(shader)
+    global view_loc2
+    global proj_loc2
+
+    entity_shader = compileProgram(compileShader(vertex_src1, GL_VERTEX_SHADER), compileShader(fragment_src1, GL_FRAGMENT_SHADER))
+    gui_shader = compileProgram(compileShader(vertex_src2, GL_VERTEX_SHADER), compileShader(fragment_src2, GL_FRAGMENT_SHADER))
+
+    glUseProgram(entity_shader)
     glClearColor(0.098039,0.090196,0.086274,1)
     glEnable(GL_DEPTH_TEST)
     glEnable(GL_BLEND)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-    create_menu_look_at_and_projection_matrix()
+    create_gui_look_at_and_projection_matrix()
 
-    #Shader uniforms
-    switcher_loc = glGetUniformLocation(shader, "switcher")
-    alpha_loc = glGetUniformLocation(shader, "alpha")
-    light_color_loc = glGetUniformLocation(shader, "lightColor")
-    light_pos_loc = glGetUniformLocation(shader, "lightPos")
-    light_shape_loc = glGetUniformLocation(shader, "lightShape")
-    light_intensity_loc = glGetUniformLocation(shader, "lightIntensity")
-    ambient_lght_loc = glGetUniformLocation(shader, "ambientLight")
-    lght_src_count = glGetUniformLocation(shader, "lightSourceCount")
+    #Shader1 uniforms
+    switcher_loc1 = glGetUniformLocation(entity_shader, "switcher")
+    alpha_loc1 = glGetUniformLocation(entity_shader, "alpha")
+    light_color_loc1 = glGetUniformLocation(entity_shader, "lightColor")
+    light_pos_loc1 = glGetUniformLocation(entity_shader, "lightPos")
+    light_shape_loc1 = glGetUniformLocation(entity_shader, "lightShape")
+    light_intensity_loc1 = glGetUniformLocation(entity_shader, "lightIntensity")
+    ambient_lght_loc1 = glGetUniformLocation(entity_shader, "ambientLight")
+    lght_src_count1 = glGetUniformLocation(entity_shader, "lightSourceCount")
 
-    view_loc = glGetUniformLocation(shader, "view")
-    proj_loc = glGetUniformLocation(shader, "projection")
+    view_loc1 = glGetUniformLocation(entity_shader, "view")
+    proj_loc1 = glGetUniformLocation(entity_shader, "projection")
 
-    glUniformMatrix4fv(proj_loc, 1, GL_FALSE, projection)
-    glUniformMatrix4fv(view_loc, 1, GL_FALSE, look_at_matrix)
+    glUniformMatrix4fv(proj_loc1, 1, GL_FALSE, projection)
 
-def create_menu_look_at_and_projection_matrix():
+    glUseProgram(gui_shader)
+
+    #Shader2 uniforms
+    switcher_loc2 = glGetUniformLocation(gui_shader, "switcher")
+    view_loc2 = glGetUniformLocation(gui_shader, "view")
+    proj_loc2 = glGetUniformLocation(gui_shader, "projection")
+
+    glUniformMatrix4fv(proj_loc2, 1, GL_FALSE, projection)
+    glUniformMatrix4fv(view_loc2, 1, GL_FALSE, look_at_matrix2)
+
+def create_gui_look_at_and_projection_matrix():
     global projection
-    global look_at_matrix
+    global look_at_matrix2
 
     projection = pyrr.matrix44.create_orthogonal_projection_matrix(-screen_width//2, screen_width//2, -screen_height//2, screen_height//2, 0, 3000)
-    look_at_matrix = pyrr.matrix44.create_look_at(pyrr.Vector3([0, 0, 3000]), pyrr.Vector3([0, 0, 0]), pyrr.Vector3([0, 1, 0]))
+    look_at_matrix2 = pyrr.matrix44.create_look_at(pyrr.Vector3([0, 0, 3000]), pyrr.Vector3([0, 0, 0]), pyrr.Vector3([0, 1, 0]))
 
 def update_camera(camera_x, camera_y):
-    global look_at_matrix
+    global look_at_matrix1
 
-    look_at_matrix = pyrr.matrix44.create_look_at(pyrr.Vector3([camera_x, camera_y, 3000]), pyrr.Vector3([camera_x, camera_y, 0]), pyrr.Vector3([0, 1, 0]))
-    glUniformMatrix4fv(view_loc, 1, GL_FALSE, look_at_matrix)
+    look_at_matrix1 = pyrr.matrix44.create_look_at(pyrr.Vector3([camera_x, camera_y, 3000]), pyrr.Vector3([camera_x, camera_y, 0]), pyrr.Vector3([0, 1, 0]))
+    glUniformMatrix4fv(view_loc1, 1, GL_FALSE, look_at_matrix1)
     

@@ -202,28 +202,28 @@ def GL_wrap_menu_objects():
 
     global BUTTON_GL_W
 
-    menu_bg_w = GL_wraper(menu_bg_img_rect, menu_background_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
-    game_title_text_w = GL_wraper(title_rect, game_title_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
-    game_paused_text_w = GL_wraper(game_paused_rect, game_paused_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
-    settings_text_w = GL_wraper(settings_text_rect, settings_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
-    sound_volume_text_w = GL_wraper(sound_volume_rect, sound_volume_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
-    leave_question_text_w = GL_wraper(leave_question_rect, leave_question_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
-    quit_question_text_w = GL_wraper(quit_question_rect, quit_question_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
-    scores_text_w = GL_wraper(scores_rect, scores_text_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    menu_bg_w = GL_wraper(menu_bg_img_rect, menu_background_texel, None, shader.projection, shader.look_at_matrix2)
+    game_title_text_w = GL_wraper(title_rect, game_title_text_texel, None, shader.projection, shader.look_at_matrix2)
+    game_paused_text_w = GL_wraper(game_paused_rect, game_paused_text_texel, None, shader.projection, shader.look_at_matrix2)
+    settings_text_w = GL_wraper(settings_text_rect, settings_text_texel, None, shader.projection, shader.look_at_matrix2)
+    sound_volume_text_w = GL_wraper(sound_volume_rect, sound_volume_text_texel, None, shader.projection, shader.look_at_matrix2)
+    leave_question_text_w = GL_wraper(leave_question_rect, leave_question_text_texel, None, shader.projection, shader.look_at_matrix2)
+    quit_question_text_w = GL_wraper(quit_question_rect, quit_question_text_texel, None, shader.projection, shader.look_at_matrix2)
+    scores_text_w = GL_wraper(scores_rect, scores_text_texel, None, shader.projection, shader.look_at_matrix2)
 
-    new_game_button_w = GL_wraper(new_game_rect, new_game_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
-    settings_button_w = GL_wraper(settings_rect, settings_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
-    quit_button_w = GL_wraper(quit_rect, quit_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
-    back_button_w = GL_wraper(back_rect, back_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
-    resume_button_w = GL_wraper(resume_rect, resume_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
-    leave_game_button_w = GL_wraper(leave_game_rect, leave_game_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
-    effects_button_w = GL_wraper(effects_rect, effects_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
-    music_button_w = GL_wraper(music_rect, music_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
-    yes_button_w = GL_wraper(yes_rect, yes_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
-    no_button_w = GL_wraper(no_rect, no_button_texels, 0, shader.shader, shader.projection, shader.look_at_matrix)
+    new_game_button_w = GL_wraper(new_game_rect, new_game_button_texels, 0, shader.projection, shader.look_at_matrix2)
+    settings_button_w = GL_wraper(settings_rect, settings_button_texels, 0, shader.projection, shader.look_at_matrix2)
+    quit_button_w = GL_wraper(quit_rect, quit_button_texels, 0, shader.projection, shader.look_at_matrix2)
+    back_button_w = GL_wraper(back_rect, back_button_texels, 0, shader.projection, shader.look_at_matrix2)
+    resume_button_w = GL_wraper(resume_rect, resume_button_texels, 0, shader.projection, shader.look_at_matrix2)
+    leave_game_button_w = GL_wraper(leave_game_rect, leave_game_button_texels, 0, shader.projection, shader.look_at_matrix2)
+    effects_button_w = GL_wraper(effects_rect, effects_button_texels, 0, shader.projection, shader.look_at_matrix2)
+    music_button_w = GL_wraper(music_rect, music_button_texels, 0, shader.projection, shader.look_at_matrix2)
+    yes_button_w = GL_wraper(yes_rect, yes_button_texels, 0, shader.projection, shader.look_at_matrix2)
+    no_button_w = GL_wraper(no_rect, no_button_texels, 0, shader.projection, shader.look_at_matrix2)
 
-    sfx_slider_bar_w = GL_wraper(sfx_slider_bar_rect, slider_bar_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
-    music_slider_bar_w = GL_wraper(music_slider_bar_rect, slider_bar_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    sfx_slider_bar_w = GL_wraper(sfx_slider_bar_rect, slider_bar_texel, None, shader.projection, shader.look_at_matrix2)
+    music_slider_bar_w = GL_wraper(music_slider_bar_rect, slider_bar_texel, None, shader.projection, shader.look_at_matrix2)
 
     mask_slider_fill(sfx_slider_fill)
     mask_slider_fill(music_slider_fill)
@@ -232,11 +232,11 @@ def GL_wrap_menu_objects():
     sfx_slider_fill_texel = get_texture(sfx_slider_fill, texture[0])
     music_slider_fill_texel = get_texture(music_slider_fill, texture[1])
 
-    sfx_slider_fill_w = GL_wraper(sfx_slider_bar_rect, sfx_slider_fill_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
-    music_slider_fill_w = GL_wraper(music_slider_bar_rect, music_slider_fill_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    sfx_slider_fill_w = GL_wraper(sfx_slider_bar_rect, sfx_slider_fill_texel, None, shader.projection, shader.look_at_matrix2)
+    music_slider_fill_w = GL_wraper(music_slider_bar_rect, music_slider_fill_texel, None, shader.projection, shader.look_at_matrix2)
 
-    sfx_slider_pip_w = GL_wraper(sfx_slider_pip_rect, slider_pip_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
-    music_slider_pip_w = GL_wraper(music_slider_pip_rect, slider_pip_texel, None, shader.shader, shader.projection, shader.look_at_matrix)
+    sfx_slider_pip_w = GL_wraper(sfx_slider_pip_rect, slider_pip_texel, None, shader.projection, shader.look_at_matrix2)
+    music_slider_pip_w = GL_wraper(music_slider_pip_rect, slider_pip_texel, None, shader.projection, shader.look_at_matrix2)
 
     BUTTON_GL_W = {NEW_GAME_BUTTON:new_game_button_w,
                    SETTINGS_BUTTON:settings_button_w,
