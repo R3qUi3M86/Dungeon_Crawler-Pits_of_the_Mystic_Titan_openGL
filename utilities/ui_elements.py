@@ -30,7 +30,7 @@ fade_overlay_rect = fade_overlay.get_rect()
 fade_overlay_rect.center = (0, 0)
 texture = glGenTextures(1)
 fade_overlay_texel = texture_loader.get_texture(fade_overlay, texture)
-fade_overlay_w = None
+fade_overlay_w: GL_wraper = None
 
 PALE_WHITE_COLOR = (180,200,200)
 PALE_ORANGE_COLOR = (210,200,150)

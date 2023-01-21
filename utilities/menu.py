@@ -29,7 +29,7 @@ entering_game = False
 going_to_main_menu = False
 
 #Background image
-menu_bg_w = None
+menu_bg_w: GL_wraper = None
 menu_background_image = pygame.transform.scale(menu_background,(1480,854))
 menu_bg_img_rect = menu_background_image.get_rect()
 menu_bg_img_rect.center = screen_width//2, screen_height//2
@@ -38,72 +38,72 @@ background_velocity = 0,0
 angle = 0
 
 #Text images
-game_title_text_w = None
+game_title_text_w: GL_wraper = None
 title_rect = game_title_text.get_rect()
 title_rect.center = (0, 134)
 
-game_paused_text_w = None
+game_paused_text_w: GL_wraper = None
 settings_text_rect = settings_text.get_rect()
 settings_text_rect.center = (0, 134)
 
-settings_text_w = None
+settings_text_w: GL_wraper = None
 game_paused_rect = game_paused_text.get_rect()
 game_paused_rect.center = (0, 134)
 
-sound_volume_text_w = None
+sound_volume_text_w: GL_wraper = None
 sound_volume_rect = sound_volume_text.get_rect()
 sound_volume_rect.center = (100, 280)
 
-leave_question_text_w = None
+leave_question_text_w: GL_wraper = None
 leave_question_rect = leave_question_text.get_rect()
 leave_question_rect.center = (0, 300)
 
-quit_question_text_w = None
+quit_question_text_w: GL_wraper = None
 quit_question_rect = quit_question_text.get_rect()
 quit_question_rect.center = (0, 280)
 
-scores_text_w = None
+scores_text_w: GL_wraper = None
 scores_rect = scores_text.get_rect()
 scores_rect.center = (0, 0)
 
 #Button images and rects
-new_game_button_w = None
+new_game_button_w: GL_wraper = None
 new_game_rect = new_game_button[0].get_rect()
 new_game_rect.center = (0,310)
 
-settings_button_w = None
+settings_button_w: GL_wraper = None
 settings_rect = settings_button[0].get_rect()
 settings_rect.center = (0,400)
 
-quit_button_w = None
+quit_button_w: GL_wraper = None
 quit_rect = quit_button[0].get_rect()
 quit_rect.center = (0,490)
 
-effects_button_w = None
+effects_button_w: GL_wraper = None
 effects_rect = effects_button[0].get_rect()
 effects_rect.center = (-400,380)
 
-music_button_w = None
+music_button_w: GL_wraper = None
 music_rect = music_button[0].get_rect()
 music_rect.center = (-400,470)
 
-back_button_w = None
+back_button_w: GL_wraper = None
 back_rect = back_button[0].get_rect()
 back_rect.center = (screen_width//2-120,screen_height-80)
 
-resume_button_w = None
+resume_button_w: GL_wraper = None
 resume_rect = resume_button[0].get_rect()
 resume_rect.center = (0,310)
 
-leave_game_button_w = None
+leave_game_button_w: GL_wraper = None
 leave_game_rect = leave_game_button[0].get_rect()
 leave_game_rect.center = (0,490)
 
-yes_button_w = None
+yes_button_w: GL_wraper = None
 yes_rect = yes_button[0].get_rect()
 yes_rect.center = (-120,440)
 
-no_button_w = None
+no_button_w: GL_wraper = None
 no_rect = no_button[0].get_rect()
 no_rect.center = (150,440)
 
@@ -202,28 +202,28 @@ def GL_wrap_menu_objects():
 
     global BUTTON_GL_W
 
-    menu_bg_w = GL_wraper(menu_bg_img_rect, menu_background_texel, None, shader.projection, shader.look_at_matrix2)
-    game_title_text_w = GL_wraper(title_rect, game_title_text_texel, None, shader.projection, shader.look_at_matrix2)
-    game_paused_text_w = GL_wraper(game_paused_rect, game_paused_text_texel, None, shader.projection, shader.look_at_matrix2)
-    settings_text_w = GL_wraper(settings_text_rect, settings_text_texel, None, shader.projection, shader.look_at_matrix2)
-    sound_volume_text_w = GL_wraper(sound_volume_rect, sound_volume_text_texel, None, shader.projection, shader.look_at_matrix2)
-    leave_question_text_w = GL_wraper(leave_question_rect, leave_question_text_texel, None, shader.projection, shader.look_at_matrix2)
-    quit_question_text_w = GL_wraper(quit_question_rect, quit_question_text_texel, None, shader.projection, shader.look_at_matrix2)
-    scores_text_w = GL_wraper(scores_rect, scores_text_texel, None, shader.projection, shader.look_at_matrix2)
+    menu_bg_w = GL_wraper(menu_bg_img_rect, menu_background_texel, None)
+    game_title_text_w = GL_wraper(title_rect, game_title_text_texel, None)
+    game_paused_text_w = GL_wraper(game_paused_rect, game_paused_text_texel, None)
+    settings_text_w = GL_wraper(settings_text_rect, settings_text_texel, None)
+    sound_volume_text_w = GL_wraper(sound_volume_rect, sound_volume_text_texel, None)
+    leave_question_text_w = GL_wraper(leave_question_rect, leave_question_text_texel, None)
+    quit_question_text_w = GL_wraper(quit_question_rect, quit_question_text_texel, None)
+    scores_text_w = GL_wraper(scores_rect, scores_text_texel, None, shader.projection)
 
-    new_game_button_w = GL_wraper(new_game_rect, new_game_button_texels, 0, shader.projection, shader.look_at_matrix2)
-    settings_button_w = GL_wraper(settings_rect, settings_button_texels, 0, shader.projection, shader.look_at_matrix2)
-    quit_button_w = GL_wraper(quit_rect, quit_button_texels, 0, shader.projection, shader.look_at_matrix2)
-    back_button_w = GL_wraper(back_rect, back_button_texels, 0, shader.projection, shader.look_at_matrix2)
-    resume_button_w = GL_wraper(resume_rect, resume_button_texels, 0, shader.projection, shader.look_at_matrix2)
-    leave_game_button_w = GL_wraper(leave_game_rect, leave_game_button_texels, 0, shader.projection, shader.look_at_matrix2)
-    effects_button_w = GL_wraper(effects_rect, effects_button_texels, 0, shader.projection, shader.look_at_matrix2)
-    music_button_w = GL_wraper(music_rect, music_button_texels, 0, shader.projection, shader.look_at_matrix2)
-    yes_button_w = GL_wraper(yes_rect, yes_button_texels, 0, shader.projection, shader.look_at_matrix2)
-    no_button_w = GL_wraper(no_rect, no_button_texels, 0, shader.projection, shader.look_at_matrix2)
+    new_game_button_w = GL_wraper(new_game_rect, new_game_button_texels, 0)
+    settings_button_w = GL_wraper(settings_rect, settings_button_texels, 0)
+    quit_button_w = GL_wraper(quit_rect, quit_button_texels, 0)
+    back_button_w = GL_wraper(back_rect, back_button_texels, 0)
+    resume_button_w = GL_wraper(resume_rect, resume_button_texels, 0)
+    leave_game_button_w = GL_wraper(leave_game_rect, leave_game_button_texels, 0)
+    effects_button_w = GL_wraper(effects_rect, effects_button_texels, 0)
+    music_button_w = GL_wraper(music_rect, music_button_texels, 0)
+    yes_button_w = GL_wraper(yes_rect, yes_button_texels, 0)
+    no_button_w = GL_wraper(no_rect, no_button_texels, 0)
 
-    sfx_slider_bar_w = GL_wraper(sfx_slider_bar_rect, slider_bar_texel, None, shader.projection, shader.look_at_matrix2)
-    music_slider_bar_w = GL_wraper(music_slider_bar_rect, slider_bar_texel, None, shader.projection, shader.look_at_matrix2)
+    sfx_slider_bar_w = GL_wraper(sfx_slider_bar_rect, slider_bar_texel, None)
+    music_slider_bar_w = GL_wraper(music_slider_bar_rect, slider_bar_texel, None)
 
     mask_slider_fill(sfx_slider_fill)
     mask_slider_fill(music_slider_fill)
@@ -232,11 +232,11 @@ def GL_wrap_menu_objects():
     sfx_slider_fill_texel = get_texture(sfx_slider_fill, texture[0])
     music_slider_fill_texel = get_texture(music_slider_fill, texture[1])
 
-    sfx_slider_fill_w = GL_wraper(sfx_slider_bar_rect, sfx_slider_fill_texel, None, shader.projection, shader.look_at_matrix2)
-    music_slider_fill_w = GL_wraper(music_slider_bar_rect, music_slider_fill_texel, None, shader.projection, shader.look_at_matrix2)
+    sfx_slider_fill_w = GL_wraper(sfx_slider_bar_rect, sfx_slider_fill_texel, None)
+    music_slider_fill_w = GL_wraper(music_slider_bar_rect, music_slider_fill_texel, None)
 
-    sfx_slider_pip_w = GL_wraper(sfx_slider_pip_rect, slider_pip_texel, None, shader.projection, shader.look_at_matrix2)
-    music_slider_pip_w = GL_wraper(music_slider_pip_rect, slider_pip_texel, None, shader.projection, shader.look_at_matrix2)
+    sfx_slider_pip_w = GL_wraper(sfx_slider_pip_rect, slider_pip_texel, None)
+    music_slider_pip_w = GL_wraper(music_slider_pip_rect, slider_pip_texel, None)
 
     BUTTON_GL_W = {NEW_GAME_BUTTON:new_game_button_w,
                    SETTINGS_BUTTON:settings_button_w,
@@ -874,10 +874,8 @@ def menu():
         draw_menu_elements()
         cursor.cursor.cursor_w.draw_object(2950)
         if ui_elements.fading_out:
-            ui_elements.fade_overlay_w.update_position((0, 0))
             ui_elements.fade_out()
         elif ui_elements.fading_in:
-            ui_elements.fade_overlay_w.update_position((0, 0))
             ui_elements.fade_in()
 
         #Other

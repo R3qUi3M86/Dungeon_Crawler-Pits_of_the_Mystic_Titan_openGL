@@ -17,14 +17,12 @@ quad_vertices = np.array(quad_vertices, dtype=np.float32)
 quad_indices = np.array(quad_indices, dtype=np.uint32)
 
 class GL_wraper():
-    def __init__(self, rect, textures, anim_indices, proj_matrix, look_at_matrix):
+    def __init__(self, rect, textures, anim_indices):
         self.rect = rect
         self.color = [0, 0, 0, 1]
         self.textures = textures
         self.texture_index = [0, 0]
         self.anim_indices = anim_indices
-        self.projection = proj_matrix
-        self.look_at_matrix = look_at_matrix
         self.scale = [rect.width, rect.height, 1]
         self.pos_x=self.rect.centerx
         self.pos_y=screen_height//2-self.rect.centery
@@ -47,7 +45,7 @@ class GL_wraper():
         self.textures = textures
 
     def draw_object(self, depth):
-        translation = [self.pos_x,self.pos_y,depth]
+        translation = [self.pos_x, self.pos_y, depth]
         buffer_data = np.array(
             [self.color[0], self.color[1], self.color[2], self.color[3],
              translation[0], translation[1], translation[2],
