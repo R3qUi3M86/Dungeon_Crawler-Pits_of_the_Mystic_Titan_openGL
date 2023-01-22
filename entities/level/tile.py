@@ -345,7 +345,7 @@ class Tile(pygame.sprite.Sprite):
         
         elif self.wall_mode is SECONDARY_OVERLAY:
             if self.bottom_middle_wall_section() and self.TYPE is not ENTRANCE and self.TYPE is not EXIT:
-                self.z_offset = 20
+                self.z_offset = 10000-self.map_position[1]+48
                 if self.vicinity_matrix[1][0] not in WALL_LIKE or self.vicinity_matrix[2][0] not in WALL_LIKE and self.vicinity_matrix[2][1] not in LIQUIDS:
                     self.texture_index = [5,14]
                     return wall_bottom_middle_left_secondary
@@ -360,7 +360,7 @@ class Tile(pygame.sprite.Sprite):
                         self.texture_index = [5,16]
                         return wall_bottom_middle_secondary_02
 
-            self.z_offset = 2500
+            self.z_offset = 9950
             if self.bottom_upper_wall_section():
                 if self.vicinity_matrix[2][1] in WALL_LIKE:
                     if self.bottom_upper_left_corner_section():

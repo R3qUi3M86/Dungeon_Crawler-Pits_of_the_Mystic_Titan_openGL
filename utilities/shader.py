@@ -370,12 +370,12 @@ def create_menu_look_at_and_projection_matrix():
     global projection
     global look_at_matrix2
 
-    projection = pyrr.matrix44.create_orthogonal_projection_matrix(-screen_width//2, screen_width//2, -screen_height//2, screen_height//2, 0, 3000)
-    look_at_matrix2 = pyrr.matrix44.create_look_at(pyrr.Vector3([0, 0, 3000]), pyrr.Vector3([0, 0, 0]), pyrr.Vector3([0, 1, 0]))
+    projection = pyrr.matrix44.create_orthogonal_projection_matrix(-screen_width//2, screen_width//2, -screen_height//2, screen_height//2, 0, 10000)
+    look_at_matrix2 = pyrr.matrix44.create_look_at(pyrr.Vector3([0, 0, 10000]), pyrr.Vector3([0, 0, 0]), pyrr.Vector3([0, 1, 0]))
 
 def update_camera(camera_x, camera_y):
     global look_at_matrix1
 
-    look_at_matrix1 = pyrr.matrix44.create_look_at(pyrr.Vector3([camera_x, camera_y, 3000]), pyrr.Vector3([camera_x, camera_y, 0]), pyrr.Vector3([0, 1, 0]))
+    look_at_matrix1 = pyrr.matrix44.create_look_at(pyrr.Vector3([camera_x, camera_y, 10000]), pyrr.Vector3([camera_x, camera_y, 0]), pyrr.Vector3([0, 1, 0]))
     glUniformMatrix4fv(view_loc1, 1, GL_FALSE, look_at_matrix1)
     

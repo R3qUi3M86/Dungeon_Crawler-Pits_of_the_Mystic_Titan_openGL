@@ -217,7 +217,7 @@ def draw_ui():
     elif ui_elements.fading_out:
         ui_elements.fade_out()
 
-    cursor.cursor.cursor_w.draw_object(2995)
+    cursor.cursor.cursor_w.draw_object(9995)
 
 #Game initialization
 def start_new_game():
