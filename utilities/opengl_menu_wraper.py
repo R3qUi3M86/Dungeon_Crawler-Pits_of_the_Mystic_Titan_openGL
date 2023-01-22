@@ -41,38 +41,34 @@ class GL_wraper():
     def update_textures(self, textures):
         self.textures = textures
 
-    def draw_object(self, depth, switcher=0):
+    def draw_object(self, depth, alpha=1.0, switcher=0):
         self.translation = pyrr.matrix44.create_from_translation([self.pos_x,self.pos_y,depth])
         self.model = pyrr.matrix44.multiply(self.scale,self.translation)
-        self.model_arr = np.array(np.hstack([[0, 0, 0, 1], self.model.flatten(), [0,0]]), dtype=np.float32)
+        self.model_arr = np.array(np.hstack([[0, 0, 0, alpha], self.model.flatten(), [0,0]]), dtype=np.float32)
 
         glBindVertexArray(self.VAO)
         glBindTexture(GL_TEXTURE_2D_ARRAY, self.get_current_texture())
 
         glBindBuffer(GL_ARRAY_BUFFER, self.VBO[1])
         glBufferData(GL_ARRAY_BUFFER, self.model_arr.nbytes, self.model_arr, GL_STATIC_DRAW)
-
         
         glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(0))
         glVertexAttribDivisor(2, 1)
         
-        glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(16))
+        glVertexAttribPointer(3, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(16))
+        glVertexAttribDivisor(3, 1)
+        
+        glVertexAttribPointer(4, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(32))
         glVertexAttribDivisor(4, 1)
         
-        glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(32))
+        glVertexAttribPointer(5, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(48))
         glVertexAttribDivisor(5, 1)
         
-        glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(48))
+        glVertexAttribPointer(6, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(64))
         glVertexAttribDivisor(6, 1)
         
-        glVertexAttribPointer(7, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(64))
+        glVertexAttribPointer(7, 2, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(80))
         glVertexAttribDivisor(7, 1)
-        
-        glVertexAttribPointer(8, 2, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(80))
-        glVertexAttribDivisor(8, 1)
-        
-        # glVertexAttribPointer(9, 4, GL_FLOAT, GL_FALSE, 0, ctypes.c_void_p(88))
-        # glVertexAttribDivisor(9, 1)
 
         glUniform1i(shader.switcher_loc2, switcher)
 
@@ -86,7 +82,7 @@ class GL_wraper():
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, self.EBO)
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, quad_indices.nbytes, quad_indices, GL_STATIC_DRAW)
 
-        for i in range(9):
+        for i in range(8):
             glEnableVertexAttribArray(i)
         glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(0))
         glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(12))

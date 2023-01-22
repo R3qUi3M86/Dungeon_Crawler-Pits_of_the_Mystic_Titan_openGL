@@ -212,10 +212,9 @@ vertex_src2 = """
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec2 a_texture_uv;
 layout(location = 2) in vec4 a_color;
-layout(location = 3) in vec3 a_offset;
-layout(location = 4) in mat4 model;
-layout(location = 8) in vec2 a_tex_index;
-layout(location = 9) in vec4 a_effect_params;
+layout(location = 3) in mat4 model;
+layout(location = 7) in vec2 a_tex_index;
+layout(location = 8) in vec4 a_effect_params;
 
 uniform mat4 projection;
 uniform mat4 view;

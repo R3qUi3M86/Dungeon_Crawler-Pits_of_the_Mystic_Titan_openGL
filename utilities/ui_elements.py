@@ -235,7 +235,7 @@ def fade_in():
             fade_alpha = 0
     
     alpha = fade_alpha/255
-    fade_overlay_w.draw_object(2990, alpha, switcher=2)
+    fade_overlay_w.draw_object(2990, alpha, switcher=0)
 
 def fade_out():
     global fading_out
@@ -251,7 +251,7 @@ def fade_out():
             fade_alpha = 255
 
     alpha = fade_alpha/255
-    fade_overlay_w.draw_object(2990, alpha, switcher=2)
+    fade_overlay_w.draw_object(2990, alpha, switcher=0)
 
 def GL_wrap_fade_overlay():
     global fade_overlay_w
