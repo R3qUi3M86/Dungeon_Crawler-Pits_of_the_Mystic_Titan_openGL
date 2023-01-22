@@ -5,6 +5,7 @@ from pygame.constants import BLEND_ALPHA_SDL2
 from utilities.text_printer import *
 from utilities.constants import *
 from utilities import entity_manager
+from utilities.gui_manager import GuiManager
 from utilities import collision_manager
 from utilities import level_painter
 from utilities import util
@@ -28,6 +29,7 @@ playing_cutscene = False
 wall_drawing_mode = VISIBLE
 game_won_delay = 0
 game_won_delay_limit = 2
+gui_manager: GuiManager = None
 
 set_volume_for_all_sfx(SFX_VOLUME)
 set_music_volume(MUSIC_VOLUME)
@@ -222,16 +224,18 @@ def draw_ui():
 #Game initialization
 def start_new_game():
     global game_won_delay
+    global gui_manager
 
     cutscene_manager.reset_cutscene_flags()
     game_won_delay = 0
     entity_manager.clear_all_lists()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.levels[0] #level_painter.levels[2] #level_painter.test_map #
+    level_painter.level_layout = level_painter.levels[2] #level_painter.levels[2] #level_painter.test_map #
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
+    gui_manager = GuiManager(entity_manager.hero)
     t_ctrl.last_time = pygame.time.get_ticks()
     main_game_loop()
 

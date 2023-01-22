@@ -77,7 +77,7 @@ class Monster(pygame.sprite.Sprite):
         self.texture_no = [self.texture_index[1] * monster_sheet_index_map[self.NAME][0] + char_tex_index_start[self.NAME], 0]
         self.alpha_thresh = 0
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
-        self.translation_vector = [0,0,0,0]
+        self.translation_vector = [self.map_position[0],self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION,0,0]
         self.model = np.array([self.translation_vector, [0,0,0,0], scale_vector, [0,0,0,0]], np.float32).flatten()
 
         ###Object ID###
@@ -208,7 +208,7 @@ class Monster(pygame.sprite.Sprite):
 
     def update_render_model(self):
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
-        self.translation_vector = (self.map_position[0],self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION,0,0)
+        self.translation_vector = [self.map_position[0],self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION,0,0]
         self.model = [self.translation_vector[0], self.translation_vector[1], self.translation_vector[2], 0, 0,0,0,0, scale_vector[0],scale_vector[1],scale_vector[2],0,0,0,0,0]
     
     def update_position_and_detect_collisions(self):
