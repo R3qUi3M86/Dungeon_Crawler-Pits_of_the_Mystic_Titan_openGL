@@ -212,18 +212,18 @@ vertex_src2 = """
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec2 a_texture_uv;
 layout(location = 2) in vec4 a_color;
-layout(location = 3) in mat4 model;
-layout(location = 7) in vec2 a_tex_index;
-layout(location = 8) in vec4 a_effect_params;
+layout(location = 3) in vec3 translation;
+layout(location = 4) in vec3 scale;
+layout(location = 5) in vec2 a_tex_index;
+layout(location = 6) in vec4 a_effect_params;
 
 uniform mat4 projection;
 uniform mat4 view;
 
 out vec4 v_color;
 out vec2 v_texture;
-out vec3 crnt_pos;
-out float z_texture;
-out float z_alpha_map;
+out float z_texture0;
+out float z_texture1;
 out vec4 effect_params;
 
 mat4 BuildTranslation(vec3 delta)
@@ -250,15 +250,14 @@ mat4 BuildScale(vec3 delta){
 
 void main()
 {
-    mat4 calc_model = model;
-    crnt_pos = vec3(calc_model * vec4(a_position, 1.0f));
-    gl_Position = projection * view * vec4(crnt_pos, 1.0);
+    mat4 model = BuildTranslation(translation) * BuildScale(scale);
+    gl_Position = projection * view * model * vec4(a_position, 1.0f);
     v_texture = a_texture_uv;
     v_color = a_color;
     effect_params = a_effect_params;
  
-    z_texture = a_tex_index.x;
-    z_alpha_map = a_tex_index.y;
+    z_texture0 = a_tex_index.x;
+    z_texture1 = a_tex_index.y;
     effect_params = vec4(0);
 }
 """
@@ -269,9 +268,8 @@ fragment_src2 = """
 
 in vec4 v_color;
 in vec2 v_texture;
-in vec3 crnt_pos;
-in float z_texture;
-in float z_alpha_map;
+in float z_texture0;
+in float z_texture1;
 in vec4 effect_params;
 
 out vec4 out_color;
@@ -283,7 +281,7 @@ void main()
 {
     if (switcher == 0){
         float effectNo = effect_params[3];
-        vec4 texel = texture(s_texture, vec3(v_texture, z_texture));
+        vec4 texel = texture(s_texture, vec3(v_texture, z_texture0));
        
         texel.a = texel.a * v_color.a;
         if (texel.a < 0.05){
