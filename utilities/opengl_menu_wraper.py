@@ -1,20 +1,9 @@
-import pyrr
 from OpenGL.GL import *
 import numpy as np
 from settings import *
 from utilities import shader
 from utilities.constants import *
-
-#Geometry definitions   XYZ             UV
-quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,
-                  0.5, -0.5, 0.0,   1.0, 0.0,
-                  0.5,  0.5, 0.0,   1.0, 1.0,
-                 -0.5,  0.5, 0.0,   0.0, 1.0]
-
-quad_indices = [0, 1, 2, 2, 3, 0]
-
-quad_vertices = np.array(quad_vertices, dtype=np.float32)
-quad_indices = np.array(quad_indices, dtype=np.uint32)
+from primitives.quad import *
 
 class GL_wraper():
     def __init__(self, rect, textures, anim_indices):

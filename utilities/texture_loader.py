@@ -30,8 +30,3 @@ def get_texture(img : Surface, texture, mode=GL_LINEAR):
     glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0, img.get_width(), img.get_height(), 1, GL_RGBA,  GL_UNSIGNED_BYTE, img_data)
 
     return texture
-
-def update_texture(GL_wraped_obj, img):
-    texture = glGenTextures(1)
-    new_texture = get_texture(img, texture, GL_NEAREST)
-    GL_wraped_obj.update_textures(new_texture)

@@ -80,7 +80,6 @@ TYPE_CHARACTER = 1
 TYPE_ITEM = 2
 TYPE_EFFECT = 3
 TYPE_PROJECTILE = 4
-TYPE_UIELEM = 5
 
 ##### Monsters #####
 ETTIN = "ettin"
@@ -174,6 +173,18 @@ PROJECTILE_DICT = {EMERALD_CROSSBOW:CROSSBOW_BOLT,
                    SPIKE_BALL:SPIKE_SHARD, 
                    WHIRLWIND_SPELL:WHIRLWIND, 
                    RED_ORB_SPELL:RED_ORB}
+
+##### GUI Elements #####
+CONSUMABLE_ITEM = "consumable gui item image"
+WEAPON_ITEM = "weapon gui item image"
+WEAP_CONS_BG = "weapon gui background"
+PLAYER_HEALTH = "player health bar"
+BOSS_HEALTH = "boss health bar"
+AMMO_COUNTER_TEXT = "ammo counter text"
+USE_COUNTER_TEXT = "use counter text"
+MESSAGE_TEXT = "game info message text"
+
+STATIC_GUI = [WEAPON_ITEM, CONSUMABLE_ITEM, WEAP_CONS_BG, PLAYER_HEALTH, BOSS_HEALTH]
 
 #######################
 ##### Level Tiles #####

@@ -1,28 +1,16 @@
 from OpenGL.GL import *
 import numpy as np
-import pyrr
 from utilities import shader
 from utilities import level_painter
-from utilities.constants import HIDDEN, TYPE_CHARACTER, TYPE_EFFECT, TYPE_ITEM, TYPE_PROJECTILE, TYPE_TILE, TYPE_UIELEM, VISIBLE
+from utilities.constants import HIDDEN, TYPE_CHARACTER, TYPE_EFFECT, TYPE_ITEM, TYPE_PROJECTILE, TYPE_TILE, VISIBLE
 from utilities.texture_array_loader import get_array_texture
-from utilities.texture_loader import get_texture
-from images.level.cave_images import wall_top_left_concave_hidden
+from primitives.quad import *
 from utilities.profile import profile
 
-#Geometry definitions   XYZ             UV       OFFSET XYZ
-quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,
-                  0.5, -0.5, 0.0,   1.0, 0.0,
-                  0.5,  0.5, 0.0,   1.0, 1.0,
-                 -0.5,  0.5, 0.0,   0.0, 1.0]
-
-quad_indices = [0, 1, 2, 2, 3, 0]
-
-quad_vertices = np.array(quad_vertices, dtype=np.float32)
-quad_indices = np.array(quad_indices, dtype=np.uint32)
 
 #####Array objects and buffers#####
-VAO = glGenVertexArrays(6)
-VBO = glGenBuffers(7)
+VAO = glGenVertexArrays(5)
+VBO = glGenBuffers(6)
 EBO = glGenBuffers(1)
 
 tilesVAO = VAO[TYPE_TILE]
@@ -30,8 +18,7 @@ charVAO = VAO[TYPE_CHARACTER]
 itemVAO = VAO[TYPE_ITEM]
 effectVAO = VAO[TYPE_EFFECT]
 projVAO = VAO[TYPE_PROJECTILE]
-uielemVAO = VAO[TYPE_UIELEM]
-VAOlist = [tilesVAO, charVAO, itemVAO, effectVAO, projVAO, uielemVAO]
+VAOlist = [tilesVAO, charVAO, itemVAO, effectVAO, projVAO]
 
 quadVBO = VBO[0]
 tile_inst_VBO = VBO[1]
@@ -39,9 +26,8 @@ char_inst_VBO = VBO[2]
 item_inst_VBO = VBO[3]
 effect_inst_VBO = VBO[4]
 projectile_inst_VBO = VBO[5]
-ui_inst_VBO = VBO[6]
 
-textures = glGenTextures(6)
+textures = glGenTextures(5)
 
 ADD = "add_instance"
 REMOVE = "remove_instance"

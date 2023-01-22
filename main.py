@@ -217,6 +217,8 @@ def draw_ui():
     elif ui_elements.fading_out:
         ui_elements.fade_out()
 
+    cursor.cursor.cursor_w.draw_object(2995)
+
 #Game initialization
 def start_new_game():
     global game_won_delay
@@ -290,7 +292,6 @@ def main_game_loop():
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
         draw_sprites()
         draw_ui()
-        cursor.cursor.cursor_w.draw_object(2995)
 
         ################
         ####Debuging####
