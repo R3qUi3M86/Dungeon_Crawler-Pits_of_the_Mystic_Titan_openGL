@@ -215,7 +215,7 @@ layout(location = 2) in vec4 a_color;
 layout(location = 3) in vec3 translation;
 layout(location = 4) in vec3 scale;
 layout(location = 5) in vec2 a_tex_index;
-layout(location = 6) in vec4 a_effect_params;
+layout(location = 6) in vec4 a_effect_params; //currently not used
 
 uniform mat4 projection;
 uniform mat4 view;
@@ -254,8 +254,6 @@ void main()
     gl_Position = projection * view * model * vec4(a_position, 1.0f);
     v_texture = a_texture_uv;
     v_color = a_color;
-    effect_params = a_effect_params;
- 
     z_texture0 = a_tex_index.x;
     z_texture1 = a_tex_index.y;
     effect_params = vec4(0);

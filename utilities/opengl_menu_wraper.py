@@ -5,7 +5,7 @@ from settings import *
 from utilities import shader
 from utilities.constants import *
 
-#Geometry definitions   XYZ             UV       OFFSET XYZ
+#Geometry definitions   XYZ             UV
 quad_vertices = [-0.5, -0.5, 0.0,   0.0, 0.0,
                   0.5, -0.5, 0.0,   1.0, 0.0,
                   0.5,  0.5, 0.0,   1.0, 1.0,
@@ -44,24 +44,29 @@ class GL_wraper():
 
     def draw_object(self, depth, alpha=1.0, switcher=0):
         self.color[3] = alpha
-        buffer_data = np.array(np.hstack([self.color, [self.pos_x, self.pos_y, depth], self.scale, [0,0]]), dtype=np.float32)
+        buffer_data = np.array(
+            [self.color[0], self.color[1], self.color[2], self.color[3], 
+             self.pos_x, self.pos_y, depth, 
+             self.scale[0], self.scale[1], self.scale[2], 
+             0, 0], 
+             dtype=np.float32)
 
         glBindVertexArray(self.VAO)
         glBindTexture(GL_TEXTURE_2D_ARRAY, self.get_current_texture())
 
-        glBufferData(GL_ARRAY_BUFFER, buffer_data.nbytes, buffer_data, GL_STATIC_DRAW)
+        glBufferData(GL_ARRAY_BUFFER, buffer_data.nbytes, buffer_data, GL_DYNAMIC_DRAW)
         
         glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 48, ctypes.c_void_p(0))
-        glVertexAttribDivisor(2, 1) #Cannot delete that?
+        glVertexAttribDivisor(2, 1)
         
         glVertexAttribPointer(3, 3, GL_FLOAT, GL_FALSE, 48, ctypes.c_void_p(16))
-        glVertexAttribDivisor(3, 1) #Cannot delete that?
+        glVertexAttribDivisor(3, 1)
         
         glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, 48, ctypes.c_void_p(28))
-        glVertexAttribDivisor(4, 1) #Cannot delete that?
+        glVertexAttribDivisor(4, 1)
         
         glVertexAttribPointer(5, 2, GL_FLOAT, GL_FALSE, 48, ctypes.c_void_p(40))
-        glVertexAttribDivisor(5, 1) #Cannot delete that?
+        glVertexAttribDivisor(5, 1)
 
         glUniform1i(shader.switcher_loc2, switcher)
         glDrawElements(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None)
@@ -79,6 +84,7 @@ class GL_wraper():
         glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(0))
         glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(12))
         glBindBuffer(GL_ARRAY_BUFFER, self.VBO[1])
+
 
     def get_current_texture(self):
         if self.anim_indices == None:
