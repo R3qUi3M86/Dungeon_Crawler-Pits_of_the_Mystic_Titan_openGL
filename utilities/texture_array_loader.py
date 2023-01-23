@@ -18,9 +18,10 @@ from utilities.constants import *
 
 texture_no = 0
 
-def get_array_texture(texture, object_type=TYPE_TILE):
+def get_array_texture(object_type=TYPE_TILE):
     global texture_no
 
+    texture = glGenTextures(1)
     texture_no = 0
     
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture)
@@ -91,7 +92,7 @@ def get_array_texture(texture, object_type=TYPE_TILE):
 
     elif object_type in STATIC_GUI:
         glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, sheet_cell_size_array[0], sheet_cell_size_array[1], sum(sheet_index_map_array), 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
-        create_gui_texture(img, sheet_index_map_array, sheet_cell_size_array)
+        create_gui_texture(img_array, sheet_index_map_array, sheet_cell_size_array)
 
     return texture
 

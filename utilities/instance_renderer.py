@@ -28,7 +28,7 @@ item_inst_VBO = VBO[3]
 effect_inst_VBO = VBO[4]
 projectile_inst_VBO = VBO[5]
 
-textures = glGenTextures(5)
+textures = []
 
 ADD = "add_instance"
 REMOVE = "remove_instance"
@@ -80,7 +80,7 @@ for i, objectVAO in enumerate(VAOlist):
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO)
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, quad_indices.nbytes, quad_indices, GL_STATIC_DRAW)
 
-    textures[i] = get_array_texture(textures[i], i)
+    textures.append(get_array_texture(i))
 
     for j in range(12):
         glEnableVertexAttribArray(j)

@@ -195,15 +195,6 @@ def display_narrator_text():
         narrator_text_display_timer = 0
         del cutscene_manager.narrator_text[0]
 
-def get_selected_weapon_image():
-    weapon = entity_manager.hero.selected_weapon
-    return gui_images.inventory_weapons[HERO_WEAPONS.index(weapon)]
-
-def get_selected_consumable_image():
-    consumable = entity_manager.hero.selected_consumable
-    if consumable:
-        return gui_images.inventory_consumables[CONSUMABLES.index(consumable)]
-
 def format_ammo_text(ammo):
     if ammo != -1:
         if len(str(ammo)) == 1:
@@ -234,7 +225,7 @@ def fade_in():
             fade_alpha = 0
     
     alpha = fade_alpha/255
-    fade_overlay_w.draw_object(9990, alpha, switcher=0)
+    fade_overlay_w.draw_object(9995, alpha, switcher=0)
 
 def fade_out():
     global fading_out
@@ -250,7 +241,7 @@ def fade_out():
             fade_alpha = 255
 
     alpha = fade_alpha/255
-    fade_overlay_w.draw_object(9990, alpha, switcher=0)
+    fade_overlay_w.draw_object(9995, alpha, switcher=0)
 
 def GL_wrap_fade_overlay():
     global fade_overlay_w

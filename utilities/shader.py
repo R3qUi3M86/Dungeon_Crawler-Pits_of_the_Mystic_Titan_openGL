@@ -275,18 +275,39 @@ out vec4 out_color;
 uniform int switcher;
 uniform sampler2DArray s_texture;
 
+vec4 OverlayTexture1(vec4 texel){
+    if (z_texture1 != 0){
+        vec4 texel_z = texture(s_texture, vec3(v_texture, z_texture1));
+        if (texel_z.a > 0){
+            return texel_z;
+        }
+    }
+    return texel;    
+}
+
+vec4 SetAlpha(vec4 texel){
+    texel.a = texel.a * v_color.a;
+    return texel;
+}
+
+void DiscardTransparent(vec4 texel){
+    if (texel.a < 0.05){
+        discard;
+    }
+}
+
 void main()
 {
+    float effectNo = effect_params[3];
+    vec4 texel = texture(s_texture, vec3(v_texture, z_texture0));
+    texel = SetAlpha(texel);
+    
     if (switcher == 0){
-        float effectNo = effect_params[3];
-        vec4 texel = texture(s_texture, vec3(v_texture, z_texture0));
-       
-        texel.a = texel.a * v_color.a;
-        if (texel.a < 0.05){
-            discard;
-        }
-        out_color = texel;
+        texel = OverlayTexture1(texel);
     }
+
+    DiscardTransparent(texel);
+    out_color = texel;
 }
 """
 

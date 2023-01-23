@@ -15,7 +15,7 @@ gui_player_hp_bar_cell_size = [654,35]
 gui_boss_hp_bar_cell_size = [734, 46]
 
 gui_weapons_index_map = [3]
-gui_consumables_index_map = [5]
+gui_consumables_index_map = [6]
 gui_weap_cons_index_map = [2]
 gui_player_hp_bar_index_map = [1, 1, 1, 1, 1]
 gui_boss_hp_bar_index_map = [1, 1, 1]

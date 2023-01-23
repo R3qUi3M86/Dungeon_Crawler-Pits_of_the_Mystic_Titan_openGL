@@ -872,7 +872,7 @@ def menu():
         #Drawing
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
         draw_menu_elements()
-        cursor.cursor.cursor_w.draw_object(2950)
+        cursor.cursor.cursor_w.draw_object(2000)
         if ui_elements.fading_out:
             ui_elements.fade_out()
         elif ui_elements.fading_in:

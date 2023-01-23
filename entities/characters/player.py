@@ -1,8 +1,7 @@
 import pygame
 import random
-import math
-import pyrr
 import numpy as np
+from typing import Dict
 from settings import *
 from sounds import sound_player
 from utilities import t_ctrl
@@ -15,6 +14,7 @@ from utilities import collision_manager
 from images.characters.fighter_images import *
 from entities.colliders.collider import Collider
 from entities.items.item import Item
+
 
 IMAGE_DISPLAY_CORRECTION = 8 + 64
 
@@ -126,7 +126,7 @@ class Hero(pygame.sprite.Sprite):
         #Abilities and items list
         self.abilities = []
         self.items = []
-        self.consumables = {}
+        self.consumables: Dict[str, Item] = {}
         self.weapons = {SWORD:None, EMERALD_CROSSBOW:None, NECROLIGHT:None}
         self.ammo = {SWORD:0, EMERALD_CROSSBOW:0, NECROLIGHT:0}
         self.currency = {GOLD_COINS:0}

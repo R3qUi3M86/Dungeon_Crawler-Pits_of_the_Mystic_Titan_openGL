@@ -15,6 +15,7 @@ from utilities import cutscene_manager
 from utilities import t_ctrl
 from utilities import shader
 from utilities import instance_renderer
+from utilities import gui_renderer
 from sys import exit
 import settings
 from entities import cursor
@@ -199,8 +200,9 @@ def draw_sprites():
     instance_renderer.render_effects()
     instance_renderer.render_projectiles()
            
-def draw_ui():
+def draw_gui():
     glUseProgram(shader.gui_shader)
+    gui_renderer.render_static_elements(gui_manager.gui_static_elements)
     # screen.blit(ui_elements.central_light,(0,0))
     # ui_elements.draw_damage_overlay()
     # ui_elements.draw_health_bar()
@@ -219,7 +221,7 @@ def draw_ui():
     elif ui_elements.fading_out:
         ui_elements.fade_out()
 
-    cursor.cursor.cursor_w.draw_object(9995)
+    cursor.cursor.cursor_w.draw_object(9999)
 
 #Game initialization
 def start_new_game():
@@ -231,7 +233,7 @@ def start_new_game():
     entity_manager.clear_all_lists()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.levels[2] #level_painter.levels[2] #level_painter.test_map #
+    level_painter.level_layout = level_painter.levels[0] #level_painter.levels[2] #level_painter.test_map #
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
@@ -260,6 +262,7 @@ def main_game_loop():
         cursor.cursor.update(mode=cursor.MAP_MODE)
         entity_manager.update_all_objects_position_in_far_proximity()
         entity_manager.update_all_objects_in_far_proximity()
+        gui_manager.update_gui()
 
         #Events
         for event in pygame.event.get():
@@ -295,7 +298,7 @@ def main_game_loop():
         #Drawing
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
         draw_sprites()
-        draw_ui()
+        draw_gui()
 
         ################
         ####Debuging####
