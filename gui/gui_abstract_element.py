@@ -3,7 +3,7 @@ from utilities.constants import *
 
 
 class GuiElement():
-    def __init__(self, color, trans, scale, tex_ind, shader_effect, texture):
+    def __init__(self, color, trans, scale, tex_ind, shader_effect, texture=None):
         #GL buffer params
         self.color = color
         self.translation = trans

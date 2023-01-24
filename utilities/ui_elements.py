@@ -83,39 +83,6 @@ def draw_damage_overlay():
         entity_manager.hero.damage_timer = 0
         entity_manager.hero.has_taken_damage = False
 
-def draw_health_bar():
-    health_step = HEALTH_LENGTH / (entity_manager.hero.maxhealth)
-    missing_health = entity_manager.hero.maxhealth - entity_manager.hero.health
-
-    health_surface.fill((0,0,255))
-    health_surface.blit(gui_images.health_bar_health,(-health_step*missing_health,0))
-    health_surface.blit(gui_images.health_bar_health_mask,(0,0))
-    screen.blit(gui_images.outer_shadow, health_surf_rect)
-    screen.blit(gui_images.health_bar_empty, health_surf_rect)
-    screen.blit(health_surface, health_surf_rect)
-    screen.blit(gui_images.inner_shadow, health_surf_rect)
-
-def draw_boss_hp_bar():
-    health_step = BOSS_HP_LENGTH / (entity_manager.boss.maxhealth)
-    missing_health = entity_manager.boss.maxhealth - entity_manager.boss.health
-
-    boss_health_surface.fill((0,0,255))
-    boss_health_surface.blit(gui_images.boss_hp_bar_health,(-health_step*missing_health,0))
-    boss_health_surface.blit(gui_images.boss_hp_bar_mask,(0,0))
-    boss_health_surface.set_colorkey((0,0,255))
-    screen.blit(gui_images.boss_hp_bar_empty, boss_hp_bar_rect)
-    screen.blit(boss_health_surface, boss_hp_bar_rect)
-
-def draw_weapon_ammo_counter():
-    screen.blit(gui_images.ammo_counter_overlay2, AMMO_COUNTER_BOX_POS)
-    screen.blit(get_selected_weapon_image(), AMMO_WEAP_IMAGE_POS)
-    ammo = entity_manager.hero.ammo[entity_manager.hero.selected_weapon]
-    ammo_text = format_ammo_text(ammo)
-    if ammo_text != "INF":
-        display_ammo_runic_text(ammo_text, PALE_WHITE_COLOR, AMMO_NUMBER_POS[0], AMMO_NUMBER_POS[1])
-    else:
-        screen.blit(gui_images.infinity_sign, AMMO_INF_POS)
-
 def draw_consumable_counter():
     global consumable_use_image_index
 
