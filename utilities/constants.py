@@ -185,6 +185,7 @@ USE_COUNTER_TEXT = "use counter text"
 MESSAGE_TEXT = "game info message text"
 
 STATIC_GUI = [WEAPON_ITEM, CONSUMABLE_ITEM, WEAP_CONS_BG, PLAYER_HEALTH, BOSS_HEALTH]
+DYNAMIC_GUI = [AMMO_COUNTER_TEXT, USE_COUNTER_TEXT, MESSAGE_TEXT]
 
 #######################
 ##### Level Tiles #####

@@ -1,12 +1,10 @@
 import numpy as np
-from utilities.texture_array_loader import get_array_texture
 from utilities.constants import *
 
 
 class GuiElement():
-    def __init__(self, name, color, trans, scale, tex_ind, shader_effect):
+    def __init__(self, color, trans, scale, tex_ind, shader_effect, texture):
         #GL buffer params
-        self.NAME = name
         self.color = color
         self.translation = trans
         self.scale = scale
@@ -14,7 +12,7 @@ class GuiElement():
         self.shader_effect = shader_effect
 
         #Texture
-        self.texture = get_array_texture(self.NAME)
+        self.texture = texture
 
 
     def get_buffer_data(self):

@@ -7,6 +7,7 @@ gui_consumables   = pygame.image.load("images/ui/gui_consumables.png").convert_a
 gui_weap_cons_bg  = pygame.image.load("images/ui/gui_weap_cons_bg.png").convert_alpha()
 gui_player_hp_bar = pygame.image.load("images/ui/gui_player_hp_bar.png").convert_alpha()
 gui_boss_hp_bar   = pygame.image.load("images/ui/gui_boss_hp_bar.png").convert_alpha()
+gui_inf_sign      = pygame.image.load("images/ui/infinity.png").convert_alpha()
 
 gui_weapons_cell_size = [27,47]
 gui_consumables_cell_size = [35,35]

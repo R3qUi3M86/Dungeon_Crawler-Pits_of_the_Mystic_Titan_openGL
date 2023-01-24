@@ -3,8 +3,6 @@ from settings import *
 
 pygame.init()
 standard_font = pygame.font.Font(None,20)
-ammo_runic_font = pygame.font.Font("fonts/ComicRunes.ttf",34)
-pickup_runic_font = pygame.font.Font("fonts/DsRunenglish2-nR5O.ttf",18)
 runic2_font = pygame.font.Font("fonts/Dalek-7ZBB.ttf",30)
 runic3_font = pygame.font.Font("fonts/DsRunenglish2-nR5O.ttf",30)
 runic4_font = pygame.font.Font("fonts/NorseBold-2Kge.otf",30)

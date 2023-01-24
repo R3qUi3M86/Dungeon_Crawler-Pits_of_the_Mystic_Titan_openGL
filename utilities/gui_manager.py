@@ -5,6 +5,7 @@ from gui.gui_player_health import GuiPlayerHealth
 from gui.gui_boss_health import GuiBossHealth
 from gui.gui_weapon import GuiWeapon
 from gui.gui_consumable import GuiConsumable
+from gui.gui_weapon_counter import GuiWeaponCounter
 from gui.gui_weap_cons_bg import GuiWeaponConsBox, LEFT, RIGHT
 
 
@@ -22,7 +23,8 @@ class GuiManager():
     def gen_static_elements(self):
         return [GuiPlayerHealth(self.hero),
                 GuiWeaponConsBox(LEFT), GuiWeaponConsBox(RIGHT),
-                GuiConsumable(self.hero), GuiWeapon(self.hero)]
+                GuiConsumable(self.hero), GuiWeapon(self.hero),
+                GuiWeaponCounter(self.hero)]
 
     def add_boss_healh_bar(self, boss):
         self.gui_static_elements.append(GuiBossHealth(boss))

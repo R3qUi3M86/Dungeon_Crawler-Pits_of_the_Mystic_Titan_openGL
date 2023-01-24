@@ -27,33 +27,12 @@ fade_overlay = pygame.Surface((screen_width, screen_height))
 fade_overlay.fill((0,0,0))
 fade_overlay_rect = fade_overlay.get_rect()
 fade_overlay_rect.center = (0, 0)
-texture = glGenTextures(1)
-fade_overlay_texel = texture_loader.get_texture(fade_overlay, texture)
+fade_overlay_texel = texture_loader.get_texture(fade_overlay)
 fade_overlay_w: GL_wraper = None
 
 PALE_WHITE_COLOR = (180,200,200)
 PALE_ORANGE_COLOR = (210,200,150)
 
-HEALTH_BAR_POS = screen_width//2,screen_height-30
-HEALTH_BAR_SIZE = 654,35
-HEALTH_LENGTH = 644
-EMPTY_HEALH_BAR_X_POS = -654
-
-health_surface = pygame.Surface(HEALTH_BAR_SIZE)
-health_surface.set_colorkey((0,0,255))
-health_surf_rect = health_surface.get_rect()
-health_surf_rect.center = HEALTH_BAR_POS
-# gui_images.health_bar_health_mask.set_colorkey((0,255,0))
-# gui_images.health_bar_empty.set_colorkey((0,0,255))
-
-BOSS_HP_BAR_POS = screen_width//2, 35
-BOSS_HP_BAR_SIZE = 734, 46
-BOSS_HP_LENGTH = 666
-
-boss_health_surface = pygame.Surface(BOSS_HP_BAR_SIZE, pygame.SRCALPHA)
-
-# boss_hp_bar_rect = gui_images.boss_hp_bar_empty.get_rect()
-# boss_hp_bar_rect.center = BOSS_HP_BAR_POS
 
 AMMO_COUNTER_BOX_SIZE = 108, 82
 AMMO_COUNTER_BOX_POS = screen_width - AMMO_COUNTER_BOX_SIZE[0], screen_height - AMMO_COUNTER_BOX_SIZE[1]
@@ -72,7 +51,7 @@ CONSUMABLE_IMAGE_POS = CONSUMABLE_COUNTER_BOX_POS[0] + CONSUMABLE_IMAGE_OFFSET[0
 CONSUMABLE_NUMBER_OFFSET = -39, -6
 CONSUMABLE_NUMBER_POS = CONSUMABLE_IMAGE_POS[0] + CONSUMABLE_NUMBER_OFFSET[0], CONSUMABLE_IMAGE_POS[1] + CONSUMABLE_NUMBER_OFFSET[1]
 
-PICKUP_TEXT_POS = screen_width//2, HEALTH_BAR_POS[1] - 40
+# PICKUP_TEXT_POS = screen_width//2, HEALTH_BAR_POS[1] - 40
 PICKUP_TEXT = "You have found "
 
 # DARK_COLOR = (30,30,30)

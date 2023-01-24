@@ -228,9 +228,8 @@ def GL_wrap_menu_objects():
     mask_slider_fill(sfx_slider_fill)
     mask_slider_fill(music_slider_fill)
 
-    texture = glGenTextures(2)
-    sfx_slider_fill_texel = get_texture(sfx_slider_fill, texture[0])
-    music_slider_fill_texel = get_texture(music_slider_fill, texture[1])
+    sfx_slider_fill_texel = get_texture(sfx_slider_fill)
+    music_slider_fill_texel = get_texture(music_slider_fill)
 
     sfx_slider_fill_w = GL_wraper(sfx_slider_bar_rect, sfx_slider_fill_texel, None)
     music_slider_fill_w = GL_wraper(music_slider_bar_rect, music_slider_fill_texel, None)
@@ -294,16 +293,14 @@ def draw_settings_menu_elements():
         sfx_slider_pip_w.update_position((sfx_slider_pip_rect.center[0], screen_height//2 - sfx_slider_pip_rect.center[1]))
         mask_slider_fill(sfx_slider_fill)
         glDeleteTextures(1, [sfx_slider_fill_w.textures])
-        texture = glGenTextures(1)
-        sfx_slider_fill_w.textures = get_texture(sfx_slider_fill, texture)
+        sfx_slider_fill_w.textures = get_texture(sfx_slider_fill)
     
     if int(music_slider_pip_rect.center[0]) != int(get_slider_pip_rect_pos(MUSIC_PIP)[0]):
         music_slider_pip_rect.center = get_slider_pip_rect_pos(MUSIC_PIP)
         music_slider_pip_w.update_position((music_slider_pip_rect.center[0], screen_height//2 - music_slider_pip_rect.center[1]))
         mask_slider_fill(music_slider_fill)
         glDeleteTextures(1, [music_slider_fill_w.textures])
-        texture = glGenTextures(1)
-        music_slider_fill_w.textures = get_texture(music_slider_fill, texture)
+        music_slider_fill_w.textures = get_texture(music_slider_fill)
 
     sfx_slider_fill_w.draw_object(950)
     music_slider_fill_w.draw_object(950)

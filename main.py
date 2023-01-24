@@ -203,14 +203,6 @@ def draw_sprites():
 def draw_gui():
     glUseProgram(shader.gui_shader)
     gui_renderer.render_static_elements(gui_manager.gui_static_elements)
-    # screen.blit(ui_elements.central_light,(0,0))
-    # ui_elements.draw_damage_overlay()
-    # ui_elements.draw_health_bar()
-    # ui_elements.draw_weapon_ammo_counter()
-    # ui_elements.draw_consumable_counter()
-    # if entity_manager.boss and entity_manager.boss.health > 0:
-    #     ui_elements.draw_boss_hp_bar()
-
     # if len(entity_manager.picked_up_item_names) != 0 and not cutscene_manager.playing_cutscene:
     #     ui_elements.display_pickup_text()
     # elif len(cutscene_manager.narrator_text) != 0 and cutscene_manager.playing_cutscene:
@@ -221,8 +213,8 @@ def draw_gui():
     elif ui_elements.fading_out:
         ui_elements.fade_out()
 
-    if entity_manager.boss and not gui_manager.boss_hp_bar and entity_manager.boss.health > 0 and not cutscene_manager.playing_cutscene:
-        print("add")
+    if (entity_manager.boss and not gui_manager.boss_hp_bar and 
+        entity_manager.boss.health > 0 and not cutscene_manager.playing_cutscene):
         gui_manager.add_boss_healh_bar(entity_manager.boss)
 
     cursor.cursor.cursor_w.draw_object(9999)
@@ -237,7 +229,7 @@ def start_new_game():
     entity_manager.clear_all_lists()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.levels[3] #level_painter.levels[2] #level_painter.test_map #
+    level_painter.level_layout = level_painter.test_map #level_painter.levels[2] #level_painter.test_map #
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
