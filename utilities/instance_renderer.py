@@ -263,7 +263,7 @@ def generate_effect_instance_buffer(effect_sprites):
     effect_temp_inst_buffer = {}
 
     for sprite in effect_sprites:
-        effect_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, 10000-sprite.map_position[1]], 
+        effect_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, 10000-sprite.map_position[1]+sprite.z_offset], 
                                                         sprite.model, sprite.texture_no, TYPE_EFFECT, sprite.alpha_thresh, [0, 0, 0, 0]])
                                      
     update_effect_instance_buffer()
@@ -276,7 +276,7 @@ def update_effect_temp_instance_buffer(effect_sprite, flag):
         del effect_temp_inst_buffer[effect_sprite.id]
     
     elif flag == ADD:
-        effect_temp_inst_buffer[effect_sprite.id] = np.hstack([effect_sprite.color, [0, 0.5, 10000-effect_sprite.map_position[1]], 
+        effect_temp_inst_buffer[effect_sprite.id] = np.hstack([effect_sprite.color, [0, 0.5, 10000-effect_sprite.map_position[1]+effect_sprite.z_offset], 
                                                                effect_sprite.model, effect_sprite.texture_no, TYPE_EFFECT, effect_sprite.alpha_thresh, [0, 0, 0, 0]])
 
 def update_effect_instance_buffer():

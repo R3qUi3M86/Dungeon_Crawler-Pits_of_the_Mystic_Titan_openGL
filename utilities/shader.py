@@ -215,7 +215,7 @@ layout(location = 2) in vec4 a_color;
 layout(location = 3) in vec3 translation;
 layout(location = 4) in vec3 scale;
 layout(location = 5) in vec2 a_tex_index;
-layout(location = 6) in vec4 a_effect_params; //currently not used
+layout(location = 6) in vec4 a_effect_params;
 
 uniform mat4 projection;
 uniform mat4 view;
@@ -256,7 +256,7 @@ void main()
     v_color = a_color;
     z_texture0 = a_tex_index.x;
     z_texture1 = a_tex_index.y;
-    effect_params = vec4(0);
+    effect_params = a_effect_params;
 }
 """
 
@@ -275,14 +275,36 @@ out vec4 out_color;
 uniform int switcher;
 uniform sampler2DArray s_texture;
 
-vec4 OverlayTexture1(vec4 texel){
-    if (z_texture1 != 0){
-        vec4 texel_z = texture(s_texture, vec3(v_texture, z_texture1));
-        if (texel_z.a > 0){
-            return texel_z;
-        }
+vec4 OverlayTexture(vec4 texel, vec4 overlay_texel){ 
+    if (overlay_texel.a > 0){
+        texel.rgb *= texel.a; //premultiply source 
+        overlay_texel.rgb *= overlay_texel.a; //premultiply source 
+        vec4 finalCol;
+        finalCol.rgb = overlay_texel.rgb + (texel.rgb * (1 - overlay_texel.a));       
+        finalCol.a = overlay_texel.a + (texel.a * (1.0 - overlay_texel.a));
+        return finalCol;
     }
     return texel;    
+}
+
+vec4 GetTexture(float z_index){
+    if (z_index != 0){
+        return texture(s_texture, vec3(v_texture, z_index));
+    }
+}
+
+vec4 GetHpTexel(float hp, float max_hp, float bar_size){
+    float step = bar_size / max_hp;
+    float missing_hp = max_hp - hp;
+    float x_offset = step * missing_hp / bar_size;
+    vec2 tex_uv = vec2(v_texture.x + x_offset, v_texture.y);
+    
+    vec4 hp_texel = texture(s_texture, vec3(tex_uv, 1));
+    vec4 mask_texel = texture(s_texture, vec3(v_texture, 2));
+    if (mask_texel.a == 1.0){
+        return hp_texel;
+    }
+    return vec4(0);
 }
 
 vec4 SetAlpha(vec4 texel){
@@ -298,12 +320,20 @@ void DiscardTransparent(vec4 texel){
 
 void main()
 {
-    float effectNo = effect_params[3];
+    float effectNo = effect_params[0];
     vec4 texel = texture(s_texture, vec3(v_texture, z_texture0));
     texel = SetAlpha(texel);
     
-    if (switcher == 0){
-        texel = OverlayTexture1(texel);
+    if (effectNo == 1){
+        texel = OverlayTexture(texel, GetTexture(z_texture1));
+    }
+
+    if (effectNo == 2){
+        vec4 hp_texel = GetHpTexel(effect_params[1], effect_params[2], effect_params[3]);
+        texel = OverlayTexture(texel, hp_texel);
+        if (effect_params[3] == 634){
+            texel = OverlayTexture(texel, GetTexture(3));
+        }
     }
 
     DiscardTransparent(texel);

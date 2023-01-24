@@ -221,6 +221,10 @@ def draw_gui():
     elif ui_elements.fading_out:
         ui_elements.fade_out()
 
+    if entity_manager.boss and not gui_manager.boss_hp_bar and entity_manager.boss.health > 0 and not cutscene_manager.playing_cutscene:
+        print("add")
+        gui_manager.add_boss_healh_bar(entity_manager.boss)
+
     cursor.cursor.cursor_w.draw_object(9999)
 
 #Game initialization
@@ -233,7 +237,7 @@ def start_new_game():
     entity_manager.clear_all_lists()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.levels[0] #level_painter.levels[2] #level_painter.test_map #
+    level_painter.level_layout = level_painter.levels[3] #level_painter.levels[2] #level_painter.test_map #
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()

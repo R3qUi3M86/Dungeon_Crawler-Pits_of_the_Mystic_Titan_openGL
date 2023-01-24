@@ -54,8 +54,7 @@ class Effect(pygame.sprite.Sprite):
         self.texture_no = [self.static_texture_no, 0]
         self.anim_texture_index = 0
         self.alpha_thresh = 0
-        self.eff_z_offset = 0
-        self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1] + self.eff_z_offset
+        self.z_offset = 1
         self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0]))
         self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
 
@@ -63,19 +62,16 @@ class Effect(pygame.sprite.Sprite):
     def update(self):
         if self.NAME is not PORTAL_EFF:
             self.increment_animation_timer()
-            self.eff_z_offset = 5
         else:
             self.update_portal_animation()
         self.update_texture_no()
-
-        self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1] + self.eff_z_offset
 
     def update_texture_no(self):
         self.texture_no[0] = self.anim_texture_index + self.static_texture_no
 
     def update_portal_animation(self):
         if self.portal_is_opening:
-            self.eff_z_offset = -100
+            self.z_offset = -100
             self.animation_index += ((effect_anim_len[self.NAME]-1)/(self.portal_opening_duration*60)) * t_ctrl.dt
             if self.animation_index >= (effect_anim_len[self.NAME]-1):
                 self.animation_index = (effect_anim_len[self.NAME]-2)
@@ -124,7 +120,7 @@ class Effect(pygame.sprite.Sprite):
     def add_portal_pulsating_effect(self):
         sec_eff = Effect(self.tile_index, self.NAME)
         sec_eff.set_open_duration(self.portal_open_duration)
-        sec_eff.eff_z_offset = -99
+        sec_eff.z_offset = -99
         sec_eff.portal_is_opening = False
         sec_eff.portal_is_open = True
         sec_eff.is_portal_sec_effect = True

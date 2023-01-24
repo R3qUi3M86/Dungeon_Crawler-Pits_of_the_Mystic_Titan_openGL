@@ -23,7 +23,7 @@ class GuiConsumable(GuiElement):
             [CONS_ELEM_POS_X, CONS_ELEM_POS_Y, 9991],
             [CONS_ELEM_SIZE[0], CONS_ELEM_SIZE[1], 1],
             [0, 0],
-            [0, 0, 0, 0])
+            [1, 0, 0, 0])
 
 
     def update(self):
