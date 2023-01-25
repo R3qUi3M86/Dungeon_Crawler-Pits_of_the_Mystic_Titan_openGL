@@ -9,6 +9,7 @@ from gui.gui_weapon_counter import GuiWeaponCounter
 from gui.gui_cons_counter import GuiConsumableCounter
 from gui.gui_weap_cons_bg import GuiWeaponConsBox, LEFT, RIGHT
 from gui.gui_main_text import GuiMainText
+from gui.gui_dmg_overlay import GuiDamageOverlay
 
 
 class GuiManager():
@@ -29,7 +30,7 @@ class GuiManager():
                 GuiWeaponConsBox(LEFT), GuiWeaponConsBox(RIGHT),
                 GuiConsumable(self.hero), GuiWeapon(self.hero),
                 GuiConsumableCounter(self.hero), GuiWeaponCounter(self.hero),
-                self.gui_main_text]
+                self.gui_main_text, GuiDamageOverlay(self.hero)]
 
 
     def append_pickup_items_queue(self, item):
