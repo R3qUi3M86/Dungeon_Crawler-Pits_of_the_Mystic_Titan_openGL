@@ -64,7 +64,7 @@ quit_question_rect.center = (0, 280)
 
 scores_text_w: GL_wraper = None
 scores_rect = scores_text.get_rect()
-scores_rect.center = (0, 0)
+scores_rect.center = (0, screen_height//2)
 
 #Button images and rects
 new_game_button_w: GL_wraper = None

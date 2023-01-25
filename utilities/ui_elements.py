@@ -1,24 +1,11 @@
-from time import time
-from OpenGL.GL import glGenTextures
 import pygame
 from settings import *
-from images.ui import gui_images
 from utilities.constants import *
 from utilities import entity_manager
 from utilities.text_printer import *
-from utilities import cutscene_manager
 from utilities import t_ctrl
 from utilities.opengl_menu_wraper import GL_wraper
 from utilities import texture_loader
-
-
-pickup_text_display_timer = 0
-pickup_text_display_timer_limit = 210
-
-narrator_text_display_timer = 0
-narrator_text_display_timer_limit = 240
-
-consumable_use_image_index = 0
 
 fading_in = False
 fading_out = False
@@ -32,24 +19,6 @@ fade_overlay_w: GL_wraper = None
 
 PALE_WHITE_COLOR = (180,200,200)
 PALE_ORANGE_COLOR = (210,200,150)
-
-
-AMMO_COUNTER_BOX_SIZE = 108, 82
-AMMO_COUNTER_BOX_POS = screen_width - AMMO_COUNTER_BOX_SIZE[0], screen_height - AMMO_COUNTER_BOX_SIZE[1]
-AMMO_WEAP_IMAGE_SIZE = 27, 47
-AMMO_WEAP_IMAGE_OFFSET = 22, 17
-AMMO_WEAP_IMAGE_POS = AMMO_COUNTER_BOX_POS[0] + AMMO_WEAP_IMAGE_OFFSET[0], AMMO_COUNTER_BOX_POS[1] + AMMO_WEAP_IMAGE_OFFSET[1]
-AMMO_NUMBER_OFFSET = 31, 0
-AMMO_NUMBER_POS = AMMO_WEAP_IMAGE_POS[0] + AMMO_NUMBER_OFFSET[0], AMMO_WEAP_IMAGE_POS[1] + AMMO_NUMBER_OFFSET[1]
-AMMO_INF_POS = AMMO_NUMBER_POS[0], AMMO_NUMBER_POS[1]+13
-
-CONSUMABLE_COUNTER_BOX_SIZE = 108, 82
-CONSUMABLE_COUNTER_BOX_POS = 0, screen_height - CONSUMABLE_COUNTER_BOX_SIZE[1]
-CONSUMABLE_IMAGE_SIZE = 35, 35
-CONSUMABLE_IMAGE_OFFSET = 54, 23
-CONSUMABLE_IMAGE_POS = CONSUMABLE_COUNTER_BOX_POS[0] + CONSUMABLE_IMAGE_OFFSET[0], CONSUMABLE_COUNTER_BOX_POS[1] + CONSUMABLE_IMAGE_OFFSET[1]
-CONSUMABLE_NUMBER_OFFSET = -39, -6
-CONSUMABLE_NUMBER_POS = CONSUMABLE_IMAGE_POS[0] + CONSUMABLE_NUMBER_OFFSET[0], CONSUMABLE_IMAGE_POS[1] + CONSUMABLE_NUMBER_OFFSET[1]
 
 # PICKUP_TEXT_POS = screen_width//2, HEALTH_BAR_POS[1] - 40
 PICKUP_TEXT = "You have found "
@@ -81,82 +50,7 @@ def draw_damage_overlay():
         entity_manager.hero.damage_timer += 0.02 * t_ctrl.dt
     if entity_manager.hero.damage_timer >= entity_manager.hero.damage_timer_limit:
         entity_manager.hero.damage_timer = 0
-        entity_manager.hero.has_taken_damage = False
-
-def draw_consumable_counter():
-    global consumable_use_image_index
-
-    screen.blit(gui_images.consumable_counter_overlay, CONSUMABLE_COUNTER_BOX_POS)
-    selected_consumable_image = get_selected_consumable_image()
-    if selected_consumable_image:
-        cooldown = entity_manager.hero.consumables[entity_manager.hero.selected_consumable].use_cooldown
-        cooldown_limit = entity_manager.hero.consumables[entity_manager.hero.selected_consumable].use_cooldown_limit
-        if cooldown == 0:
-            selected_consumable_image.set_alpha(255)
-        else:
-            selected_consumable_image.set_alpha(int(255*cooldown/cooldown_limit))
-
-        consumable_use_image = gui_images.consumable_use[int(consumable_use_image_index)]
-
-        screen.blit(selected_consumable_image, CONSUMABLE_IMAGE_POS)
-        if cooldown != 0 and cooldown < 0.4:
-            consumable_use_image_index += 0.1667 * t_ctrl.dt
-            screen.blit(consumable_use_image, CONSUMABLE_IMAGE_POS)
-        else:
-            consumable_use_image_index = 0
-
-        consumable = entity_manager.hero.consumables[entity_manager.hero.selected_consumable]
-        uses = consumable.quantity
-        consumable_text = format_consumable_text(uses)
-        display_ammo_runic_text(consumable_text, PALE_WHITE_COLOR, CONSUMABLE_NUMBER_POS[0], CONSUMABLE_NUMBER_POS[1])
-
-def display_pickup_text():
-    global pickup_text_display_timer
-
-    item_name = entity_manager.picked_up_item_names[0]
-    displayed_text = PICKUP_TEXT + item_name
-    if item_name in WEAPONS:
-        displayed_text += "!"
-    else:
-        displayed_text += "."
-
-    if pickup_text_display_timer < pickup_text_display_timer_limit:
-        display_pickup_runic_text(displayed_text, PALE_ORANGE_COLOR, PICKUP_TEXT_POS[0], PICKUP_TEXT_POS[1])
-        pickup_text_display_timer += 1 * t_ctrl.dt
-    
-    else:
-        pickup_text_display_timer = 0
-        del entity_manager.picked_up_item_names[0]
-    
-def display_narrator_text():
-    global narrator_text_display_timer
-
-    text = cutscene_manager.narrator_text[0]
-
-    if narrator_text_display_timer < narrator_text_display_timer_limit:
-        display_pickup_runic_text(text, PALE_ORANGE_COLOR, PICKUP_TEXT_POS[0], PICKUP_TEXT_POS[1])
-        narrator_text_display_timer += 1 * t_ctrl.dt
-    
-    else:
-        narrator_text_display_timer = 0
-        del cutscene_manager.narrator_text[0]
-
-def format_ammo_text(ammo):
-    if ammo != -1:
-        if len(str(ammo)) == 1:
-            return "  "+str(ammo)
-        elif len(str(ammo)) == 2:
-            return " "+str(ammo)
-        else:
-            return str(ammo)
-    else:
-        return "INF"
-
-def format_consumable_text(uses):
-    if len(str(uses)) == 1:
-        return " "+str(uses)
-    elif len(str(uses)) == 2:
-        return str(uses)
+        entity_manager.hero.has_taken_damage = False 
 
 def fade_in():
     global fading_in

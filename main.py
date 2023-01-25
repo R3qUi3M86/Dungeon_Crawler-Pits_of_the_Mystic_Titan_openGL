@@ -1,7 +1,7 @@
 import pygame
+import settings
+
 from OpenGL.GL import *
-import math
-from pygame.constants import BLEND_ALPHA_SDL2
 from utilities.text_printer import *
 from utilities.constants import *
 from utilities import entity_manager
@@ -17,7 +17,6 @@ from utilities import shader
 from utilities import instance_renderer
 from utilities import gui_renderer
 from sys import exit
-import settings
 from entities import cursor
 from sounds.sound_player import *
 from utilities.profile import profile
@@ -203,10 +202,6 @@ def draw_sprites():
 def draw_gui():
     glUseProgram(shader.gui_shader)
     gui_renderer.render_static_elements(gui_manager.gui_static_elements)
-    # if len(entity_manager.picked_up_item_names) != 0 and not cutscene_manager.playing_cutscene:
-    #     ui_elements.display_pickup_text()
-    # elif len(cutscene_manager.narrator_text) != 0 and cutscene_manager.playing_cutscene:
-    #     ui_elements.display_narrator_text()
 
     if ui_elements.fading_in:
         ui_elements.fade_in()
@@ -214,8 +209,11 @@ def draw_gui():
         ui_elements.fade_out()
 
     if (entity_manager.boss and not gui_manager.boss_hp_bar and 
-        entity_manager.boss.health > 0 and not cutscene_manager.playing_cutscene):
+        not cutscene_manager.playing_cutscene):
         gui_manager.add_boss_healh_bar(entity_manager.boss)
+
+    if (entity_manager.boss and entity_manager.boss.health <= 0):
+        gui_manager.remove_boss_healh_bar()
 
     cursor.cursor.cursor_w.draw_object(9999)
 
@@ -229,11 +227,13 @@ def start_new_game():
     entity_manager.clear_all_lists()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.levels[2] #level_painter.levels[2] #level_painter.test_map #
+    level_painter.level_layout = level_painter.test_map #level_painter.levels[2] #level_painter.test_map #
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
     gui_manager = GuiManager(entity_manager.hero)
+    cutscene_manager.gui_manager = gui_manager
+    entity_manager.gui_manager = gui_manager
     t_ctrl.last_time = pygame.time.get_ticks()
     main_game_loop()
 

@@ -8,15 +8,16 @@ from utilities import level_painter
 from utilities.level_painter import TILE_SIZE
 from utilities import menu
 from utilities import instance_renderer
+from utilities.instance_renderer import ADD
 from entities.level.level import *
 from entities.characters.monster import Monster
 from entities.characters.player import Hero
 from entities.effect import Effect
 from entities.items.item import Item
+from utilities.gui_manager import GuiManager
 from utilities.profile import profile
 
 entities_id = []
-picked_up_item_names = []
 usable_objects = []
 
 ##### Entities #####
@@ -24,6 +25,7 @@ usable_objects = []
 hero = Hero()
 all_monsters = []
 boss = None
+gui_manager: GuiManager = None
 
 level_matrix = [[]]
 primary_wall_matrix = [[]]
@@ -51,7 +53,7 @@ initial_far_proximity_secondary_wall_list = [] #For initial OpenGL rendering dur
 #Initialization
 def clear_all_lists():
     global entities_id
-    global picked_up_item_names
+    global gui_manager
     global usable_objects
     global all_monsters
     global boss
@@ -64,7 +66,6 @@ def clear_all_lists():
     global initial_far_proximity_secondary_wall_list
 
     entities_id = []
-    picked_up_item_names = []
     usable_objects = []
     all_monsters = []
     effect_list = []
@@ -75,6 +76,7 @@ def clear_all_lists():
     initial_far_proximity_primary_wall_list = []
     initial_far_proximity_secondary_wall_list = []
 
+    gui_manager = None
     boss = None
 
 def create_new_player():
@@ -1039,7 +1041,7 @@ def remove_item_from_the_map(item):
 
 def give_item_to_player(item, notify=True):
     if notify:
-        append_picked_item_names_list(item)
+        gui_manager.append_pickup_items_queue(item)
 
     if item.is_weapon:
         hero.ammo[item.NAME] += item.ammo
@@ -1067,17 +1069,6 @@ def give_item_to_player(item, notify=True):
     elif item.NAME is LICH_EYE:
         hero.items.append(item)
 
-def append_picked_item_names_list(item):
-    text = item.NAME
-    if item.is_ammo:
-        text = text + f" (+{item.ammo} shots)"
-    elif item.is_currency:
-        if item.quantity > 1:
-            text = text + f" (+{item.quantity} coins)"
-        else:
-            text = text + f" (+{item.quantity} coin)"
-
-    picked_up_item_names.append(text)
 
 def use_consumable_item():
     selected_consumable_name = hero.selected_consumable

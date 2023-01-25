@@ -104,9 +104,9 @@ class Item(pygame.sprite.Sprite):
         self.texture_no = [self.static_texture_no, 0]
         self.anim_texture_index = 0
         self.alpha_thresh = 0
-        self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
         self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0]))
         self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
+        self.z_offset = 2
 
     #Updates
     def update(self):
@@ -124,8 +124,6 @@ class Item(pygame.sprite.Sprite):
             self.bleed_off_speed()
             self.increment_destruction_animation_timer()
             self.update_texture_no()
-
-        self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
 
     def update_position(self, vector=None):
         if vector:

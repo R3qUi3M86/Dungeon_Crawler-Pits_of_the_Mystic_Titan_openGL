@@ -226,7 +226,7 @@ def generate_item_instance_buffer(item_sprites):
     item_temp_inst_buffer = {}
 
     for sprite in item_sprites:
-        item_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, 10000-sprite.map_position[1]], 
+        item_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, 10000-sprite.map_position[1]+sprite.z_offset], 
                                                            sprite.model, sprite.texture_no, TYPE_ITEM, sprite.alpha_thresh, [0, 0, 0, 0]])
 
     update_item_instance_buffer()
@@ -239,7 +239,7 @@ def update_item_temp_instance_buffer(item_sprite, flag):
         del item_temp_inst_buffer[item_sprite.id]
     
     elif flag == ADD:
-        item_temp_inst_buffer[item_sprite.id] = np.hstack([item_sprite.color, [0, 0.5, 10000-item_sprite.map_position[1]], 
+        item_temp_inst_buffer[item_sprite.id] = np.hstack([item_sprite.color, [0, 0.5, 10000-item_sprite.map_position[1]+item_sprite.z_offset], 
                                                            item_sprite.model, item_sprite.texture_no, TYPE_ITEM, item_sprite.alpha_thresh, [0, 0, 0, 0]])
 
 def update_item_instance_buffer():

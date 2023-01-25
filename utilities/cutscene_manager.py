@@ -5,7 +5,9 @@ from utilities import t_ctrl
 from entities.effect import Effect
 from sounds import sound_player
 
+
 narrator_text = ["You have played this game too long mortal!","Are you ready to die???", "(Spell Chanting)"]
+gui_manager = None
 
 playing_cutscene = False
 
@@ -57,12 +59,15 @@ def play_boss_entry_cutscene():
             sound_player.fadeout_music()
             deactivate_all_monsters()
             narrator_voice_lines[0].play()
+            gui_manager.set_narrator_text_queue([narrator_text[0]])
         elif voice_line_timer >= 5 and not narrator_line_1: 
             narrator_line_1 = True
             narrator_voice_lines[1].play()
+            gui_manager.set_narrator_text_queue([narrator_text[1]])
         elif voice_line_timer >= 8.5 and not narrator_line_2: 
             narrator_line_2 = True
             narrator_voice_lines[2].play()
+            gui_manager.set_narrator_text_queue([narrator_text[2]])
         elif voice_line_timer >= 12:
             init_cutscene_animation = True
         voice_line_timer += 0.02 * t_ctrl.dt
