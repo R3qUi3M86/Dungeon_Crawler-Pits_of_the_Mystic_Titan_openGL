@@ -7,7 +7,7 @@ from sys import exit
 from entities import cursor
 from images.menu.menu_images import *
 from sounds import sound_player
-from utilities import ui_elements
+from utilities import fade_overlay
 from utilities import shader
 from utilities.opengl_menu_wraper import GL_wraper
 
@@ -622,7 +622,7 @@ def enter_selected_option(used_button):
     elif used_button == NEW_GAME_BUTTON:
         sound_player.fadeout_music()
         settings.starting_new_game = True
-        ui_elements.fading_out = True
+        fade_overlay.fading_out = True
         game_won = False
         entering_game = True
         in_game = True
@@ -658,7 +658,7 @@ def enter_selected_option(used_button):
             sound_player.fadeout_music()
             in_game = False
             going_to_main_menu = True
-            ui_elements.fading_out = True
+            fade_overlay.fading_out = True
         else:
             pygame.quit()
             exit()
@@ -684,13 +684,13 @@ def menu():
         click = False
         rclick = False
 
-        if entering_game and ui_elements.fading_out == False:
+        if entering_game and fade_overlay.fading_out == False:
             entering_game = False
             pause_menu = True
             main_menu = False
             break
 
-        if going_to_main_menu and ui_elements.fading_out == False:
+        if going_to_main_menu and fade_overlay.fading_out == False:
             sound_player.play_music(-1)
             going_to_main_menu = False
             yes_or_no_menu = False
@@ -702,7 +702,7 @@ def menu():
                 pygame.quit()
                 exit()
                 
-            if not ui_elements.fading_out:
+            if not fade_overlay.fading_out:
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_UP:
                         cycle_options_up()
@@ -734,7 +734,7 @@ def menu():
                         dragging_music_pip = False
 
         #Buttons animation
-        if not ui_elements.fading_out:
+        if not fade_overlay.fading_out:
             if main_menu:
                 if new_game_rect.collidepoint(m_x, m_y):
                     if BUTTON_ANIM_INDICES[NEW_GAME_BUTTON] == 0:
@@ -863,17 +863,17 @@ def menu():
         descend_animation_on_not_selected_buttons(m_x,m_y)
 
         #Background animation
-        if not ui_elements.fading_out:
+        if not fade_overlay.fading_out:
             animate_background()
 
         #Drawing
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
         draw_menu_elements()
         cursor.cursor.cursor_w.draw_object(2000)
-        if ui_elements.fading_out:
-            ui_elements.fade_out()
-        elif ui_elements.fading_in:
-            ui_elements.fade_in()
+        if fade_overlay.fading_out:
+            fade_overlay.fade_out()
+        elif fade_overlay.fading_in:
+            fade_overlay.fade_in()
 
         #Other
         pygame.display.flip()

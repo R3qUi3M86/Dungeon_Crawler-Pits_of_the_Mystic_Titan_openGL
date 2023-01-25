@@ -7,7 +7,6 @@ from sounds import sound_player
 from utilities import t_ctrl
 from utilities import combat_manager
 from utilities import util
-from utilities.text_printer import *
 from utilities.constants import *
 from utilities import entity_manager
 from utilities import collision_manager

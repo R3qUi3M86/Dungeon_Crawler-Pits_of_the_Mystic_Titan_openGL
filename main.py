@@ -2,14 +2,13 @@ import pygame
 import settings
 
 from OpenGL.GL import *
-from utilities.text_printer import *
 from utilities.constants import *
 from utilities import entity_manager
 from utilities.gui_manager import GuiManager
 from utilities import collision_manager
 from utilities import level_painter
 from utilities import util
-from utilities import ui_elements
+from utilities import fade_overlay
 from utilities import menu
 from utilities import cutscene_manager
 from utilities import t_ctrl
@@ -142,7 +141,6 @@ def use_consumable():
 
 def pause_mouse_input():
     global mouse_input_pause
-
     mouse_input_pause = True
 
 def resurrect_player():
@@ -155,19 +153,47 @@ def resurrect_player():
         entity_manager.hero.is_corpse = False
         entity_manager.hero.health = entity_manager.hero.maxhealth
 
+def check_keyboard_events():
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
+            pygame.quit()
+            exit()
+        
+        if event.type == pygame.KEYDOWN and not collision_manager.moving_to_next_level and not menu.game_won:
+            if event.key == pygame.K_TAB:
+                toggle_wall_drawing_mode()
+            elif event.key == pygame.K_1:
+                switch_weapon(0)
+            elif event.key == pygame.K_2:
+                switch_weapon(1)
+            elif event.key == pygame.K_3:
+                switch_weapon(2)
+            elif event.key == pygame.K_f:
+                entity_manager.use_puzzle()
+            elif event.key == pygame.K_SPACE:
+                use_consumable()
+            elif event.key == pygame.K_p:
+                resurrect_player()
+            elif event.key == pygame.K_ESCAPE:
+                menu.menu()
+                pause_mouse_input()
+                if settings.starting_new_game:
+                    start_new_game()
+
 def check_next_level_travel():
-    if collision_manager.moving_to_next_level and not ui_elements.fading_out and not ui_elements.fading_in:
-        ui_elements.fading_out = True
-    elif collision_manager.moving_to_next_level and ui_elements.fading_in:
+    if collision_manager.moving_to_next_level and not fade_overlay.fading_out and not fade_overlay.fading_in:
+        fade_overlay.fading_out = True
+    elif collision_manager.moving_to_next_level and fade_overlay.fading_in:
         collision_manager.moving_to_next_level = False
         start_next_level()
 
 def check_win_conditions():
     global game_won_delay
 
-    if menu.game_won and not ui_elements.fading_out and not ui_elements.fading_in:
+    if menu.game_won and not fade_overlay.fading_out and not fade_overlay.fading_in:
         if game_won_delay >= game_won_delay_limit:
-            ui_elements.fading_out = True
+            fade_overlay.fading_out = True
             game_won_delay = 0
             fadeout_music()
         else:
@@ -176,7 +202,7 @@ def check_win_conditions():
                 cutscene_manager.destroy_all_projectiles()
             game_won_delay += 0.02 * t_ctrl.dt
 
-    elif menu.game_won and ui_elements.fading_in:
+    elif menu.game_won and fade_overlay.fading_in:
         play_music(-1)
         menu.pause_menu = False
         menu.scores_menu = True
@@ -203,10 +229,10 @@ def draw_gui():
     glUseProgram(shader.gui_shader)
     gui_renderer.render_static_elements(gui_manager.gui_static_elements)
 
-    if ui_elements.fading_in:
-        ui_elements.fade_in()
-    elif ui_elements.fading_out:
-        ui_elements.fade_out()
+    if fade_overlay.fading_in:
+        fade_overlay.fade_in()
+    elif fade_overlay.fading_out:
+        fade_overlay.fade_out()
 
     if (entity_manager.boss and not gui_manager.boss_hp_bar and 
         not cutscene_manager.playing_cutscene):
@@ -261,33 +287,7 @@ def main_game_loop():
         gui_manager.update_gui()
 
         #Events
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
-                pygame.quit()
-                exit()
-            
-            if event.type == pygame.KEYDOWN and not collision_manager.moving_to_next_level and not menu.game_won:
-                if event.key == pygame.K_TAB:
-                    toggle_wall_drawing_mode()
-                elif event.key == pygame.K_1:
-                    switch_weapon(0)
-                elif event.key == pygame.K_2:
-                    switch_weapon(1)
-                elif event.key == pygame.K_3:
-                    switch_weapon(2)
-                elif event.key == pygame.K_f:
-                    entity_manager.use_puzzle()
-                elif event.key == pygame.K_SPACE:
-                    use_consumable()
-                elif event.key == pygame.K_p:
-                    resurrect_player()
-                elif event.key == pygame.K_ESCAPE:
-                    menu.menu()
-                    pause_mouse_input()
-                    if settings.starting_new_game:
-                        start_new_game()
-        
+        check_keyboard_events()
         check_win_conditions()
         check_next_level_travel()
         
@@ -299,23 +299,9 @@ def main_game_loop():
         ################
         ####Debuging####
         ################
-        #debug_text(f"{entity_manager.hero.map_position}")
-        # debug_text(f"{entity_manager.hero.tile_index}",x = 10, y = 30)
-        #debug_text(f"109 pos: {entity_manager.hero.direct_proximity_collision_tiles[1].map_position}",x = 10, y = 30)
-        #debug_text(f"{entity_manager.hero.tile_index}", x=10, y=30)
-        # debug_text(f"hero map pos: {entity_manager.hero.map_position}",x = 10, y = 45)
-        #debug_text(f"mon 0 pos: {entity_manager.get_entity_sprite_by_id(1).position}",x = 10, y = 45)
-        #debug_text(f"mon 0 map_pos: {entity_manager.get_entity_sprite_by_id(1).map_position}",x = 10, y = 60)
-        #debug_text(f"mon 0 tile_index: {entity_manager.get_entity_sprite_by_id(1).tile_index}", x=10, y=75)
-        #debug_text(f"mon 0 current_tile_map_pos: {entity_manager.get_entity_sprite_by_id(1).map_position}",x = 10, y = 75)s
-        # debug_text(f"mon 0 prvous_tile_map_pos: {entity_manager.get_entity_sprite_by_id(0).previous_tile_position}",x = 10, y = 75)
-        # debug_text(f"mon 0 map_pos: {entity_manager.get_entity_sprite_by_id(0).map_position}",x = 10, y = 90)
-        # debug_text(f"mon 1 map_pos: {entity_manager.get_entity_sprite_by_id(1).tile_index}",x = 10, y = 90)
-
         #util.increment_print_matrix_timer(entity_manager.far_proximity_level_sprite_matrix, "S")
         #util.increment_print_matrix_timer(entity_manager.level_sprites_matrix, "S", True)
-        #print(entity_manager.get_entity_sprite_by_id(34).tile_index)
-        # util.increment_print_matrix_timer(entity_manager.far_proximity_entity_matrix, "S")
+        #util.increment_print_matrix_timer(entity_manager.far_proximity_entity_matrix, "S")
 
         #Other
         increment_ambient_sound_timer()
@@ -332,7 +318,7 @@ def main():
     shader.prepare_GL_env()
     cursor.cursor.GL_wrap_cursor_object()
     menu.GL_wrap_menu_objects()
-    ui_elements.GL_wrap_fade_overlay()
+    fade_overlay.GL_wrap_fade_overlay()
     menu.menu()
     start_new_game()
 

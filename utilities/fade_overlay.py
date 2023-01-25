@@ -1,8 +1,6 @@
 import pygame
 from settings import *
 from utilities.constants import *
-from utilities import entity_manager
-from utilities.text_printer import *
 from utilities import t_ctrl
 from utilities.opengl_menu_wraper import GL_wraper
 from utilities import texture_loader
@@ -16,8 +14,6 @@ fade_overlay_rect = fade_overlay.get_rect()
 fade_overlay_rect.center = (0, 0)
 fade_overlay_texel = texture_loader.get_texture(fade_overlay)
 fade_overlay_w: GL_wraper = None
-
-# central_light = gui_images.central_light6
 
 def fade_in():
     global fading_in
