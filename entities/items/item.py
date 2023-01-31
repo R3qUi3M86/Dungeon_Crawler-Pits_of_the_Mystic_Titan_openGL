@@ -165,7 +165,7 @@ class Item(pygame.sprite.Sprite):
                 if self.tile_index != self.prevous_tile_index:
                     self.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(self.tile_index)
                     self.direct_proximity_collision_tiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix)
-                    entity_manager.move_entity_in_all_matrices(self.id, ITEM, self.prevous_tile_index, self.tile_index)
+                    entity_manager.move_entity_in_all_matrices(self, self.prevous_tile_index, self.tile_index)
                     self.prevous_tile_index = self.tile_index
 
                 self.update_colliders_position()

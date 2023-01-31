@@ -270,28 +270,7 @@ def init_static_GL_buffers():
     instance_renderer.generate_tile_instance_buffer(initial_far_proximity_secondary_wall_list, mode=instance_renderer.SEC_TILES)
     instance_renderer.merge_tile_buffers()
 
-#Getters
-def get_entity_by_id_from_matrix_cell(entity_id, tile_index, entity_type):
-    if entity_type == MONSTER:
-        for entity in all_entity_matrix[tile_index[0]][tile_index[1]]:
-            if entity.TYPE is MONSTER and entity.id == entity_id:
-                return entity
-    
-    elif entity_type == PLAYER:
-        for entity in all_entity_matrix[tile_index[0]][tile_index[1]]:
-            if entity.TYPE is PLAYER and entity.id == entity_id:
-                return entity
-
-    elif entity_type == ITEM:
-        for entity in all_entity_matrix[tile_index[0]][tile_index[1]]:
-            if entity.TYPE is ITEM and entity.id == entity_id:
-                return entity
-
-    elif entity_type == PROJECTILE:
-        for entity in all_entity_matrix[tile_index[0]][tile_index[1]]:
-            if entity.TYPE is PROJECTILE and entity.id == entity_id:
-                return entity
-    
+#Getters   
 def get_direct_proximity_objects_list(matrix, object_type = IMPASSABLE_TILES):
     if object_type == IMPASSABLE_TILES:
         direct_proximity_impassable_tiles = []
@@ -921,9 +900,7 @@ def get_diagonal_corrected_far_proximity_index_matrix(y_offset):
     return matrix
 
 #Entity matrix movement
-def move_entity_in_all_matrices(entity_id, entity_type, old_tile_index, new_tile_index):
-    entity = get_entity_by_id_from_matrix_cell(entity_id, old_tile_index, entity_type)
-
+def move_entity_in_all_matrices(entity, old_tile_index, new_tile_index):
     all_entity_matrix[old_tile_index[0]][old_tile_index[1]].remove(entity)
     all_entity_matrix[new_tile_index[0]][new_tile_index[1]].append(entity)
 

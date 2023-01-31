@@ -270,7 +270,7 @@ class Monster(pygame.sprite.Sprite):
             self.direct_proximity_items = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, ITEM)
             self.direct_proximity_projectiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, PROJECTILE)
             entity_manager.update_all_nearby_monsters_and_self_direct_proximity_monsters_lists(self.direct_proximity_index_matrix)
-            entity_manager.move_entity_in_all_matrices(self.id, MONSTER, self.prevous_tile_index, self.tile_index)
+            entity_manager.move_entity_in_all_matrices(self, self.prevous_tile_index, self.tile_index)
             self.prevous_tile_index = self.tile_index
 
     def update_decisions(self):

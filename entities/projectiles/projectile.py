@@ -164,7 +164,7 @@ class Projectile(pygame.sprite.Sprite):
                     self.direct_proximity_wall_like_tiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, WALL_LIKE)
                     self.direct_proximity_characters = self.get_direct_proximity_characters_list()
                     self.direct_proximity_coolidable_items = self.get_direct_proximity_colidable_items()
-                    entity_manager.move_entity_in_all_matrices(self.id, PROJECTILE, self.prevous_tile_index, self.tile_index)
+                    entity_manager.move_entity_in_all_matrices(self, self.prevous_tile_index, self.tile_index)
                     self.prevous_tile_index = self.tile_index
               
                 # if self.leaving_far_proximity_matrix_margin():
