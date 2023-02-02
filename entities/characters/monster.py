@@ -79,6 +79,11 @@ class Monster(pygame.sprite.Sprite):
         self.translation_vector = [self.map_position[0],self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION,0,0]
         self.model = np.array([self.translation_vector, [0,0,0,0], scale_vector, [0,0,0,0]], np.float32).flatten()
 
+        ### Lights ###
+        self.is_light_source = False
+
+        ### Shadows ###
+
         ###Object ID###
         self.id = util.generate_entity_id()
 

@@ -1,7 +1,7 @@
 import pyrr
 
 
-from OpenGL.GL import glUniformMatrix4fv, glGetUniformLocation, glUseProgram, glClearColor, glEnable, glBlendFunc, GL_DEPTH_TEST, GL_VERTEX_SHADER, GL_FRAGMENT_SHADER, GL_BLEND, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_FALSE
+from OpenGL.GL import glUniformMatrix4fv, glGetUniformLocation, glUseProgram, glClearColor, glEnable, glBlendFunc, glUniform1f, GL_DEPTH_TEST, GL_VERTEX_SHADER, GL_FRAGMENT_SHADER, GL_BLEND, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_FALSE
 from OpenGL.GL.shaders import compileProgram, compileShader
 from settings import screen_width, screen_height
 
@@ -56,7 +56,7 @@ mat4 BuildScale(vec3 delta){
 void main()
 {
     mat4 calc_model;
-    if (a_object_type == 1 || a_object_type == 4){
+    if (a_object_type == 1 || a_object_type == 4 || a_object_type == 2){
         mat4 translation = BuildTranslation(model[0].xyz);
         mat4 rotation = BuildRotation(model[1].xyz);
         mat4 scale = BuildScale(model[2].xyz);
@@ -109,10 +109,10 @@ uniform float lightIntensity[100];
 uniform float alpha;
 uniform float ambientLight;
 uniform int lightSourceCount;
-uniform vec3 lightPos[100];
+uniform vec2 lightPos[100];
 
-float calcPointLight(vec3 lightPos, float lightIntensity, vec2 lightShape){
-    vec3 light_dir = normalize(abs(lightPos - crnt_pos));
+float calcPointLight(vec2 lightPos, float lightIntensity, vec2 lightShape){
+    vec2 light_dir = normalize(abs(lightPos.xy - crnt_pos.xy));
     float fi = atan(light_dir.y/light_dir.x);
     float var1 = lightShape.y*cos(fi);
     float var2 = lightShape.x*sin(fi);
@@ -174,7 +174,7 @@ void main()
         if (texel.a < 0.05){
             discard;
         }
-        out_color = texel;
+        out_color = texel * vec4(diffuse, diffuse, diffuse, 1.0f);
     }
     else if (switcher == 1){
         out_color = v_color;
@@ -188,7 +188,7 @@ void main()
         if (texel.a < 0.05){
             discard;
         }
-        out_color = texel * lightColor * diffuse;
+        out_color = texel;
     }
     else if (switcher == 4){
         vec4 alpha_map_texel = texture(s_texture, vec3(v_texture, z_alpha_map));
@@ -201,7 +201,7 @@ void main()
         if (texel.a < 0.8){
             discard;
         }
-        out_color = texel * lightColor * diffuse;
+        out_color = texel;
     }
 }
 """
@@ -388,7 +388,7 @@ def prepare_GL_env():
     gui_shader = compileProgram(compileShader(vertex_src2, GL_VERTEX_SHADER), compileShader(fragment_src2, GL_FRAGMENT_SHADER))
 
     glUseProgram(entity_shader)
-    glClearColor(0.098039,0.090196,0.086274,1)
+    glClearColor(0,0,0,1)
     glEnable(GL_DEPTH_TEST)
     glEnable(GL_BLEND)
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
@@ -407,6 +407,7 @@ def prepare_GL_env():
     lght_src_count1 = glGetUniformLocation(entity_shader, "lightSourceCount")
 
     glUniformMatrix4fv(proj_loc1, 1, GL_FALSE, projection)
+    glUniform1f(ambient_lght_loc1, 0.3)
 
     glUseProgram(gui_shader)
 

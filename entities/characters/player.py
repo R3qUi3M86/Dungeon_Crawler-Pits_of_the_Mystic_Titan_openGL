@@ -47,6 +47,13 @@ class Hero(pygame.sprite.Sprite):
         self.translation_vector = [0,0,0,1]
         self.model = np.array([self.translation_vector, [0,0,0,0], scale_vector,[0,0,0,0]], np.float32).flatten()
 
+        ### Lights ###
+        self.is_light_source = True
+        self.light_shape = [1500, 820.5]
+        self.light_intensity = 1
+
+        ### Shadows ###
+
         ###Object ID###
         self.id = PLAYER_ID
 
@@ -84,7 +91,7 @@ class Hero(pygame.sprite.Sprite):
         self.wall_hider_collider_tertiary = Collider((self.map_position[0], self.map_position[1] -48), self.id, WALL_HIDER3)
 
         #Sprite lists
-        self.entity_collider_sprites     = [self.entity_collider_omni,self.entity_collider_nw,self.entity_collider_ne,self.entity_collider_sw,self.entity_collider_se, self.wall_hider_collider_primary, self.wall_hider_collider_secondary, self.wall_hider_collider_tertiary]
+        self.entity_collider_sprites = [self.entity_collider_omni,self.entity_collider_nw,self.entity_collider_ne,self.entity_collider_sw,self.entity_collider_se, self.wall_hider_collider_primary, self.wall_hider_collider_secondary, self.wall_hider_collider_tertiary]
 
         ###General variables###
         #Status flags

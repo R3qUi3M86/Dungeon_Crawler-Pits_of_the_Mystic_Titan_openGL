@@ -159,6 +159,3 @@ def reset_cutscene_flags():
     boss_entry_animation_timer = 0
     boss = None
     portal_effect = None
-
-
-

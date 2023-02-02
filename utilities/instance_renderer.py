@@ -72,6 +72,12 @@ projectile_inst_buffer = None
 projectile_temp_inst_buffer = None
 projectile_inst_arr_len = None
 
+###LIGHTS
+lights_count = 0
+lights_shape = []
+lights_pos = []
+lights_intensity = []
+
 #Quad buffer bindings and common atrib pointers
 for i, objectVAO in enumerate(VAOlist):
     glBindVertexArray(objectVAO)
@@ -89,6 +95,27 @@ for i, objectVAO in enumerate(VAOlist):
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 20, ctypes.c_void_p(12))
 
     glBindBuffer(GL_ARRAY_BUFFER, VBO[i+1])
+
+
+###Lights vars
+def reset_lights():
+    global lights_count
+    global lights_pos
+    global lights_shape
+    global lights_intensity
+
+    lights_count = 0
+    lights_shape = []
+    lights_pos = []
+    lights_intensity = []
+
+
+def set_lights():
+    glUniform1i(shader.lght_src_count1, lights_count)
+    glUniform2fv(shader.light_pos_loc1, lights_count, lights_pos)
+    glUniform2fv(shader.light_shape_loc1, lights_count, lights_shape)
+    glUniform1fv(shader.light_intensity_loc1, lights_count, lights_intensity)
+
 
 ###Instance buffer data
 #Tiles
@@ -197,6 +224,10 @@ def bind_tile_instance_buffer(wall_drawing_mode):
 #Characters
 def generate_character_instance_buffer(character_sprites):
     global character_inst_buffer
+    global lights_count
+    global lights_pos
+    global lights_shape
+    global lights_intensity
     
     character_inst_buffer = []
 
@@ -204,6 +235,12 @@ def generate_character_instance_buffer(character_sprites):
         character_inst_buffer += [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0.5, 10000-sprite.map_position[1], 
                                   sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], sprite.model[8], sprite.model[9], sprite.model[10], sprite.model[11],0,0,0,0,
                                   sprite.texture_no[0], sprite.texture_no[1], TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect[0], sprite.shader_effect[1], sprite.shader_effect[2], sprite.shader_effect[3]]
+        if sprite.is_light_source:
+            lights_count += 1
+            lights_pos.append([sprite.model[0], sprite.model[1]+sprite.IMAGE_DISPLAY_CORRECTION])
+            lights_shape.append(sprite.light_shape)
+            lights_intensity.append(sprite.light_intensity)
+
     update_character_instance_buffer()
 
 def update_character_instance_buffer():
@@ -222,12 +259,22 @@ def bind_character_instance_buffer():
 #Items
 def generate_item_instance_buffer(item_sprites):
     global item_temp_inst_buffer
-    
+    global lights_count
+    global lights_pos
+    global lights_shape
+    global lights_intensity
+
     item_temp_inst_buffer = {}
 
     for sprite in item_sprites:
         item_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, 10000-sprite.map_position[1]+sprite.z_offset], 
                                                            sprite.model, sprite.texture_no, TYPE_ITEM, sprite.alpha_thresh, [0, 0, 0, 0]])
+
+        if sprite.is_light_source:
+            lights_count += 1
+            lights_pos.append([sprite.model[0], sprite.model[1]+sprite.IMAGE_DISPLAY_CORRECTION])
+            lights_shape.append(sprite.light_shape)
+            lights_intensity.append(sprite.light_intensity)
 
     update_item_instance_buffer()
 
@@ -386,19 +433,3 @@ def render_projectiles():
     glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, projectile_inst_arr_len) 
  
-def set_lights():
-    # light_source_color = [1.0, 1.0, 1.0]
-    # light_pos = pyrr.Vector3([0.0,0.0,1.0])
-
-    # light_translation = pyrr.matrix44.create_from_translation(pyrr.Vector3([light_pos[0],light_pos[1],light_pos[2]]))
-    # quad_translation = pyrr.matrix44.create_from_translation(pyrr.Vector3([0,0,0]))
-
-    # scale = pyrr.matrix44.create_from_scale(pyrr.Vector3([1, 1, 1]))
-    # scale2 = pyrr.matrix44.create_from_scale(pyrr.Vector3([0.1, 0.1, 0.1]))
-
-    # glUniform3f(light_color_loc, light_source_color[0], light_source_color[1], light_source_color[2])
-    # glUniform2f(light_shape_loc, 8.0, 4.4)
-    # glUniform1f(light_intensity_loc, 1)
-    # glUniform1f(ambient_lght_loc, 0.2)
-    # glUniform1i(lght_src_count, 3)
-    pass

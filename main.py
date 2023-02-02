@@ -219,11 +219,13 @@ def draw_sprites():
     if cutscene_manager.playing_cutscene:
         cutscene_manager.play_cutscene(BOSS_ENTRY)
 
+    instance_renderer.set_lights()
     instance_renderer.render_level_tiles(wall_drawing_mode)
     instance_renderer.render_characters()
     instance_renderer.render_items()
     instance_renderer.render_effects()
     instance_renderer.render_projectiles()
+    instance_renderer.reset_lights()
            
 def draw_gui():
     glUseProgram(shader.gui_shader)
@@ -299,7 +301,7 @@ def main_game_loop():
         ################
         ####Debuging####
         ################
-        #util.increment_print_matrix_timer(entity_manager.far_proximity_level_sprite_matrix, "S")
+        #util.increment_print_matrix_timer(entity_manager.far_proximity_level_matrix, "S")
         #util.increment_print_matrix_timer(entity_manager.level_sprites_matrix, "S", True)
         #util.increment_print_matrix_timer(entity_manager.far_proximity_entity_matrix, "S")
 
