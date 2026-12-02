@@ -10,7 +10,7 @@ MUSIC_VOLUME = 0.05
 ambient_sound_timer_limit = 40
 ambient_sound_timer = 0
 
-pygame.mixer.pre_init(44100, -16, 1, 512)
+pygame.mixer.pre_init(48000, -16, 1, 512)
 pygame.mixer.init()
 
 ###Music

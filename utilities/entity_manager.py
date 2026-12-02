@@ -89,7 +89,7 @@ def initialize_game():
     initialize_player()
     initialize_all_entities_matrix()
     generate_items()
-    # fill_map_with_monsters(20)
+    fill_map_with_monsters(20)
     generate_monsters()
     update_far_proximity_matrices_and_lists()
     finish_init()

@@ -255,7 +255,7 @@ def start_new_game():
     entity_manager.clear_all_lists()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.test_map #level_painter.levels[2] #level_painter.test_map #
+    level_painter.level_layout = level_painter.test_map #level_painter.levels[0] #level_painter.levels[2]  #
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
@@ -272,6 +272,9 @@ def start_next_level():
     level_painter.level_layout = level_painter.levels[next_level_index]
     play_music(next_level_index)
     entity_manager.initialize_game()
+    gui_manager = GuiManager(entity_manager.hero)
+    cutscene_manager.gui_manager = gui_manager
+    entity_manager.gui_manager = gui_manager
     t_ctrl.last_time = pygame.time.get_ticks()
     main_game_loop()
 
