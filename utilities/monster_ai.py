@@ -257,8 +257,9 @@ class Ai:
 
     #Combat decisions timer
     def increment_attack_decision_timer(self):
-        self.attack_decision_timer += 0.02 * self.monster.reflex * t_ctrl.dt
-        if self.attack_decision_timer >= self.attack_decision_timer_limit:
+        #the wind-up (telegraph): seconds per monster (monster.WINDUP_DICT), shown by its tell before the strike
+        self.attack_decision_timer += 0.01667 * t_ctrl.dt
+        if self.attack_decision_timer >= self.monster.windup:
             self.monster.is_preparing_attack = False
             self.monster.is_attacking = True
             self.monster.attack_can_be_interrupted = True

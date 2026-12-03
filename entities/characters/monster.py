@@ -56,7 +56,6 @@ SELECTED_WEAPON_DICT = {ETTIN:ETTIN_MACE, DARK_BISHOP:BISHOP_MAGIC_MISSILE, IRON
 WEAPON_NAMES_DICT = {ETTIN:[ETTIN_MACE], DARK_BISHOP:[BISHOP_MAGIC_MISSILE], IRON_LICH:[SPIKE_BALL_SPELL,WHIRLWIND_SPELL,RED_ORB_SPELL]}
 ABILITIES_DICT = {ETTIN:[None], DARK_BISHOP:[FLYING, TELEPORT_BLUR], IRON_LICH:[FLYING, SUMMON_MONSTER]}
 SPEED_DICT = {ETTIN:1.7, DARK_BISHOP:1.5, IRON_LICH:1.8}
-REFLEX_DICT = {ETTIN:2, DARK_BISHOP:2.2, IRON_LICH:3.6}
 #Knockback physics. Every hero hit pushes a monster a little; heavy hits launch it into walls, other monsters or lava
 KNOCKBACK_RESISTANCE_DICT = {ETTIN:1.0, DARK_BISHOP:1.2, IRON_LICH:0.15}  #multiplier on the distance received
 STUNNABLE_DICT = {ETTIN:True, DARK_BISHOP:True, IRON_LICH:False}
@@ -72,6 +71,17 @@ LAVA_FALL_SEARCH = 3           #tiles around the touched lava tile searched for 
 LAVA_SINK_EFFECT = 5           #shader effect: procedural sink (utilities/shader.py)
 LAVA_SINK_LIGHT = (260, 1.6, (1.0, 0.45, 0.12), 20)  #radius, peak intensity, colour, height of the splash light
 SECONDS_PER_FRAME = 0.01667
+#Telegraphs and recovery: a readable wind-up (Ettin holds its raised club, Bishop's hands glow green, Lich's eyes),
+#a fast strike, then a recovery window where the monster is open
+WINDUP_DICT = {ETTIN:0.6, DARK_BISHOP:0.55, IRON_LICH:0.45}  #s
+RECOVERY_DICT = {ETTIN:0.6, DARK_BISHOP:0.6, IRON_LICH:0.6}  #s
+RECOVERY_DAMAGE_MULT = 1.5
+WINDUP_POSE = [ETTIN]  #monsters that hold their first attack frame during the wind-up
+BISHOP_HAND_LIGHT_COLOR = (0.45, 1.0, 0.5)
+BISHOP_HAND_LIGHT_RADIUS = 170
+BISHOP_HAND_LIGHT_INTENSITY = 1.15
+BISHOP_HAND_HEIGHT = 55      #px above the Bishop's ground point
+BISHOP_HAND_FORWARD = 12     #ground px in front of it, along the facing direction
 
 monster_sheet_index_map = {ETTIN: ettin_sheet_index_map, DARK_BISHOP: bishop_sheet_index_map, IRON_LICH: lich_sheet_index_map}
 anim_texture_offset = {ETTIN: ettin_anim_texture_offset, DARK_BISHOP: bishop_anim_texture_offset, IRON_LICH: lich_anim_texture_offset}
@@ -192,7 +202,6 @@ class Monster(pygame.sprite.Sprite):
 
 
         #Combat
-        self.reflex = REFLEX_DICT[name]
         self.base_damage = BASE_DAMAGE_DICT[name]
         self.x_melee_range = X_MELEE_RANGE_DICT[name]
         self.y_melee_range = Y_MELEE_RANGE_DICT[name]
@@ -224,6 +233,11 @@ class Monster(pygame.sprite.Sprite):
         self.stun_timer = 0
         self.is_sinking = False
         self.sink_timer = 0
+
+        #Telegraph and recovery
+        self.windup = WINDUP_DICT[name]
+        self.is_recovering = False
+        self.recovery_timer = 0
         self.sink_drift = 0,0       #render offset while sinking: landing slide + depth below the surface
         self.lava_landing = 0,0
 
@@ -286,6 +300,9 @@ class Monster(pygame.sprite.Sprite):
         if self.is_dying:
             self.extra_lights = self.get_death_light()
             return
+        if self.NAME is DARK_BISHOP:
+            self.extra_lights = self.get_bishop_hand_light()
+            return
         if self.NAME is not IRON_LICH or not self.is_attacking or not self.is_living:
             self.extra_lights = []
             return
@@ -310,6 +327,24 @@ class Monster(pygame.sprite.Sprite):
             eye_x = self.map_position[0] + ground_x
             eye_y = self.map_position[1] + ground_y * GROUND_SQUASH
             self.extra_lights.append(((eye_x, eye_y, LICH_EYE_LIGHT_RADIUS, LICH_EYE_HEIGHT), (*LICH_EYE_LIGHT_COLOR, intensity)))
+
+    def get_bishop_hand_light(self):
+        #Dark Bishop tell: a green glow builds in its hands through the wind-up, holds until the volley, then fades
+        if not self.is_living:
+            return []
+        if self.is_preparing_attack:
+            envelope = min(self.monster_ai.attack_decision_timer / self.windup, 1) ** 2
+        elif self.is_attacking:
+            attack_progress = self.character_attack_index[1]
+            envelope = 1 if attack_progress < 2 else max(1 - (attack_progress - 2) / LICH_EYE_FADE_LENGTH, 0)
+        else:
+            return []
+        if envelope <= 0:
+            return []
+        angle = math.radians(self.facing_direction * 45)
+        hand_x = self.map_position[0] + math.cos(angle) * BISHOP_HAND_FORWARD
+        hand_y = self.map_position[1] + math.sin(angle) * BISHOP_HAND_FORWARD * GROUND_SQUASH
+        return [((hand_x, hand_y, BISHOP_HAND_LIGHT_RADIUS, BISHOP_HAND_HEIGHT), (*BISHOP_HAND_LIGHT_COLOR, BISHOP_HAND_LIGHT_INTENSITY * envelope))]
 
     def get_shadow_factor(self):
         if self.is_sinking:
@@ -414,6 +449,14 @@ class Monster(pygame.sprite.Sprite):
                 self.is_stunned = False
                 self.stun_timer = 0
 
+        elif self.is_living and self.is_recovering:
+            #open after its strike: no moving, attacking or abilities
+            self.speed_vector = 0,0
+            self.recovery_timer -= SECONDS_PER_FRAME * t_ctrl.dt
+            if self.recovery_timer <= 0:
+                self.is_recovering = False
+                self.recovery_timer = 0
+
         elif self.is_living:
             
             if not self.weapons[self.selected_weapon].is_ready_to_use and len(self.weapons) > 1:
@@ -471,6 +514,14 @@ class Monster(pygame.sprite.Sprite):
                 self.character_pain_animation()
                 self.texture_index[2] = 1
                 self.texture_index[3] = 0 
+
+            elif self.is_living and self.is_preparing_attack and self.NAME in WINDUP_POSE:
+                self.texture_index[2] = 2  #tell: hold the first attack frame (raised club) through the wind-up
+                self.texture_index[3] = 0
+
+            elif self.is_living and self.is_recovering:
+                self.texture_index[2] = 2  #open: hold the last attack frame
+                self.texture_index[3] = 0 if self.NAME is IRON_LICH else self.character_attack[0] - 1
 
             elif self.is_attacking:
                 self.character_attack_animation()
@@ -605,7 +656,9 @@ class Monster(pygame.sprite.Sprite):
             self.texture_index[3] = 0
 
         if self.character_attack_index[1] >= 3:
-            self.interrupt_attack()     
+            self.interrupt_attack()
+            self.is_recovering = True
+            self.recovery_timer = RECOVERY_DICT[self.NAME]
         else: 
             if self.character_attack_index[1] >= 2 and weapon.chainfire > 0:
                 if weapon.chainfire_cooldown >= weapon.chainfire_cooldown_limit:
@@ -668,6 +721,9 @@ class Monster(pygame.sprite.Sprite):
             self.monster_ai.change_to_next_point_direction()
 
     def set_speed_vector(self):
+        if self.is_in_pain or self.is_recovering:
+            self.speed_vector = 0,0  #pain staggers, recovery holds still
+            return
         if self.is_living and not self.is_preparing_attack and not self.is_attacking:
             if self.facing_direction == SECTOR_E:
                 self.speed_vector = self.speed,0
@@ -704,6 +760,8 @@ class Monster(pygame.sprite.Sprite):
 
     def take_damage(self, damage, with_feedback=True, heavy=False):
         if not self.is_summoned:
+            if self.is_recovering:
+                damage = int(round(damage * RECOVERY_DAMAGE_MULT))  #punished while open after its strike
             self.health -= damage
             if with_feedback:
                 feedback.monster_hit(self, killed=self.health <= 0, heavy=heavy)
@@ -809,6 +867,7 @@ class Monster(pygame.sprite.Sprite):
         self.knockback_heavy = heavy and self.is_stunnable()
         if self.knockback_heavy:
             self.is_preparing_attack = False
+            self.monster_ai.attack_decision_timer = 0
             if self.is_attacking:
                 self.interrupt_attack()
         self.monster_ai.reset_obstacle_avoidance_flags()
@@ -839,7 +898,9 @@ class Monster(pygame.sprite.Sprite):
             return
         self.is_stunned = True
         self.stun_timer = max(self.stun_timer, seconds)
+        self.is_recovering = False
         self.is_preparing_attack = False
+        self.monster_ai.attack_decision_timer = 0
         if self.is_attacking:
             self.interrupt_attack()
 

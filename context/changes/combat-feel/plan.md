@@ -645,38 +645,38 @@ Decisions made during implementation that take precedence over the phase text ab
 
 #### Automated
 
-- [x] 2.1 Smoke run passes
-- [x] 2.2 Update loops iterate over snapshots
-- [x] 2.3 Empty-path and empty-choice guards exist
+- [x] 2.1 Smoke run passes — afa9b95
+- [x] 2.2 Update loops iterate over snapshots — afa9b95
+- [x] 2.3 Empty-path and empty-choice guards exist — afa9b95
 - [x] 2.4 Autoplay smoke exercises physics — dropped (manual testing only, see addenda)
 
 #### Manual
 
-- [x] 2.5 Light hits nudge, Necrolight launches
-- [x] 2.6 Wall slam damages and stuns for about 1 s
-- [x] 2.7 Monster-into-monster slam damages and stuns both
-- [x] 2.8 Lava sink kills with a glowing cut line and no corpse
-- [x] 2.9 No stun-lock from normal hits against a wall
-- [x] 2.10 Right-mouse pull works with cooldown
-- [x] 2.11 Lich resists knockback, stun and lava
-- [x] 2.12 Knocked-back monsters resume AI without freezes or crashes
-- [x] 2.13 Mass kills and summons cause no skipped updates or errors
+- [x] 2.5 Light hits nudge, Necrolight launches — afa9b95
+- [x] 2.6 Wall slam damages and stuns for about 1 s — afa9b95
+- [x] 2.7 Monster-into-monster slam damages and stuns both — afa9b95
+- [x] 2.8 Lava sink kills with a glowing cut line and no corpse — afa9b95
+- [x] 2.9 No stun-lock from normal hits against a wall — afa9b95
+- [x] 2.10 Right-mouse pull works with cooldown — afa9b95
+- [x] 2.11 Lich resists knockback, stun and lava — afa9b95
+- [x] 2.12 Knocked-back monsters resume AI without freezes or crashes — afa9b95
+- [x] 2.13 Mass kills and summons cause no skipped updates or errors — afa9b95
 
 ### Phase 3: Enemies — telegraphs, recovery, pain stagger
 
 #### Automated
 
-- [ ] 3.1 Smoke run passes
+- [x] 3.1 Smoke run passes
 - [x] 3.2 Autoplay smoke exercises wind-ups and recovery — dropped (manual testing only, see addenda)
 
 #### Manual
 
-- [ ] 3.3 Ettin raised-club hold, then a fast, dodgeable swing
-- [ ] 3.4 Bishop green hand glow before volleys
-- [ ] 3.5 Recovery window: open, interruptible, bonus damage
-- [ ] 3.6 Monsters briefly stop when hurt
-- [ ] 3.7 Lich fight fair and cutscene intact
-- [ ] 3.8 Gauntlet plays as dodge-then-punish
+- [x] 3.3 Ettin raised-club hold, then a fast, dodgeable swing
+- [x] 3.4 Bishop green hand glow before volleys
+- [x] 3.5 Recovery window: open, interruptible, bonus damage
+- [x] 3.6 Monsters briefly stop when hurt
+- [x] 3.7 Lich fight fair and cutscene intact
+- [x] 3.8 Gauntlet plays as dodge-then-punish
 
 ### Phase 4: Combos — sword chain, dash-attack, swap follow-ups
 
