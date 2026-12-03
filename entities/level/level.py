@@ -43,7 +43,15 @@ test_map = [
 "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
 "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"]
 
-test_map_items = [[(25,19), STALAG_S],[(25,17), STALAG_L], [(25,16), RUBY_PEDESTAL_EMPTY], [(23,17), RUBY_PEDESTAL_FULL], [(26,17), CORPSE1], [(26,21), CORPSE2], [(26,20), BANNER], [(24,22), LICH_EYE], [(24,25),EMERALD_CROSSBOW],[(25,25),NECRO_LARGE_AMMO],[(26,25),NECRO_LARGE_AMMO]]
+test_map_items = [[(25,19), STALAG_S],[(25,17), STALAG_L], [(25,16), RUBY_PEDESTAL_EMPTY], [(23,17), RUBY_PEDESTAL_FULL], [(26,17), CORPSE1], [(26,21), CORPSE2], [(26,20), BANNER], [(24,22), LICH_EYE], [(24,25),EMERALD_CROSSBOW],[(25,25),NECRO_LARGE_AMMO],[(26,25),NECRO_LARGE_AMMO],
+                  #Light/shadow showcase: torch-lined corridor along the top wall and under the wall block
+                  [(3,28), WALL_TORCH],[(3,32), WALL_TORCH],[(3,36), WALL_TORCH],[(3,40), WALL_TORCH],[(3,44), WALL_TORCH],
+                  [(10,12), WALL_TORCH],[(10,17), WALL_TORCH],
+                  #4 flame pedestals around one open spot (shadow handoff test)
+                  [(13,40), FLAME_PEDESTAL1],[(13,46), FLAME_PEDESTAL1],[(18,40), FLAME_PEDESTAL1],[(18,46), FLAME_PEDESTAL1],
+                  #Glowing pickups and non-glowing decor near the start
+                  [(20,16), NECROLIGHT],[(20,18), NECRO_SMALL_AMMO],[(20,20), QUARTZ_FLASK],[(20,22), QUARTZ_FLASK],
+                  [(19,30), VASE],[(19,32), VASE],[(20,31), VASE],[(23,30), SCULPTURE1],[(24,32), CORPSE1]]
 test_map_monsters = [[(21,12),IRON_LICH,SECTOR_W],[(18,12),DARK_BISHOP,SECTOR_W]]#[]#[[(21,12),DARK_BISHOP,SECTOR_W]]#, 
 
 

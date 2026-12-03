@@ -8,6 +8,7 @@ from utilities import level_painter
 from utilities.level_painter import TILE_SIZE
 from utilities import menu
 from utilities import instance_renderer
+from utilities import lighting
 from utilities.instance_renderer import ADD
 from entities.level.level import *
 from entities.characters.monster import Monster
@@ -89,7 +90,7 @@ def initialize_game():
     initialize_player()
     initialize_all_entities_matrix()
     generate_items()
-    fill_map_with_monsters(20)
+    # fill_map_with_monsters(20)
     generate_monsters()
     update_far_proximity_matrices_and_lists()
     finish_init()
@@ -365,6 +366,8 @@ def update_all_objects_in_far_proximity():
         return render_projectile_list
     
     render_projectile_list = update_projectiles()
+
+    lighting.collect(hero, render_char_list, far_proximity_item_list, render_projectile_list, effect_list)
 
     instance_renderer.generate_character_instance_buffer(render_char_list)
     instance_renderer.generate_item_instance_buffer(far_proximity_item_list)

@@ -1,3 +1,5 @@
+import os
+import time
 import pygame
 import settings
 
@@ -15,6 +17,7 @@ from utilities import t_ctrl
 from utilities import shader
 from utilities import instance_renderer
 from utilities import gui_renderer
+from utilities import lighting
 from sys import exit
 from entities import cursor
 from sounds.sound_player import *
@@ -29,6 +32,11 @@ wall_drawing_mode = VISIBLE
 game_won_delay = 0
 game_won_delay_limit = 2
 gui_manager: GuiManager = None
+
+#Smoke run: PITS_SMOKE=<frames> skips the menu, plays <frames> frames of a new game and exits 0
+SMOKE_FRAMES = int(os.environ.get("PITS_SMOKE", "0") or 0)
+smoke_frame_count = 0
+smoke_frame_time_total = 0.0
 
 set_volume_for_all_sfx(SFX_VOLUME)
 set_music_volume(MUSIC_VOLUME)
@@ -175,11 +183,35 @@ def check_keyboard_events():
                 use_consumable()
             elif event.key == pygame.K_p:
                 resurrect_player()
+            elif event.key == pygame.K_l:
+                toggle_lighting()
+            elif event.key == pygame.K_i:
+                print_render_stats()
             elif event.key == pygame.K_ESCAPE:
                 menu.menu()
                 pause_mouse_input()
                 if settings.starting_new_game:
                     start_new_game()
+
+#Debug
+def toggle_lighting():
+    shader.lighting_enabled = not shader.lighting_enabled
+    print(f"[debug] lighting {'ON' if shader.lighting_enabled else 'OFF'}")
+
+def print_render_stats():
+    print(f"[debug] lights={lighting.count}")
+
+def check_smoke_run(frame_time):
+    global smoke_frame_count
+    global smoke_frame_time_total
+
+    smoke_frame_count += 1
+    smoke_frame_time_total += frame_time
+    if smoke_frame_count >= SMOKE_FRAMES:
+        avg_frame_ms = smoke_frame_time_total / smoke_frame_count * 1000
+        print(f"SMOKE OK frames={smoke_frame_count} avg_frame_ms={avg_frame_ms:.2f} lights={lighting.count}", flush=True)
+        pygame.quit()
+        exit(0)
 
 def check_next_level_travel():
     if collision_manager.moving_to_next_level and not fade_overlay.fading_out and not fade_overlay.fading_in:
@@ -225,7 +257,6 @@ def draw_sprites():
     instance_renderer.render_items()
     instance_renderer.render_effects()
     instance_renderer.render_projectiles()
-    instance_renderer.reset_lights()
            
 def draw_gui():
     glUseProgram(shader.gui_shader)
@@ -255,7 +286,7 @@ def start_new_game():
     entity_manager.clear_all_lists()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.test_map #level_painter.levels[0] #level_painter.levels[2]  #
+    level_painter.level_layout = level_painter.levels[0] #level_painter.levels[0] #level_painter.levels[2]  #
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
@@ -281,6 +312,7 @@ def start_next_level():
 #Main game loop
 def main_game_loop():
     while 1:
+        frame_start = time.perf_counter()
         #Inputs
         get_player_wsad_input()
         get_player_mouse_input()
@@ -311,6 +343,8 @@ def main_game_loop():
         #Other
         increment_ambient_sound_timer()
         pygame.display.flip()
+        if SMOKE_FRAMES:
+            check_smoke_run(time.perf_counter() - frame_start)
         if entity_manager.hero.tile_index in level_painter.cutscene_tile_indices and level_painter.level_layout is level_painter.level_04_map and not cutscene_manager.playing_cutscene:
             cutscene_manager.playing_cutscene = True
             level_painter.cutscene_tile_indices = []
@@ -324,7 +358,8 @@ def main():
     cursor.cursor.GL_wrap_cursor_object()
     menu.GL_wrap_menu_objects()
     fade_overlay.GL_wrap_fade_overlay()
-    menu.menu()
+    if not SMOKE_FRAMES:
+        menu.menu()
     start_new_game()
 
 main()

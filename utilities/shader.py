@@ -1,7 +1,7 @@
 import pyrr
 
 
-from OpenGL.GL import glUniformMatrix4fv, glGetUniformLocation, glUseProgram, glClearColor, glEnable, glBlendFunc, glUniform1f, GL_DEPTH_TEST, GL_VERTEX_SHADER, GL_FRAGMENT_SHADER, GL_BLEND, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_FALSE
+from OpenGL.GL import glUniformMatrix4fv, glGetUniformLocation, glUseProgram, glClearColor, glEnable, glBlendFunc, glUniform1f, glUniform1i, GL_DEPTH_TEST, GL_VERTEX_SHADER, GL_FRAGMENT_SHADER, GL_BLEND, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_FALSE
 from OpenGL.GL.shaders import compileProgram, compileShader
 from settings import screen_width, screen_height
 
@@ -110,10 +110,15 @@ uniform float alpha;
 uniform float ambientLight;
 uniform int lightSourceCount;
 uniform vec2 lightPos[100];
+uniform int lightingEnabled;
 
+// Keep in sync with the light model in utilities/lighting.py
 float calcPointLight(vec2 lightPos, float lightIntensity, vec2 lightShape){
-    vec2 light_dir = normalize(abs(lightPos.xy - crnt_pos.xy));
-    float fi = atan(light_dir.y/light_dir.x);
+    vec2 lightDelta = abs(lightPos.xy - crnt_pos.xy);
+    if (length(lightDelta) < 0.0001){
+        return lightIntensity*lightIntensity;
+    }
+    float fi = atan(lightDelta.y, lightDelta.x);
     float var1 = lightShape.y*cos(fi);
     float var2 = lightShape.x*sin(fi);
     float light_elipse_r = (lightShape.x*lightShape.y)/sqrt((var1*var1)+(var2*var2));
@@ -149,14 +154,18 @@ vec4 dirBlur(sampler2DArray tex, vec2 uv)
     return result;  
 }
 
-void main()
-{
+float calcDiffuse(){
+    if (lightingEnabled == 0){
+        return 1.0f;
+    }
     float diffuse = 0.0f;
     for (int i = 0; i < lightSourceCount; i++)
         diffuse += calcPointLight(lightPos[i], lightIntensity[i], lightShape[i]);
-    
-    diffuse = max(diffuse, ambientLight);
+    return max(diffuse, ambientLight);
+}
 
+void main()
+{
     if (switcher == 0){
         float effectNo = effect_params[3];
         vec4 texel = texture(s_texture, vec3(v_texture, z_texture));
@@ -174,6 +183,7 @@ void main()
         if (texel.a < 0.05){
             discard;
         }
+        float diffuse = calcDiffuse();
         out_color = texel * vec4(diffuse, diffuse, diffuse, 1.0f);
     }
     else if (switcher == 1){
@@ -358,7 +368,10 @@ light_intensity_loc1 = None
 rotation_loc1 = None
 ambient_lght_loc1 = None
 lght_src_count1 = None
+lighting_enabled_loc1 = None
 alpha_loc1 = None
+
+lighting_enabled = True  # debug toggle (L key); uploaded every frame by instance_renderer.set_lights
 
 view_loc2 = None
 proj_loc2 = None
@@ -378,6 +391,7 @@ def prepare_GL_env():
     global light_intensity_loc1
     global ambient_lght_loc1
     global lght_src_count1
+    global lighting_enabled_loc1
     global alpha_loc1
 
     global view_loc2
@@ -405,9 +419,11 @@ def prepare_GL_env():
     light_intensity_loc1 = glGetUniformLocation(entity_shader, "lightIntensity")
     ambient_lght_loc1 = glGetUniformLocation(entity_shader, "ambientLight")
     lght_src_count1 = glGetUniformLocation(entity_shader, "lightSourceCount")
+    lighting_enabled_loc1 = glGetUniformLocation(entity_shader, "lightingEnabled")
 
     glUniformMatrix4fv(proj_loc1, 1, GL_FALSE, projection)
     glUniform1f(ambient_lght_loc1, 0.3)
+    glUniform1i(lighting_enabled_loc1, 1)  # GLSL uniforms default to 0 = fullbright
 
     glUseProgram(gui_shader)
 
