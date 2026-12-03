@@ -29,6 +29,7 @@ clock = pygame.time.Clock()
 mouse_input_pause = False
 mouse_input_pause_timer = 0
 lmb_was_down = False
+rmb_was_down = False
 playing_cutscene = False
 wall_drawing_mode = VISIBLE
 game_won_delay = 0
@@ -130,6 +131,7 @@ def get_player_mouse_input():
     global mouse_input_pause
     global mouse_input_pause_timer
     global lmb_was_down
+    global rmb_was_down
 
     hero = entity_manager.hero
     mouse_pos = pygame.mouse.get_pos()
@@ -138,7 +140,17 @@ def get_player_mouse_input():
     lmb_down = pygame.mouse.get_pressed()[0]
     fresh_press = lmb_down and not lmb_was_down
     lmb_was_down = lmb_down
-    if lmb_down and not mouse_input_pause and not cutscene_manager.playing_cutscene and hero.is_living:
+
+    #crossbow charged shot: fire (or cancel) on RMB release; polled, not an event, so a release is never missed
+    rmb_down = pygame.mouse.get_pressed()[2]
+    if rmb_was_down and not rmb_down and hero.is_charging:
+        if mouse_input_pause or alt_attack_blocked():
+            hero.cancel_charge()
+        else:
+            hero.release_charge()
+    rmb_was_down = rmb_down
+
+    if lmb_down and not mouse_input_pause and not cutscene_manager.playing_cutscene and hero.is_living and not hero.is_charging:
         if fresh_press and hero.can_dash_attack():
             hero.start_dash_attack()  #attacking out of a dash lunges
         elif not hero.is_dashing:
@@ -189,17 +201,21 @@ def get_aim_ground_direction():
     aim = pygame.mouse.get_pos()
     return aim[0] - player_position[0], -(aim[1] - player_position[1]) / lighting.GROUND_SQUASH  #screen y points down and is squashed
 
+def alt_attack_blocked():
+    return collision_manager.moving_to_next_level or cutscene_manager.playing_cutscene
+
 def dash():
-    if not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
+    if not alt_attack_blocked():
         entity_manager.hero.start_dash(get_dash_direction())
 
 def alt_attack():
-    """Right mouse: the selected weapon's alternative attack (sword: dash)."""
+    """Right mouse: the selected weapon's alternative attack (sword: dash, crossbow: start charging)."""
     weapon_name = entity_manager.hero.selected_weapon
     if weapon_name in MELEE_WEAPONS:
         dash()
     elif weapon_name == EMERALD_CROSSBOW:
-        pass  #charged piercing shot (combat-changes phase 2)
+        if not alt_attack_blocked():
+            entity_manager.hero.start_charge()  #fired on release, see get_player_mouse_input
     elif weapon_name == NECROLIGHT:
         pass  #black hole (combat-changes phase 3)
 
@@ -254,6 +270,7 @@ def check_keyboard_events():
             elif event.key == pygame.K_i:
                 print_render_stats()
             elif event.key == pygame.K_ESCAPE:
+                entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
                 menu.menu()
                 pause_mouse_input()
                 if settings.starting_new_game:

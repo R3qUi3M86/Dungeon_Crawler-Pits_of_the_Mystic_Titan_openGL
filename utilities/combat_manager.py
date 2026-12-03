@@ -52,6 +52,17 @@ def attack_monsters_with_ranged_weapon(weapon, damage_modifer):
     sound_player.play_ranged_attack_sound(weapon.NAME)
     entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
 
+def launch_alt_projectile(projectile_name, weapon, damage_mult):
+    """Hero alt attack: launch a named projectile at the cursor, damage (weapon + ranged modifier) x damage_mult."""
+    hero = entity_manager.hero
+    angle = util.get_total_angle(player_position, pygame.mouse.get_pos())
+    damage = (weapon.damage + hero.ranged_damage_modifier) * damage_mult
+    new_projectile = Projectile(hero.tile_index, hero.map_position, damage, angle, projectile_name, PLAYER)
+    entity_manager.put_projectile_in_matrices_and_lists(new_projectile)
+    sound_player.play_ranged_attack_sound(weapon.NAME)
+    entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
+    return new_projectile
+
 def attack_player_with_melee_attack(monster, weapon):
     hero = entity_manager.hero
     if monster.facing_direction == util.get_facing_direction(monster.map_position,hero.map_position) and util.elipses_intersect(monster.map_position,hero.map_position,monster.melee_range,hero.size):

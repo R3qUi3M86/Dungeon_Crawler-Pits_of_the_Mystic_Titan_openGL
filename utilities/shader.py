@@ -35,6 +35,7 @@ out float v_ground_y;  // upright sprites: world y of the sprite's ground point 
 out float v_upright;   // 1 = upright sprite lit by height above its ground point, 0 = floor-like
 out float v_shadow_height;  // silhouettes: height above the caster's feet in quad space (< 0 = below the feet)
 out float v_flash;  // white hit flash 0..1: characters only (a_color.r); tiles carry colour (1,1,1,1) and must never flash
+out float v_charge;  // crossbow charge glow 0..1: characters only (a_color.g)
 
 mat4 BuildTranslation(vec3 delta)
 {
@@ -89,6 +90,7 @@ void main()
     v_texture = a_texture_uv;
     v_color = a_color;
     v_flash = (a_object_type == 1) ? a_color.r : 0.0;
+    v_charge = (a_object_type == 1) ? a_color.g : 0.0;
     effect_params = a_effect_params;
     if (a_object_type == 0){
         z_texture = 20*a_tex_index.x + a_tex_index.y;
@@ -123,6 +125,7 @@ in float v_ground_y;
 in float v_upright;
 in float v_shadow_height;
 in float v_flash;
+in float v_charge;
 
 out vec4 out_color;
 
@@ -137,6 +140,8 @@ uniform vec4 lightColorIntensity[100];   // r, g, b, intensity
 uniform int lightingEnabled;
 uniform float time;  // seconds, animates the lava surface
 
+const vec3 CHARGE_GLOW_COLOR = vec3(0.45f, 1.0f, 0.5f);  // emerald bolt green
+const float CHARGE_GLOW_STRENGTH = 0.55f;
 const float GROUND_SQUASH = __GROUND_SQUASH__;  // filled from lighting.GROUND_SQUASH; on-screen foreshortening of floor distances along y
 const vec3 LAVA_UNDERGLOW_COLOR = vec3(1.0, 0.42, 0.12);
 const float LAVA_BANK_ROCK_LUMINANCE = 0.235;  // bank sprites: rock face pixels are darker, floor pixels brighter
@@ -363,6 +368,8 @@ void main()
         out_color = texel * vec4(diffuse, 1.0f);
         // Hit flash (characters only, see v_flash): mix towards white, unaffected by darkness
         out_color.rgb = mix(out_color.rgb, vec3(1.0f), v_flash);
+        // Crossbow charge glow (characters only, see v_charge): additive green, unaffected by darkness
+        out_color.rgb = min(out_color.rgb + CHARGE_GLOW_COLOR * (v_charge * CHARGE_GLOW_STRENGTH), vec3(1.0f));
 
         // Lava sink: once melting (after the drop), a hot self-lit rim on the surface line and a glow climbing the body
         if (effectNo == 5){

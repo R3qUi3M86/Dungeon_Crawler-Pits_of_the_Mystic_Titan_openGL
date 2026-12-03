@@ -44,6 +44,13 @@ LUNGE_DURATION = 0.15     #s (also the duration of a sword swing's forward step)
 FOLLOWUP_AIM_ANGLE = 35   #degrees: a stunned monster this close to the aim allows a weapon-swap follow-up
 FOLLOWUP_RANGE = 400      #ground px
 
+#Charged shot (right mouse, crossbow): hold to charge (the hero glows green), release a full charge to fire a heavy
+#bolt that pierces every monster in its line
+CHARGE_TIME = 0.6         #s to a full charge; an earlier release cancels at no cost
+PIERCE_SHOT_COST = 3      #bolts
+PIERCE_DAMAGE_MULT = 3    #x (bolt damage + ranged modifier)
+CHARGE_READY_PULSE = 0.25 #glow pulse depth once fully charged
+
 class Hero(pygame.sprite.Sprite):
     def __init__(self):
         super().__init__()
@@ -179,6 +186,10 @@ class Hero(pygame.sprite.Sprite):
         self.iframe_timer = 0
         self.dash_ended_freely = False  #the last dash ran its full length (no wall/monster): walking resumes at full speed
 
+        #Charged shot
+        self.is_charging = False
+        self.charge_timer = 0
+
         #Combo, dash-attack lunge
         self.attack_pressed = False    #fresh LMB press this frame (set by main, consumed in update)
         self.combo_step = 0            #index into COMBO_STEPS of the swing in progress or the last one
@@ -195,6 +206,7 @@ class Hero(pygame.sprite.Sprite):
     def update(self):
         self.increment_all_items_cooldown()
         self.update_dash()
+        self.update_charge()
         self.update_combo()
         self.update_animation()
         self.attack_pressed = False
@@ -284,6 +296,10 @@ class Hero(pygame.sprite.Sprite):
                             self.texture_index[3] = int(self.character_attack_index[1])  
                     else:
                         self.is_attacking = False
+
+                elif self.is_charging:
+                    self.texture_index[2] = 2  #hold the crossbow aiming pose while charging
+                    self.texture_index[3] = 1
 
                 elif self.is_in_pain == True:
                     self.character_pain_animation()
@@ -512,6 +528,48 @@ class Hero(pygame.sprite.Sprite):
         self.speed_scalar = 0,0
         self.shader_effect = [0, 0, 0, 0]
 
+    #Charged shot
+    def start_charge(self):
+        if (not self.is_living or self.is_charging or self.selected_weapon != EMERALD_CROSSBOW or self.is_attacking
+                or self.ammo[EMERALD_CROSSBOW] < PIERCE_SHOT_COST):
+            return False
+        self.is_charging = True
+        self.charge_timer = 0
+        self.is_in_pain = False
+        return True
+
+    def update_charge(self):
+        if not self.is_charging:
+            return
+        if not self.is_living or self.selected_weapon != EMERALD_CROSSBOW:
+            self.cancel_charge()  #death (take_damage never resets the dash state) or a weapon switch / swap follow-up
+            return
+        self.charge_timer = min(self.charge_timer + SECONDS_PER_FRAME * t_ctrl.dt, CHARGE_TIME)
+        glow = self.charge_timer / CHARGE_TIME
+        if self.charge_timer >= CHARGE_TIME:
+            glow = 1 - CHARGE_READY_PULSE * (0.5 + 0.5 * math.sin(pygame.time.get_ticks() * 0.012))  #ready: pulses
+        self.color[1] = glow
+
+    def release_charge(self):
+        """RMB released: fire the piercing bolt if fully charged (and no LMB shot is mid-animation), else cancel."""
+        if not self.is_charging:
+            return False
+        fully_charged = self.charge_timer >= CHARGE_TIME
+        self.cancel_charge()
+        ranged_attack_in_progress = self.is_attacking and self.selected_weapon in RANGED_WEAPONS
+        if (not fully_charged or not self.is_living or ranged_attack_in_progress
+                or self.ammo[EMERALD_CROSSBOW] < PIERCE_SHOT_COST):
+            return False
+        self.ammo[EMERALD_CROSSBOW] -= PIERCE_SHOT_COST
+        combat_manager.launch_alt_projectile(PIERCING_BOLT, self.weapons[EMERALD_CROSSBOW], PIERCE_DAMAGE_MULT)
+        feedback.shake(feedback.SHAKE_HIT)  #recoil
+        return True
+
+    def cancel_charge(self):
+        self.is_charging = False
+        self.charge_timer = 0
+        self.color[1] = 0
+
     #Combo
     def update_combo(self):
         step = SECONDS_PER_FRAME * t_ctrl.dt
@@ -626,6 +684,7 @@ class Hero(pygame.sprite.Sprite):
 
     def reset_dash(self):
         self.end_dash()
+        self.cancel_charge()
         self.dash_ended_freely = False
         self.swing = None  #a swing cut short by death must not carry its (e.g. heavy) parameters past a resurrect
         self.followup_used = False

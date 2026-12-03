@@ -141,7 +141,13 @@ def projectile_vs_entity_collision(projectile_sprite):
             continue  #a monster sinking in lava is out of the fight: shots fly over it
         if not character.is_summoned and character.entity_collider_omni.rect.colliderect(projectile_sprite.projectile_collider.rect):
             if util.elipses_intersect(character.map_position, projectile_sprite.map_position, character.size, projectile_sprite.size) and not projectile_sprite.is_disintegrating and not projectile_sprite.has_impacted and not character.is_dead and not character.is_overkilled:
-                projectile_sprite.has_impacted = True
+                if projectile_sprite.pierces:
+                    if character in projectile_sprite.pierced:
+                        continue  #each monster takes one hit from a piercing shot
+                    projectile_sprite.pierced.add(character)
+                    projectile_sprite.spawn_pierce_impact()
+                else:
+                    projectile_sprite.has_impacted = True
                 damage = projectile_sprite.damage
                 if getattr(character, "is_stunned", False) and projectile_sprite.launched_by == PLAYER:
                     damage = int(round(damage * STUN_BONUS_MULT))  #shots on a stunned monster: the swap follow-up pays off
@@ -153,6 +159,14 @@ def projectile_vs_entity_collision(projectile_sprite):
     if projectile_sprite.NAME is not WHIRLWIND:
         for item in projectile_sprite.direct_proximity_coolidable_items:
             if util.elipses_intersect(item.map_position, projectile_sprite.map_position, item.size, projectile_sprite.size) and not projectile_sprite.is_disintegrating and not projectile_sprite.has_impacted:
+                if projectile_sprite.pierces and item.is_destructible:
+                    #a piercing shot smashes breakables (vases) and flies on; solid decor still stops it
+                    if item in projectile_sprite.pierced or item.is_falling_apart or item.is_destroyed:
+                        continue
+                    projectile_sprite.pierced.add(item)
+                    item.destroy_item()
+                    projectile_sprite.spawn_pierce_impact()
+                    continue
                 projectile_sprite.has_impacted = True
                 if item.is_destructible:
                     item.destroy_item()

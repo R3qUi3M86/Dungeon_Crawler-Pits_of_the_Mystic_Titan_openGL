@@ -14,21 +14,25 @@ from utilities import combat_manager
 from utilities import t_ctrl
 from sounds import sound_player
 
-PROJECTILE_HEAVY_DICT = {NECRO_BALL: True}
-PROJECTILE_SPEED_DICT = {CROSSBOW_BOLT:13, NECRO_BALL:8, MAGIC_MISSILE:6, SPIKE_BALL:8, SPIKE_SHARD:13, WHIRLWIND:4, RED_ORB:5}
-PROJECTILE_SIZE_DICT = {CROSSBOW_BOLT:(15, 8), NECRO_BALL:(20, 11), MAGIC_MISSILE:(13, 7), SPIKE_BALL:(15, 8), SPIKE_SHARD:(9, 5), WHIRLWIND:(60, 34), RED_ORB:(20, 11)}
+#Alt-attack projectiles reuse another projectile's art and sounds: name -> asset name
+PROJECTILE_ASSET_DICT = {PIERCING_BOLT: CROSSBOW_BOLT}
+PROJECTILE_SCALE_DICT = {PIERCING_BOLT: 1.6}  #sprite scale relative to its asset
+PROJECTILE_PIERCE_DICT = {PIERCING_BOLT: True}  #flies through monsters, hitting each once; walls and items stop it
+PROJECTILE_HEAVY_DICT = {NECRO_BALL: True, PIERCING_BOLT: True}
+PROJECTILE_SPEED_DICT = {CROSSBOW_BOLT:13, PIERCING_BOLT:26, NECRO_BALL:8, MAGIC_MISSILE:6, SPIKE_BALL:8, SPIKE_SHARD:13, WHIRLWIND:4, RED_ORB:5}
+PROJECTILE_SIZE_DICT = {CROSSBOW_BOLT:(15, 8), PIERCING_BOLT:(24, 13), NECRO_BALL:(20, 11), MAGIC_MISSILE:(13, 7), SPIKE_BALL:(15, 8), SPIKE_SHARD:(9, 5), WHIRLWIND:(60, 34), RED_ORB:(20, 11)}
 PROJECTILE_TRAVEL_IMG_DICT = {CROSSBOW_BOLT:emerald_crossbow_bolt_shot, NECRO_BALL:necrolight_ball_shot, MAGIC_MISSILE:bishop_magic_missile_shot, SPIKE_BALL:spike_ball, SPIKE_SHARD:spike_shard, WHIRLWIND:whirlwind, RED_ORB:red_orb}
 PROJECTILE_DESTRUCT_IMG_DICT = {CROSSBOW_BOLT:emerald_crossbow_bolt_destruct, NECRO_BALL:necrolight_ball_destruct, MAGIC_MISSILE:bishop_magic_missile_destruct, SPIKE_BALL:spike_ball_destruct, SPIKE_SHARD:spike_shard_destruct, WHIRLWIND:whirlwind_destruct, RED_ORB:red_orb_destruct}
 PROJECTILE_GLOW_DICT = {CROSSBOW_BOLT:GREEN_GLOW, NECRO_BALL:RED_GLOW, MAGIC_MISSILE:GREEN_GLOW, SPIKE_BALL:BLUE_GLOW, SPIKE_SHARD:BLUE_GLOW, WHIRLWIND:None, RED_ORB:RED_GLOW}
 #Light emitting projectiles: name -> (light_radius in px, light_intensity, light_color (r, g, b)); colours follow PROJECTILE_GLOW_DICT
-PROJECTILE_LIGHT_DICT = {CROSSBOW_BOLT: (80, 0.8, (0.45, 1.0, 0.5)), NECRO_BALL: (110, 0.95, (1.0, 0.35, 0.3)), MAGIC_MISSILE: (100, 0.9, (0.45, 1.0, 0.5)), RED_ORB: (140, 1.0, (1.0, 0.3, 0.25)),
+PROJECTILE_LIGHT_DICT = {CROSSBOW_BOLT: (80, 0.8, (0.45, 1.0, 0.5)), PIERCING_BOLT: (130, 1.1, (0.45, 1.0, 0.5)), NECRO_BALL: (110, 0.95, (1.0, 0.35, 0.3)), MAGIC_MISSILE: (100, 0.9, (0.45, 1.0, 0.5)), RED_ORB: (140, 1.0, (1.0, 0.3, 0.25)),
                          SPIKE_BALL: (180, 1.2, (0.35, 0.55, 1.0)), SPIKE_SHARD: (70, 0.8, (0.35, 0.55, 1.0))}
 #Impact flash while the projectile disintegrates: name -> (light_radius in px, peak intensity); colour as in flight.
 #The flash peaks at IMPACT_FLASH_PEAK of the disintegration animation, then fades out
 PROJECTILE_IMPACT_LIGHT_DICT = {RED_ORB: (420, 1.7), NECRO_BALL: (380, 1.6), MAGIC_MISSILE: (220, 1.2), SPIKE_SHARD: (200, 1.15),
-                                CROSSBOW_BOLT: (120, 0.95)}
+                                CROSSBOW_BOLT: (120, 0.95), PIERCING_BOLT: (200, 1.25)}
 IMPACT_FLASH_PEAK = 0.15
-PROJECTILE_SHADOW_SIZE_DICT = {CROSSBOW_BOLT:SIZE_SMALL, NECRO_BALL:SIZE_MEDIUM, MAGIC_MISSILE:SIZE_MEDIUM, SPIKE_BALL:SIZE_MEDIUM, SPIKE_SHARD:SIZE_TINY, WHIRLWIND:SIZE_TINY, RED_ORB:SIZE_LARGE}
+PROJECTILE_SHADOW_SIZE_DICT = {CROSSBOW_BOLT:SIZE_SMALL, PIERCING_BOLT:SIZE_SMALL, NECRO_BALL:SIZE_MEDIUM, MAGIC_MISSILE:SIZE_MEDIUM, SPIKE_BALL:SIZE_MEDIUM, SPIKE_SHARD:SIZE_TINY, WHIRLWIND:SIZE_TINY, RED_ORB:SIZE_LARGE}
 
 class Projectile(pygame.sprite.Sprite):
     def __init__(self, tile_index, map_pos, damage, angle, name, launched_by):
@@ -36,6 +40,7 @@ class Projectile(pygame.sprite.Sprite):
         ###Constants###
         self.IMAGE_DISPLAY_CORRECTION = 28-64
         self.NAME = name
+        self.ASSET_NAME = PROJECTILE_ASSET_DICT.get(name, name)  #textures and sounds
         self.TYPE = PROJECTILE
 
         ###Position variables###
@@ -55,11 +60,11 @@ class Projectile(pygame.sprite.Sprite):
         
         ###Animations###
         #Projectile image assets
-        self.projectile_travel_images = PROJECTILE_TRAVEL_IMG_DICT[self.NAME]
+        self.projectile_travel_images = PROJECTILE_TRAVEL_IMG_DICT[self.ASSET_NAME]
         self.projectile_travel_index = 0
 
         #Destruction assets
-        self.projectile_destuction_images = PROJECTILE_DESTRUCT_IMG_DICT[self.NAME]
+        self.projectile_destuction_images = PROJECTILE_DESTRUCT_IMG_DICT[self.ASSET_NAME]
         self.projectile_destruction_index = 0
 
         ###Owned sprites###
@@ -82,7 +87,8 @@ class Projectile(pygame.sprite.Sprite):
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]
         self.translation_vector = [0,0,0,0]
         self.rotation_vector = [0,0,0,0]
-        self.scale_vector = [128, 128, 1, 0]
+        self.sprite_scale = PROJECTILE_SCALE_DICT.get(self.NAME, 1)
+        self.scale_vector = [128 * self.sprite_scale, 128 * self.sprite_scale, 1, 0]
         self.model = np.array([self.translation_vector, self.rotation_vector, self.scale_vector, [0,0,0,0]], np.float32).flatten()
 
         ### Lights ###
@@ -102,6 +108,8 @@ class Projectile(pygame.sprite.Sprite):
         self.size = PROJECTILE_SIZE_DICT[self.NAME]
         self.is_heavy = PROJECTILE_HEAVY_DICT.get(self.NAME, False)  #heavy hits launch monsters (knockback physics)
         self.direct_hit_target = None  #the character it hit directly: its splash (area damage) skips it
+        self.pierces = PROJECTILE_PIERCE_DICT.get(self.NAME, False)
+        self.pierced = set()  #monsters a piercing projectile already hit (collision runs from several call sites)
         
         self.travel_speed = util.get_travel_speed(self.angle, self.speed)
         self.set_image()
@@ -130,7 +138,7 @@ class Projectile(pygame.sprite.Sprite):
                 self.is_disintegrating = True
                 self.travel_speed = 0,0
                 self.delta_travel_speed = 0,0
-                sound_player.play_projectile_impact_sound(self.NAME)
+                sound_player.play_projectile_impact_sound(self.ASSET_NAME)
                 if self.NAME is SPIKE_BALL:
                     self.launch_spike_shards()
                 elif self.NAME is RED_ORB or self.NAME is NECRO_BALL:
@@ -210,7 +218,7 @@ class Projectile(pygame.sprite.Sprite):
 
     #Getters
     def get_projectile_tex_index_start(self):
-        seq_index = projectile_tex_seq.index(self.NAME)
+        seq_index = projectile_tex_seq.index(self.ASSET_NAME)
         text_index_start = 0
         for i in range(seq_index):
             text_index_start = text_index_start + projectile_sheet_index_map[i]
@@ -221,9 +229,9 @@ class Projectile(pygame.sprite.Sprite):
         scaling_factor = total_travel_speed/self.speed
         self.set_collider_image_and_mask(scaling_factor)
         
-        if self.NAME in [CROSSBOW_BOLT, SPIKE_SHARD]:
+        if self.ASSET_NAME in [CROSSBOW_BOLT, SPIKE_SHARD]:
             self.rotation_vector[2] = self.angle
-            self.scale_vector[0] = scaling_factor*128
+            self.scale_vector[0] = scaling_factor*128*self.sprite_scale
 
     def set_collider_image_and_mask(self, scaling_factor):
         self.projectile_collider.image = pygame.transform.scale(self.projectile_collider.image, (self.projectile_collider.image.get_width()*scaling_factor,self.projectile_collider.image.get_height()))
@@ -294,6 +302,17 @@ class Projectile(pygame.sprite.Sprite):
         self.light_intensity = max(flight_intensity * (1 - progress), peak_intensity * envelope)
 
     #Special behaviours
+    def spawn_pierce_impact(self):
+        """A piercing shot flies on through a monster: leave its asset's impact behind at the hit (the disintegration
+        animation with its flash, and the impact sound). The impact is a stationary, already disintegrating projectile
+        of the asset type: it never collides and removes itself when the animation ends."""
+        impact = Projectile(self.tile_index, self.map_position, 0, self.angle, self.ASSET_NAME, self.launched_by)
+        impact.scale_vector = list(self.scale_vector)  #as big as the shot
+        impact.travel_speed = 0,0
+        impact.is_disintegrating = True
+        entity_manager.put_projectile_in_matrices_and_lists(impact)
+        sound_player.play_projectile_impact_sound(self.ASSET_NAME)
+
     def launch_spike_shards(self):
         for i in range(18):
             combat_manager.launch_projectile(self.tile_index, self.prev_map_pos, i*20, self, MONSTER, -4)

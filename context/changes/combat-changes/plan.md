@@ -347,29 +347,29 @@ The black hole loops over `far_proximity_character_list` (tens of monsters) once
 
 #### Automated
 
-- [x] 1.1 Changed files compile
-- [x] 1.2 No remaining references to Pull
+- [x] 1.1 Changed files compile — 40fee5e
+- [x] 1.2 No remaining references to Pull — 40fee5e
 
 #### Manual
 
-- [x] 1.3 Sword RMB dashes with i-frames/trail; LMB after dash lunges
-- [x] 1.4 SHIFT does nothing; RMB with crossbow/necrolight does nothing yet
-- [x] 1.5 Crossbow fires ~3 bolts/s while holding LMB
-- [x] 1.6 Swap follow-ups, combo and resurrect still work
+- [x] 1.3 Sword RMB dashes with i-frames/trail; LMB after dash lunges — 40fee5e
+- [x] 1.4 SHIFT does nothing; RMB with crossbow/necrolight does nothing yet — 40fee5e
+- [x] 1.5 Crossbow fires ~3 bolts/s while holding LMB — 40fee5e
+- [x] 1.6 Swap follow-ups, combo and resurrect still work — 40fee5e
 
 ### Phase 2: Crossbow Charged Piercing Shot
 
 #### Automated
 
-- [ ] 2.1 Changed files compile
+- [x] 2.1 Changed files compile
 
 #### Manual
 
-- [ ] 2.2 Charge glow; full release fires big bolt and spends 3 bolts
-- [ ] 2.3 Early release / <3 bolts fires nothing, spends nothing
-- [ ] 2.4 Bolt pierces an Ettin line with heavy knockback; walls/vases stop it
-- [ ] 2.5 Weapon switch mid-charge cancels it
-- [ ] 2.6 LMB rapid fire works after a charged shot
+- [x] 2.2 Charge glow; full release fires big bolt and spends 3 bolts
+- [x] 2.3 Early release / <3 bolts fires nothing, spends nothing
+- [x] 2.4 Bolt pierces an Ettin line with heavy knockback; walls/vases stop it
+- [x] 2.5 Weapon switch mid-charge cancels it
+- [x] 2.6 LMB rapid fire works after a charged shot
 
 ### Phase 3: Necrolight Black Hole
 
