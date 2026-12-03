@@ -170,6 +170,7 @@ SPIKE_SHARD = "spike shard"
 WHIRLWIND = "whirlwind"
 RED_ORB = "red orb"
 PIERCING_BOLT = "piercing bolt"  #crossbow alt (charged shot): reuses the bolt's art and sounds
+BLACK_HOLE_BALL = "black hole ball"  #necrolight alt: a necro ball that opens into a black hole
 
 PROJECTILE_DICT = {EMERALD_CROSSBOW:CROSSBOW_BOLT,
                    NECROLIGHT:NECRO_BALL, 

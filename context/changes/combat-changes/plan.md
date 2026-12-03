@@ -361,28 +361,28 @@ The black hole loops over `far_proximity_character_list` (tens of monsters) once
 
 #### Automated
 
-- [x] 2.1 Changed files compile
+- [x] 2.1 Changed files compile — 1c18c4f
 
 #### Manual
 
-- [x] 2.2 Charge glow; full release fires big bolt and spends 3 bolts
-- [x] 2.3 Early release / <3 bolts fires nothing, spends nothing
-- [x] 2.4 Bolt pierces an Ettin line with heavy knockback; walls/vases stop it
-- [x] 2.5 Weapon switch mid-charge cancels it
-- [x] 2.6 LMB rapid fire works after a charged shot
+- [x] 2.2 Charge glow; full release fires big bolt and spends 3 bolts — 1c18c4f
+- [x] 2.3 Early release / <3 bolts fires nothing, spends nothing — 1c18c4f
+- [x] 2.4 Bolt pierces an Ettin line with heavy knockback; walls/vases stop it — 1c18c4f
+- [x] 2.5 Weapon switch mid-charge cancels it — 1c18c4f
+- [x] 2.6 LMB rapid fire works after a charged shot — 1c18c4f
 
 ### Phase 3: Necrolight Black Hole
 
 #### Automated
 
-- [ ] 3.1 Changed files compile
+- [x] 3.1 Changed files compile
 
 #### Manual
 
-- [ ] 3.2 Ball opens at cap or on impact; costs 3; one hole at a time; <3 ammo does nothing
-- [ ] 3.3 Monsters pulled over 4 s, can't attack, stop at walls, no jitter
-- [ ] 3.4 Collapse damages and flings; slams stun; lava sinks
-- [ ] 3.5 Lich only drifts and keeps fighting; summoned adds handled
-- [ ] 3.6 Hero unaffected; hole → pierce / dash-attack combos work
-- [ ] 3.7 Swirl visual and pulsing light read well; no shader errors
-- [ ] 3.8 Level change / death with an active hole leaves no stuck state
+- [x] 3.2 Ball opens at cap or on impact; costs 3; one hole at a time; <3 ammo does nothing
+- [x] 3.3 Monsters pulled over 4 s, can't attack, stop at walls, no jitter
+- [x] 3.4 Collapse damages and flings; slams stun; lava sinks
+- [x] 3.5 Lich only drifts and keeps fighting; summoned adds handled
+- [x] 3.6 Hero unaffected; hole → pierce / dash-attack combos work
+- [x] 3.7 Swirl visual and pulsing light read well; no shader errors
+- [x] 3.8 Level change / death with an active hole leaves no stuck state

@@ -209,7 +209,7 @@ def dash():
         entity_manager.hero.start_dash(get_dash_direction())
 
 def alt_attack():
-    """Right mouse: the selected weapon's alternative attack (sword: dash, crossbow: start charging)."""
+    """Right mouse: the selected weapon's alternative attack (sword: dash, crossbow: start charging, necrolight: black hole)."""
     weapon_name = entity_manager.hero.selected_weapon
     if weapon_name in MELEE_WEAPONS:
         dash()
@@ -217,7 +217,8 @@ def alt_attack():
         if not alt_attack_blocked():
             entity_manager.hero.start_charge()  #fired on release, see get_player_mouse_input
     elif weapon_name == NECROLIGHT:
-        pass  #black hole (combat-changes phase 3)
+        if not alt_attack_blocked():
+            entity_manager.hero.fire_black_hole()
 
 def use_consumable():
     if entity_manager.hero.selected_consumable and entity_manager.hero.consumables[entity_manager.hero.selected_consumable].is_ready_to_use and entity_manager.hero.is_living:

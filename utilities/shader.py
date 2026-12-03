@@ -142,6 +142,15 @@ uniform float time;  // seconds, animates the lava surface
 
 const vec3 CHARGE_GLOW_COLOR = vec3(0.45f, 1.0f, 0.5f);  // emerald bolt green
 const float CHARGE_GLOW_STRENGTH = 0.55f;
+// Black hole (effect 7): a flat accretion disc seen in perspective, see blackHole()
+const float BLACK_HOLE_RADIUS_UV = 0.9f;          // disc radius at full strength, in quad-centred units (1 = quad edge)
+const float BLACK_HOLE_CORE = 0.3f;               // event horizon (black), as a fraction of the disc radius
+const float BLACK_HOLE_SPIN_RATE = 2.2f;          // rad/s at the rim; the inner disc turns faster (differential rotation)
+const float BLACK_HOLE_TWIST = 1.6f;              // how tightly the gas winds into a spiral towards the core
+const vec3 BLACK_HOLE_GAS_COOL = vec3(0.35f, 0.08f, 0.6f);   // violet outskirts
+const vec3 BLACK_HOLE_GAS_WARM = vec3(1.0f, 0.3f, 0.32f);    // necro red
+const vec3 BLACK_HOLE_GAS_HOT = vec3(1.0f, 0.82f, 0.95f);    // white-hot inner edge (fed holes)
+const vec3 BLACK_HOLE_RING = vec3(1.0f, 0.65f, 1.0f);        // photon ring hugging the horizon
 const float GROUND_SQUASH = __GROUND_SQUASH__;  // filled from lighting.GROUND_SQUASH; on-screen foreshortening of floor distances along y
 const vec3 LAVA_UNDERGLOW_COLOR = vec3(1.0, 0.42, 0.12);
 const float LAVA_BANK_ROCK_LUMINANCE = 0.235;  // bank sprites: rock face pixels are darker, floor pixels brighter
@@ -173,6 +182,56 @@ float lavaNoise(vec2 p){
     vec2 u = f * f * (3.0 - 2.0 * f);
     return mix(mix(lavaHash(cell), lavaHash(cell + vec2(1.0, 0.0)), u.x),
                mix(lavaHash(cell + vec2(0.0, 1.0)), lavaHash(cell + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// Black hole (effect 7): event horizon, a turbulent accretion disc winding inwards (the inner gas turns faster), a
+// flickering photon ring, sparks streaming into the core and a faint violet halo. Returns straight-alpha colour.
+// age: seconds since the hole opened (drives the differential rotation: the global time would wind the gas into ever
+// finer stripes over a long session); energy: size factor, briefly raised by a swallowed shot (flare)
+vec4 blackHole(vec2 uv, float strength, float age, float energy){
+    vec2 p = (uv - 0.5f) * 2.0f;
+    p.y /= GROUND_SQUASH;
+    float outer = BLACK_HOLE_RADIUS_UV * strength * (1.0f + 0.03f * sin(time * 7.0f));
+    float r = length(p);
+    if (outer <= 0.001f || r > outer){
+        return vec4(0.0f);
+    }
+    float rn = r / outer;
+    float heat = clamp(energy, 0.0f, 1.75f);
+
+    // swirl: rotate the sample point by an angle that grows towards the core and over time
+    float twist = age * BLACK_HOLE_SPIN_RATE / (rn + 0.35f) + BLACK_HOLE_TWIST / (rn + 0.12f);
+    vec2 q = vec2(cos(twist) * p.x - sin(twist) * p.y, sin(twist) * p.x + cos(twist) * p.y) / max(strength, 0.05f);
+    float gas = 0.6f * lavaNoise(q * 4.0f) + 0.4f * lavaNoise(q * 9.0f + 13.0f);
+    float arms = 0.5f + 0.5f * sin(3.0f * atan(q.y, q.x) + rn * 5.0f);
+    float band = smoothstep(BLACK_HOLE_CORE, BLACK_HOLE_CORE + 0.1f, rn) * (1.0f - smoothstep(0.5f, 1.0f, rn));
+    float density = band * (0.3f + 0.7f * gas) * (0.45f + 0.55f * arms);
+
+    float inner = 1.0f - smoothstep(BLACK_HOLE_CORE, 1.0f, rn);  // 1 at the horizon, 0 at the rim
+    vec3 gasColor = mix(BLACK_HOLE_GAS_COOL, BLACK_HOLE_GAS_WARM, smoothstep(0.1f, 0.6f, inner));
+    gasColor = mix(gasColor, BLACK_HOLE_GAS_HOT, smoothstep(0.7f, 1.0f, inner) * clamp(heat - 0.25f, 0.0f, 1.0f));
+    float glow = (0.55f + 0.45f * min(energy, 3.0f));
+
+    // photon ring: thin, bright, flickering along its length
+    float ringOffset = (rn - BLACK_HOLE_CORE) / 0.035f;
+    float ring = exp(-ringOffset * ringOffset) * (0.75f + 0.25f * sin(time * 23.0f + atan(p.y, p.x) * 7.0f)) * (0.6f + 0.4f * min(energy, 3.0f));
+
+    // sparks: short streaks falling inwards along 28 angular lanes, each lane at its own pace
+    float lanes = 28.0f;
+    float lanePos = (atan(p.y, p.x) + 3.14159265f) / 6.2831853f * lanes;
+    float lane = floor(lanePos);
+    float speed = 0.35f + 0.6f * lavaHash(vec2(lane, 3.7f));
+    float fall = fract(rn * 1.3f + time * speed + lavaHash(vec2(lane, 9.1f)));
+    float spark = (1.0f - smoothstep(0.0f, 0.18f, abs(fract(lanePos) - 0.5f))) * (1.0f - smoothstep(0.0f, 0.07f, fall))
+                  * smoothstep(BLACK_HOLE_CORE, BLACK_HOLE_CORE + 0.15f, rn) * step(0.55f, lavaHash(vec2(lane, floor(time * speed + 0.5f))));
+
+    float halo = (1.0f - smoothstep(0.35f, 1.0f, rn)) * 0.22f;
+    float core = 1.0f - smoothstep(BLACK_HOLE_CORE - 0.03f, BLACK_HOLE_CORE, rn);
+
+    vec3 color = gasColor * density * glow + BLACK_HOLE_RING * ring + BLACK_HOLE_GAS_HOT * spark * glow + BLACK_HOLE_GAS_COOL * halo;
+    color *= 1.0f - core;
+    float alpha = clamp(core + density * 1.2f + ring + spark + halo, 0.0f, 1.0f);
+    return vec4(min(color / max(alpha, 0.2f), vec3(1.0f)), alpha);
 }
 
 float lavaFbm(vec2 p){
@@ -285,6 +344,18 @@ void main()
 {
     if (switcher == 0){
         float effectNo = effect_params[3];
+
+        // Black hole (effect 7): procedural vortex, never lit. effect_params.x strength 0..1 (the disc opens and
+        // collapses with it), .y age in s, .z energy = the hole's size factor (0.25 unfed, 1 at three shots fed) raised
+        // by a swallowed shot's flare: a fed hole burns hotter and brighter
+        if (effectNo == 7){
+            vec4 hole = blackHole(v_texture, effect_params[0], effect_params[1], effect_params[2]);
+            if (hole.a < 0.01f){
+                discard;
+            }
+            out_color = hole;
+            return;
+        }
 
         // Shadow oval: procedural soft ellipse, solid core then a long feather to the edge, tint in v_color.rgb,
         // opacity in effect_params.x; never lit

@@ -60,6 +60,7 @@ SPEED_DICT = {ETTIN:2.4, DARK_BISHOP:1.5, IRON_LICH:1.8}  #Ettin 1.7 -> 2.4 (com
 KNOCKBACK_RESISTANCE_DICT = {ETTIN:1.0, DARK_BISHOP:1.2, IRON_LICH:0.15}  #multiplier on the distance received
 STUNNABLE_DICT = {ETTIN:True, DARK_BISHOP:True, IRON_LICH:False}
 LIGHT_KNOCKBACK_DURATION = 0.12  #s
+BLACK_HOLE_HOLD_REFRESH = 0.1    #s: a black hole's hold outlasts one frame, then ends on its own when the hole is gone
 HEAVY_KNOCKBACK_DURATION = 0.25  #s
 STUN_DURATION = 1.0            #s
 LAVA_DROP_PX = 40              #px the body falls into the lava (accelerating) while it slides from the border to its spot
@@ -232,6 +233,8 @@ class Monster(pygame.sprite.Sprite):
         self.stun_timer = 0
         self.is_sinking = False
         self.sink_timer = 0
+        self.bh_pull_vector = 0,0    #black hole pull, px per frame (60 fps), refreshed by the hole every frame
+        self.bh_held_timer = 0       #> 0 while a black hole holds the monster; runs out on its own once the hole is gone
 
         #Telegraph and recovery
         self.windup = WINDUP_DICT[name]
@@ -255,6 +258,11 @@ class Monster(pygame.sprite.Sprite):
                         return
                 elif not self.is_dead and self.knockback_timer > 0:
                     self.update_knockback()
+                elif not self.is_dead and self.is_held_by_black_hole():
+                    #a black hole drags the monster as its own movement step; it keeps walking, attacking and casting
+                    self.update_black_hole_pull()
+                    self.update_position_and_detect_collisions()
+                    self.update_decisions()
                 elif not self.is_dead:
                     self.update_position_and_detect_collisions()
                     self.update_decisions()
@@ -888,6 +896,34 @@ class Monster(pygame.sprite.Sprite):
         self.knockback_timer = 0
         self.knockback_heavy = False
         self.speed_vector = 0,0
+
+    #Black hole
+    def apply_black_hole_pull(self, vector):
+        """Called by an open black hole every frame: drift along a map-space vector (px per frame), scaled by the
+        knockback resistance, on top of the monster's own movement (it still walks, attacks and casts)."""
+        if self.is_summoned or self.is_sinking or self.is_dead or not self.is_living:
+            return
+        resistance = KNOCKBACK_RESISTANCE_DICT[self.NAME]
+        self.bh_pull_vector = vector[0] * resistance, vector[1] * resistance
+        self.bh_held_timer = BLACK_HOLE_HOLD_REFRESH
+
+    def update_black_hole_pull(self):
+        """One drift step towards the hole through the normal collision (walls and monsters stop it, as in update_knockback).
+        The monster's own speed_vector (set by its AI last frame) is kept for its walking step that follows."""
+        own_speed = self.speed_vector
+        self.speed_vector = self.bh_pull_vector
+        self.update_position_and_detect_collisions()
+        self.speed_vector = own_speed
+        self.bh_held_timer -= SECONDS_PER_FRAME * t_ctrl.dt
+        if self.bh_held_timer <= 0:
+            self.release_black_hole()
+
+    def release_black_hole(self):
+        self.bh_held_timer = 0
+        self.bh_pull_vector = 0,0
+
+    def is_held_by_black_hole(self):
+        return self.bh_held_timer > 0
 
     def is_knocked_back(self):
         return self.knockback_timer > 0

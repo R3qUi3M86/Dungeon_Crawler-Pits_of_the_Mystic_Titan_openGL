@@ -51,6 +51,9 @@ PIERCE_SHOT_COST = 3      #bolts
 PIERCE_DAMAGE_MULT = 3    #x (bolt damage + ranged modifier)
 CHARGE_READY_PULSE = 0.25 #glow pulse depth once fully charged
 
+#Black hole (right mouse, necrolight): a short-range ball that opens into a black hole (entities/projectiles/projectile.py)
+BLACK_HOLE_COST = 3       #necro ammo; one hole at a time
+
 class Hero(pygame.sprite.Sprite):
     def __init__(self):
         super().__init__()
@@ -189,6 +192,9 @@ class Hero(pygame.sprite.Sprite):
         #Charged shot
         self.is_charging = False
         self.charge_timer = 0
+
+        #Black hole
+        self.black_hole = None  #the hero's black hole projectile (flying or open), None when free to fire
 
         #Combo, dash-attack lunge
         self.attack_pressed = False    #fresh LMB press this frame (set by main, consumed in update)
@@ -569,6 +575,19 @@ class Hero(pygame.sprite.Sprite):
         self.is_charging = False
         self.charge_timer = 0
         self.color[1] = 0
+
+    #Black hole
+    def fire_black_hole(self):
+        """RMB with the necrolight: costs BLACK_HOLE_COST ammo, one hole at a time, not while an LMB shot is mid-animation
+        (its ammo would be spent after ours). Fails silently."""
+        if self.black_hole is not None and not self.black_hole.is_active_black_hole():
+            self.black_hole = None
+        if (not self.is_living or self.selected_weapon != NECROLIGHT or self.black_hole is not None or self.is_attacking
+                or self.ammo[NECROLIGHT] < BLACK_HOLE_COST):
+            return False
+        self.ammo[NECROLIGHT] -= BLACK_HOLE_COST
+        self.black_hole = combat_manager.launch_alt_projectile(BLACK_HOLE_BALL, self.weapons[NECROLIGHT], 1)
+        return True
 
     #Combo
     def update_combo(self):
