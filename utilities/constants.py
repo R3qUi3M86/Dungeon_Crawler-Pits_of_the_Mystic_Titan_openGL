@@ -80,6 +80,10 @@ TYPE_CHARACTER = 1
 TYPE_ITEM = 2
 TYPE_EFFECT = 3
 TYPE_PROJECTILE = 4
+TYPE_SHADOW = 5
+
+#Shadow ovals: size -> (width, height) in px (the old pygame shadow images' sizes)
+SHADOW_OVAL_SIZE = {SIZE_TINY: (27, 14), SIZE_SMALL: (40, 22), SIZE_MEDIUM: (60, 33), SIZE_LARGE: (80, 44)}
 
 ##### Monsters #####
 ETTIN = "ettin"

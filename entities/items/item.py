@@ -32,6 +32,11 @@ ITEM_LIGHT_DICT = {WALL_TORCH: (275, 1.15, (1.0, 0.72, 0.42), 60), FLAME_PEDESTA
                    NECROLIGHT: (70, 0.9, (1.0, 0.35, 0.3), 12), NECRO_SMALL_AMMO: (60, 0.9, (1.0, 0.35, 0.3), 10), NECRO_LARGE_AMMO: (70, 0.9, (1.0, 0.35, 0.3), 10),
                    EMERALD_CROSSBOW: (70, 0.9, (0.45, 1.0, 0.5), 12), EMERALD_CROSSBOW_BOLTS: (60, 0.9, (0.45, 1.0, 0.5), 10), EMERALD_CROSSBOW_QUIVER: (70, 0.9, (0.45, 1.0, 0.5), 10),
                    LICH_EYE: (70, 0.9, (1.0, 0.3, 0.25), 10), RUBY_PEDESTAL_FULL: (130, 0.95, (1.0, 0.25, 0.3), 40), QUARTZ_FLASK: (60, 0.9, (0.75, 0.45, 1.0), 10)}
+#Light-emitting items that still cast a shadow oval: solid objects holding their light source on top
+ITEM_SHADOW_DESPITE_LIGHT = [FLAME_PEDESTAL1, RUBY_PEDESTAL_FULL]
+#Shadow centre offset (px, up) from the ground point, tuned by eye so the oval sits under each sprite's base. Unlisted = 0.
+ITEM_SHADOW_OFFSET_Y = {FLAME_PEDESTAL1: 0, GOLD_COINS: 5, SCULPTURE1: 1, VASE: 2, CORPSE1: 2, STALAG_S: 2, STALAG_L: 2,
+                        RUBY_PEDESTAL_FULL: 2, RUBY_PEDESTAL_EMPTY: 2, NECROLIGHT: 2, EMERALD_CROSSBOW: 2}
 TORCH_FLICKER = (0.88, 1.05)  #random light intensity factor range, re-rolled on every flame frame change
 
 scale_vector = [128, 128, 1, 1]
@@ -123,6 +128,10 @@ class Item(pygame.sprite.Sprite):
             self.light_intensity = self.light_base_intensity
 
         ### Shadows ###
+        #self.shadow_size is set above (get_shadow_size)
+        #Ovals are shadows only: light-emitting items cast none, except solid holders of a light (pedestals)
+        self.casts_shadow = not self.is_light_source or self.NAME in ITEM_SHADOW_DESPITE_LIGHT
+        self.shadow_offset_y = ITEM_SHADOW_OFFSET_Y.get(self.NAME, 0)
 
     #Updates
     def update(self):

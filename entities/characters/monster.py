@@ -25,6 +25,8 @@ from utilities.profile import profile
 
 MONSTER_IMAGE_DISPLAY_CORRECTION = {ETTIN:85, DARK_BISHOP:88, IRON_LICH:88}
 MONSTER_SHADOW_SIZE = {ETTIN:SIZE_MEDIUM, DARK_BISHOP:SIZE_SMALL, IRON_LICH:SIZE_LARGE}
+#Shadow centre offset (px, up) from the ground point: restores the sprite-to-shadow placement of the pygame version
+MONSTER_SHADOW_OFFSET_Y = {ETTIN:0, DARK_BISHOP:0, IRON_LICH:2}
 #Iron Lich eyes: two red lights in front of its face while attacking; they ramp up while the spell charges and fade quickly once it is cast
 LICH_EYE_LIGHT_COLOR = (1.0, 0.15, 0.1)
 LICH_EYE_LIGHT_RADIUS = 220
@@ -93,6 +95,9 @@ class Monster(pygame.sprite.Sprite):
         self.extra_lights = []
 
         ### Shadows ###
+        self.casts_shadow = True
+        self.shadow_size = MONSTER_SHADOW_SIZE[self.NAME]
+        self.shadow_offset_y = MONSTER_SHADOW_OFFSET_Y[self.NAME]
 
         ###Object ID###
         self.id = util.generate_entity_id()

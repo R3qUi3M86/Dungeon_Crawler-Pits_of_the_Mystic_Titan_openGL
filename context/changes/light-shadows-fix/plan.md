@@ -572,33 +572,33 @@ None: no saves or persistent data. The uncommitted working-tree edits in `main.p
 
 #### Automated
 
-- [x] 2.1 Smoke run passes
-- [x] 2.2 Old light uniforms are gone
+- [x] 2.1 Smoke run passes — d16a5c1
+- [x] 2.2 Old light uniforms are gone — d16a5c1
 
 #### Manual
 
-- [x] 2.3 Light colours match their sources
-- [x] 2.4 Overlapping lights brighten without washing out
-- [x] 2.5 Torch light sits on the flame and flickers
-- [x] 2.6 Magic projectiles and portal/summon effects emit moving coloured light
-- [x] 2.7 Light count never exceeds 100 in a boss fight
+- [x] 2.3 Light colours match their sources — d16a5c1
+- [x] 2.4 Overlapping lights brighten without washing out — d16a5c1
+- [x] 2.5 Torch light sits on the flame and flickers — d16a5c1
+- [x] 2.6 Magic projectiles and portal/summon effects emit moving coloured light — d16a5c1
+- [x] 2.7 Light count never exceeds 100 in a boss fight — d16a5c1
 
 ### Phase 3: Oval shadow pass
 
 #### Automated
 
-- [ ] 3.1 Smoke run passes
-- [ ] 3.2 Depth writes are restored after the shadow pass
+- [x] 3.1 Smoke run passes
+- [x] 3.2 Depth writes are restored after the shadow pass
 
 #### Manual
 
-- [ ] 3.3 Ovals under all characters, items and projectiles; H toggles them
-- [ ] 3.4 Projectile ovals are tinted and stay on the floor
-- [ ] 3.5 Shadows fall on things behind the caster, never the caster or things in front
-- [ ] 3.6 Overlapping ovals darken without notches
-- [ ] 3.7 Corpses keep ovals; the boss oval waits for the cutscene materialisation
-- [ ] 3.8 I prints the shadow instance count
-- [ ] 3.9 Scrolled-in back walls receive shadows and occlude like spawn-time walls
+- [x] 3.3 Ovals under all characters, items and projectiles; H toggles them
+- [x] 3.4 Projectile ovals are tinted and stay on the floor
+- [x] 3.5 Shadows fall on things behind the caster, never the caster or things in front
+- [x] 3.6 Overlapping ovals darken without notches
+- [x] 3.7 Corpses keep ovals; the boss oval waits for the cutscene materialisation
+- [x] 3.8 I prints the shadow instance count
+- [x] 3.9 Scrolled-in back walls receive shadows and owcclude like spawn-time walls
 
 ### Phase 4: Per-light character silhouette shadows
 

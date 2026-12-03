@@ -60,7 +60,7 @@ void main()
     mat4 calc_model;
     v_ground_y = 0.0;
     v_upright = 0.0;
-    if (a_object_type == 1 || a_object_type == 4 || a_object_type == 2){
+    if (a_object_type == 1 || a_object_type == 4 || a_object_type == 2 || a_object_type == 5){
         mat4 translation = BuildTranslation(model[0].xyz);
         mat4 rotation = BuildRotation(model[1].xyz);
         mat4 scale = BuildScale(model[2].xyz);
@@ -81,7 +81,7 @@ void main()
         z_alpha_map = 80;
         alpha_threshold = a_alpha_threshold;
     }
-    else if ((a_object_type == 1) || (a_object_type == 2) || (a_object_type == 3) || (a_object_type == 4)){
+    else if ((a_object_type == 1) || (a_object_type == 2) || (a_object_type == 3) || (a_object_type == 4) || (a_object_type == 5)){
         z_texture = a_tex_index.x;
         z_alpha_map = a_tex_index.y;
         alpha_threshold = a_alpha_threshold;
@@ -179,6 +179,19 @@ void main()
 {
     if (switcher == 0){
         float effectNo = effect_params[3];
+
+        // Shadow oval: procedural soft ellipse, solid core then a long feather to the edge, tint in v_color.rgb,
+        // opacity in effect_params.x; never lit
+        if (effectNo == 3){
+            float ovalRadius = length((v_texture - 0.5f) * 2.0f);
+            float ovalAlpha = effect_params[0] * (1.0f - smoothstep(0.4f, 1.0f, ovalRadius));
+            if (ovalAlpha < 0.01f){
+                discard;
+            }
+            out_color = vec4(v_color.rgb, ovalAlpha);
+            return;
+        }
+
         vec4 texel = texture(s_texture, vec3(v_texture, z_texture));
         
         if (effectNo == 1){

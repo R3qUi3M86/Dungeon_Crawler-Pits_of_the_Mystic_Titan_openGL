@@ -9,6 +9,8 @@ from utilities.level_painter import TILE_SIZE
 from utilities import menu
 from utilities import instance_renderer
 from utilities import lighting
+import time
+shadow_build_seconds = 0.0  #last frame's light collection + shadow buffer build time (smoke run reports it as shadow_ms)
 from utilities.instance_renderer import ADD
 from entities.level.level import *
 from entities.characters.monster import Monster
@@ -367,7 +369,11 @@ def update_all_objects_in_far_proximity():
     
     render_projectile_list = update_projectiles()
 
+    global shadow_build_seconds
+    shadow_build_start = time.perf_counter()
     lighting.collect(hero, render_char_list, far_proximity_item_list, render_projectile_list, effect_list)
+    instance_renderer.generate_shadow_instance_buffer(render_char_list, far_proximity_item_list)
+    shadow_build_seconds = time.perf_counter() - shadow_build_start
 
     instance_renderer.generate_character_instance_buffer(render_char_list)
     instance_renderer.generate_item_instance_buffer(far_proximity_item_list)

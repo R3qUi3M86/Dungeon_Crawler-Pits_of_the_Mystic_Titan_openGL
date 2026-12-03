@@ -3,7 +3,7 @@ import numpy as np
 from utilities import shader
 from utilities import lighting
 from utilities import level_painter
-from utilities.constants import HIDDEN, TYPE_CHARACTER, TYPE_EFFECT, TYPE_ITEM, TYPE_PROJECTILE, TYPE_TILE, VISIBLE
+from utilities.constants import HIDDEN, TYPE_CHARACTER, TYPE_EFFECT, TYPE_ITEM, TYPE_PROJECTILE, TYPE_SHADOW, TYPE_TILE, VISIBLE, SHADOW_OVAL_SIZE
 from utilities.texture_array_loader import get_array_texture
 from primitives.quad import *
 from utilities.profile import profile
@@ -11,8 +11,8 @@ from settings import *
 
 
 #####Array objects and buffers#####
-VAO = glGenVertexArrays(5)
-VBO = glGenBuffers(6)
+VAO = glGenVertexArrays(6)
+VBO = glGenBuffers(7)
 EBO = glGenBuffers(1)
 
 tilesVAO = VAO[TYPE_TILE]
@@ -20,7 +20,8 @@ charVAO = VAO[TYPE_CHARACTER]
 itemVAO = VAO[TYPE_ITEM]
 effectVAO = VAO[TYPE_EFFECT]
 projVAO = VAO[TYPE_PROJECTILE]
-VAOlist = [tilesVAO, charVAO, itemVAO, effectVAO, projVAO]
+shadowVAO = VAO[TYPE_SHADOW]
+VAOlist = [tilesVAO, charVAO, itemVAO, effectVAO, projVAO, shadowVAO]
 
 quadVBO = VBO[0]
 tile_inst_VBO = VBO[1]
@@ -28,6 +29,7 @@ char_inst_VBO = VBO[2]
 item_inst_VBO = VBO[3]
 effect_inst_VBO = VBO[4]
 projectile_inst_VBO = VBO[5]
+shadow_inst_VBO = VBO[6]
 
 textures = []
 
@@ -73,6 +75,15 @@ projectile_inst_buffer = None
 projectile_temp_inst_buffer = None
 projectile_inst_arr_len = None
 
+###SHADOW BUFFERS
+shadow_inst_buffer = None
+shadow_inst_arr_len = 0
+shadows_enabled = True  #debug toggle (H key)
+SHADOW_DEPTH_OFFSET = 0.5         #shadows sit just behind their caster's depth
+CHARACTER_OVAL_OPACITY = 0.42      #core opacity; solid to 40% of the radius, then feathers to 0 at the edge
+ITEM_OVAL_OPACITY = 0.42
+SHADOW_OVAL_SCALE = 1.15           #ovals are drawn larger than the old pygame images so the soft falloff has room
+
 #Quad buffer bindings and common atrib pointers
 for i, objectVAO in enumerate(VAOlist):
     glBindVertexArray(objectVAO)
@@ -81,7 +92,7 @@ for i, objectVAO in enumerate(VAOlist):
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO)
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, quad_indices.nbytes, quad_indices, GL_STATIC_DRAW)
 
-    textures.append(get_array_texture(i))
+    textures.append(get_array_texture(i) if i != TYPE_SHADOW else None)  #shadow ovals are procedural, no texture array
 
     for j in range(12):
         glEnableVertexAttribArray(j)
@@ -152,7 +163,7 @@ def update_tile_temp_instance_buffer(tile, flag, mode=BASE_TILES):
             tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
                                                                 tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
         elif mode == PRIM_TILES:
-            prim_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, 10000-tile.map_position[1]], 
+            prim_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
                                                                      tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
         elif mode == SEC_TILES:
             sec_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
@@ -333,6 +344,37 @@ def bind_projectile_instance_buffer():
     bind_atrib_pointers()
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[4])
 
+#Shadows
+def shadow_oval_row(ground_x, ground_y, depth, size, opacity, tint=(0.0, 0.0, 0.0)):
+    width, height = SHADOW_OVAL_SIZE[size]
+    width, height = width * SHADOW_OVAL_SCALE, height * SHADOW_OVAL_SCALE
+    return [tint[0], tint[1], tint[2], 1, 0, 0, depth - SHADOW_DEPTH_OFFSET,
+            ground_x, ground_y, 0, 0, 0, 0, 0, 0, width, height, 1, 0, 0, 0, 0, 0,
+            0, 0, TYPE_SHADOW, 0, opacity, 0, 0, 3]
+
+def generate_shadow_instance_buffer(character_sprites, item_sprites):
+    """Oval shadows at each caster's ground point, just behind the caster's depth (see render_shadows).
+    Ovals are shadows only: entities decide via their casts_shadow flag (characters always, items unless they are
+    a light source such as torches and glowing pickups, pedestals holding a light still do); projectiles cast none."""
+    global shadow_inst_buffer
+    global shadow_inst_arr_len
+
+    buffer = []
+    for sprite in character_sprites:
+        if not sprite.casts_shadow or sprite.alpha_thresh > 0:  #boss dissolve: no shadow until the Lich has materialised
+            continue
+        buffer += shadow_oval_row(sprite.map_position[0], sprite.map_position[1] + sprite.shadow_offset_y, 10000-sprite.map_position[1],
+                                  sprite.shadow_size, CHARACTER_OVAL_OPACITY * sprite.color[3])
+
+    for sprite in item_sprites:
+        if not sprite.casts_shadow:
+            continue
+        buffer += shadow_oval_row(sprite.map_position[0], sprite.map_position[1] + sprite.shadow_offset_y, 10000-sprite.map_position[1]+sprite.z_offset,
+                                  sprite.shadow_size, ITEM_OVAL_OPACITY)
+
+    shadow_inst_arr_len = len(buffer) // 31
+    shadow_inst_buffer = np.array(buffer, np.float32)
+
 ###Atrib pointers
 def bind_atrib_pointers():
     glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 124, ctypes.c_void_p(0))
@@ -398,4 +440,21 @@ def render_projectiles():
     glUniform1f(shader.alpha_loc1, 1.0)
     glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, projectile_inst_arr_len) 
+
+def render_shadows():
+    """Draw after all entities with depth writes off: each shadow sits just behind its caster's depth, so the
+    depth test lands it on everything farther away (floor, back walls, entities behind the caster) and hides it
+    behind everything closer (the caster itself, entities in front, front walls). Overlapping shadows stack."""
+    if not shadows_enabled or not shadow_inst_arr_len:
+        return
+    glBindVertexArray(shadowVAO)
+    glBufferData(GL_ARRAY_BUFFER, shadow_inst_buffer.nbytes, shadow_inst_buffer, GL_STATIC_DRAW)
+    bind_atrib_pointers()
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0)
+    glDepthMask(GL_FALSE)
+    try:
+        glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, shadow_inst_arr_len)
+    finally:
+        glDepthMask(GL_TRUE)
  

@@ -37,6 +37,7 @@ gui_manager: GuiManager = None
 SMOKE_FRAMES = int(os.environ.get("PITS_SMOKE", "0") or 0)
 smoke_frame_count = 0
 smoke_frame_time_total = 0.0
+smoke_shadow_time_total = 0.0
 
 set_volume_for_all_sfx(SFX_VOLUME)
 set_music_volume(MUSIC_VOLUME)
@@ -185,6 +186,8 @@ def check_keyboard_events():
                 resurrect_player()
             elif event.key == pygame.K_l:
                 toggle_lighting()
+            elif event.key == pygame.K_h:
+                toggle_shadows()
             elif event.key == pygame.K_i:
                 print_render_stats()
             elif event.key == pygame.K_ESCAPE:
@@ -198,18 +201,25 @@ def toggle_lighting():
     shader.lighting_enabled = not shader.lighting_enabled
     print(f"[debug] lighting {'ON' if shader.lighting_enabled else 'OFF'}")
 
+def toggle_shadows():
+    instance_renderer.shadows_enabled = not instance_renderer.shadows_enabled
+    print(f"[debug] shadows {'ON' if instance_renderer.shadows_enabled else 'OFF'}")
+
 def print_render_stats():
-    print(f"[debug] lights={lighting.count}")
+    print(f"[debug] lights={lighting.count} shadow_ovals={instance_renderer.shadow_inst_arr_len}")
 
 def check_smoke_run(frame_time):
     global smoke_frame_count
     global smoke_frame_time_total
+    global smoke_shadow_time_total
 
     smoke_frame_count += 1
     smoke_frame_time_total += frame_time
+    smoke_shadow_time_total += entity_manager.shadow_build_seconds
     if smoke_frame_count >= SMOKE_FRAMES:
         avg_frame_ms = smoke_frame_time_total / smoke_frame_count * 1000
-        print(f"SMOKE OK frames={smoke_frame_count} avg_frame_ms={avg_frame_ms:.2f} lights={lighting.count}", flush=True)
+        shadow_ms = smoke_shadow_time_total / smoke_frame_count * 1000
+        print(f"SMOKE OK frames={smoke_frame_count} avg_frame_ms={avg_frame_ms:.2f} shadow_ms={shadow_ms:.3f} lights={lighting.count} shadow_ovals={instance_renderer.shadow_inst_arr_len}", flush=True)
         pygame.quit()
         exit(0)
 
@@ -257,6 +267,7 @@ def draw_sprites():
     instance_renderer.render_items()
     instance_renderer.render_effects()
     instance_renderer.render_projectiles()
+    instance_renderer.render_shadows()
            
 def draw_gui():
     glUseProgram(shader.gui_shader)

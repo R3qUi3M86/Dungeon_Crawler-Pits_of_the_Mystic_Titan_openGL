@@ -55,6 +55,9 @@ class Hero(pygame.sprite.Sprite):
         self.light_color = (1.0, 0.95, 0.88)
 
         ### Shadows ###
+        self.casts_shadow = True  #the lantern is carried, the body still casts a contact shadow
+        self.shadow_size = SIZE_SMALL
+        self.shadow_offset_y = 0
 
         ###Object ID###
         self.id = PLAYER_ID
