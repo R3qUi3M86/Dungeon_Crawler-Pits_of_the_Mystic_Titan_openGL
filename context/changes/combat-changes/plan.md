@@ -375,14 +375,14 @@ The black hole loops over `far_proximity_character_list` (tens of monsters) once
 
 #### Automated
 
-- [x] 3.1 Changed files compile
+- [x] 3.1 Changed files compile — bdb598b
 
 #### Manual
 
-- [x] 3.2 Ball opens at cap or on impact; costs 3; one hole at a time; <3 ammo does nothing
-- [x] 3.3 Monsters pulled over 4 s, can't attack, stop at walls, no jitter
-- [x] 3.4 Collapse damages and flings; slams stun; lava sinks
-- [x] 3.5 Lich only drifts and keeps fighting; summoned adds handled
-- [x] 3.6 Hero unaffected; hole → pierce / dash-attack combos work
-- [x] 3.7 Swirl visual and pulsing light read well; no shader errors
-- [x] 3.8 Level change / death with an active hole leaves no stuck state
+- [x] 3.2 Ball opens at cap or on impact; costs 3; one hole at a time; <3 ammo does nothing — bdb598b
+- [x] 3.3 Monsters pulled over 4 s, can't attack, stop at walls, no jitter — bdb598b
+- [x] 3.4 Collapse damages and flings; slams stun; lava sinks — bdb598b
+- [x] 3.5 Lich only drifts and keeps fighting; summoned adds handled — bdb598b
+- [x] 3.6 Hero unaffected; hole → pierce / dash-attack combos work — bdb598b
+- [x] 3.7 Swirl visual and pulsing light read well; no shader errors — bdb598b
+- [x] 3.8 Level change / death with an active hole leaves no stuck state — bdb598b
