@@ -4,6 +4,7 @@ import pyrr
 from OpenGL.GL import glUniformMatrix4fv, glGetUniformLocation, glUseProgram, glClearColor, glEnable, glBlendFunc, glUniform1f, glUniform1i, GL_DEPTH_TEST, GL_VERTEX_SHADER, GL_FRAGMENT_SHADER, GL_BLEND, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_FALSE
 from OpenGL.GL.shaders import compileProgram, compileShader
 from settings import screen_width, screen_height
+from utilities import lighting
 
 
 #Vertex shader definition
@@ -133,7 +134,7 @@ uniform vec4 lightColorIntensity[100];   // r, g, b, intensity
 uniform int lightingEnabled;
 uniform float time;  // seconds, animates the lava surface
 
-const float GROUND_SQUASH = 0.547;  // on-screen foreshortening of floor distances along y
+const float GROUND_SQUASH = __GROUND_SQUASH__;  // filled from lighting.GROUND_SQUASH; on-screen foreshortening of floor distances along y
 const vec3 LAVA_UNDERGLOW_COLOR = vec3(1.0, 0.42, 0.12);
 const float LAVA_BANK_ROCK_LUMINANCE = 0.235;  // bank sprites: rock face pixels are darker, floor pixels brighter
 const float LAVA_UNDERGLOW_STRENGTH = 1.4;  // at the lava edge, with lava below the tile and both its neighbours (strength 1)
@@ -344,6 +345,7 @@ void main()
     }
 }
 """
+fragment_src1 = fragment_src1.replace("__GROUND_SQUASH__", repr(lighting.GROUND_SQUASH))
 
 vertex_src2 = """
 # version 330 core
@@ -501,7 +503,7 @@ time_loc1 = None
 alpha_loc1 = None
 
 AMBIENT_LIGHT = 0.23   # brightness of unlit areas
-LIGHT_SOFTNESS = 2.0  # k in the soft light ceiling (also used by lighting.shadow_casts); higher = brighter single lights, faster saturation
+LIGHT_SOFTNESS = lighting.LIGHT_SOFTNESS  # k in the soft light ceiling (defined in lighting, shared with shadow_casts); higher = brighter single lights, faster saturation
 lighting_enabled = True  # debug toggle (L key); uploaded every frame by instance_renderer.set_lights
 
 view_loc2 = None

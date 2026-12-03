@@ -28,7 +28,7 @@ import time
 import numpy as np
 
 MAX_LIGHTS = 100        # must match the uniform array size in utilities/shader.py
-GROUND_SQUASH = 0.547   # must match GROUND_SQUASH in utilities/shader.py
+GROUND_SQUASH = 0.547   # single source: injected into the GLSL in utilities/shader.py, imported by monster.py
 
 count = 0
 hero_light_index = -1   # index of the hero's lantern in the arrays, -1 if none
@@ -107,7 +107,7 @@ def collect(hero, characters, items, projectiles=(), effects=()):
     room = MAX_LIGHTS - len(rows)
     if len(others) > room:
         hx, hy = hero.map_position
-        others.sort(key=lambda row: (row[0][0] - hx) ** 2 + (row[0][1] - hy) ** 2)
+        others.sort(key=lambda row: (row[0][0] - hx) ** 2 + ((row[0][1] - hy) / GROUND_SQUASH) ** 2)  #true ground distance
         others = others[:room]
     rows.extend(others)
 
@@ -125,7 +125,7 @@ def collect(hero, characters, items, projectiles=(), effects=()):
 ### Silhouette shadows: per-caster light selection ###
 K = 3                   # silhouettes per character (its K strongest lights)
 SHADOW_MAX = 0.5       # silhouette opacity under a fully bright light
-LIGHT_SOFTNESS = 2.0    # must match LIGHT_SOFTNESS in utilities/shader.py: darkness follows the light's on-screen brightness
+LIGHT_SOFTNESS = 2.0    # single source: uploaded as the lightSoftness uniform by utilities/shader.py; darkness follows the light's on-screen brightness
 HANDOFF_WIDTH = 0.06    # strength margin over the (K+1)-th light across which a silhouette fades in
 MIN_STRENGTH = 0.004    # weaker lights cast no silhouette
 NEAR_FADE = 24.0        # px of ground distance over which a light right at the caster fades its silhouette out

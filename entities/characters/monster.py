@@ -12,6 +12,7 @@ from utilities import monster_ai
 from utilities import cutscene_manager
 from utilities import t_ctrl
 from utilities import collision_manager
+from utilities.lighting import GROUND_SQUASH
 from utilities.constants import *
 from utilities.level_painter import TILE_SIZE
 from images.characters.ettin_images import *
@@ -43,8 +44,7 @@ LICH_EYE_FADE_LENGTH = 0.5   #attack-animation units after the cast over which t
 #animation frame). Iron Lich: a big fiery explosion peaking on frame 2; Dark Bishop: a smaller green burst on frame 3
 DEATH_LIGHT_DICT = {IRON_LICH: (650, 1.7, (1.0, 0.62, 0.28), 90, [0.15, 0.35, 1.0, 0.75, 0.4, 0.12, 0.0]),
                     DARK_BISHOP: (280, 1.05, (0.45, 1.0, 0.5), 50, [0.1, 0.3, 0.55, 1.0, 0.8, 0.55, 0.3, 0.08, 0.0, 0.0])}
-GROUND_SQUASH = 0.547        #on-screen foreshortening of ground y distances (as in utilities/lighting.py)
-MAX_HEALTH_DICT = {ETTIN:10, DARK_BISHOP:10, IRON_LICH:10}
+MAX_HEALTH_DICT = {ETTIN:10, DARK_BISHOP:10, IRON_LICH:1666}
 BASE_DAMAGE_DICT = {ETTIN:2, DARK_BISHOP:0, IRON_LICH:0}
 X_MELEE_RANGE_DICT = {ETTIN:50, DARK_BISHOP:50, IRON_LICH:50}
 Y_MELEE_RANGE_DICT = {ETTIN:27, DARK_BISHOP:27, IRON_LICH:27}

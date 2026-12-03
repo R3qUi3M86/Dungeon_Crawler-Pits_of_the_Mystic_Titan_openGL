@@ -548,6 +548,29 @@ None: no saves or persistent data. The uncommitted working-tree edits in `main.p
 - Light pipeline: `utilities/shader.py:104-180`, `utilities/instance_renderer.py:101-117, 225-354`
 - Per-name dict convention: `entities/items/item.py:16-27`
 
+## Implementation Addenda
+
+The approved deviations from the text above, collected after the implementation review (2026-12-03). Where they conflict, these entries take precedence over the phase text.
+
+- **3D light model** (d16a5c1): see Critical Implementation Details. The uniforms are `lightPosRadiusHeight` (x, y, radius, height) and `lightColorIntensity`, not `lightPosShape`. A projectile light uses `light_height` instead of being raised by IDC.
+- **Ambient and softness** (d16a5c1, 5f5cfb9): `AMBIENT_LIGHT` is 0.23, not 0.3. `LIGHT_SOFTNESS` is 2.0.
+- **Extra emitters** (d16a5c1, 5f5cfb9), approved by the user and superseding the "NOT doing" items *Monster self-glow* and *Lava or tile-based lights*:
+  - crossbow bolts and pickups (green);
+  - the Iron Lich's eye light while it attacks;
+  - Lich and Bishop death lights;
+  - projectile impact flashes;
+  - the Lich portal light;
+  - lava glow lights (glow only, no silhouettes), with an animated lava surface and underglow shader.
+- **Ovals** (1a84559):
+  - projectiles cast **no** ovals; this replaces the tinted glow ovals;
+  - light-emitting items cast none, except pedestals holding a light;
+  - rubble casts an oval;
+  - oval core opacity is 0.42, solid out to 40% of the radius, scale 1.15.
+- **Silhouette opacity** (5f5cfb9): `SHADOW_MAX · (1 − exp(−k·s))` instead of `min(s, 1)`, matching the shader's soft ceiling. The silhouette tip fades via `effect_params.z`. When the Dark Bishop is vaporised (overkill), its shadow fades out.
+- **Perf gate** (5f5cfb9): the budget is `shadow_ms` ≤ 1.0. 0.92–0.99 at 5f5cfb9 (test map, about 140 characters per the commit message); re-measured at 0.42 after the review (test map, 600 frames).
+- **Start level** (impl review F3): normal play starts on `levels[0]`. `PITS_SMOKE` loads `test_map`.
+- **Monster fill** (impl review F2): `fill_map_with_monsters(20)` stays commented out on purpose. It fills about 20% of floor tiles, which is far too many.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
@@ -592,8 +615,8 @@ None: no saves or persistent data. The uncommitted working-tree edits in `main.p
 
 #### Manual
 
-- [x] 3.3 Ovals under all characters, items and projectiles; H toggles them — 1a84559
-- [x] 3.4 Projectile ovals are tinted and stay on the floor — 1a84559
+- [x] 3.3 Ovals under all characters, items and projectiles; H toggles them — 1a84559 (verified against the addenda: no projectile ovals)
+- [x] 3.4 Projectile ovals are tinted and stay on the floor — 1a84559 (superseded: projectiles cast no ovals, see addenda)
 - [x] 3.5 Shadows fall on things behind the caster, never the caster or things in front — 1a84559
 - [x] 3.6 Overlapping ovals darken without notches — 1a84559
 - [x] 3.7 Corpses keep ovals; the boss oval waits for the cutscene materialisation — 1a84559

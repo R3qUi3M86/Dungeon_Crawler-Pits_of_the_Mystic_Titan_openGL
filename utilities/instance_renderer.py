@@ -251,7 +251,7 @@ def update_character_instance_buffer():
     global character_inst_buffer
     global character_inst_arr_len
 
-    character_inst_arr_len = len(character_inst_buffer)
+    character_inst_arr_len = len(character_inst_buffer) // 31  #flat list: 31 floats per instance
     character_inst_buffer = np.array(character_inst_buffer, np.float32).flatten()
 
 def bind_character_instance_buffer():
@@ -352,7 +352,7 @@ def update_projectile_instance_buffer():
     global projectile_inst_buffer
     global projectile_inst_arr_len
 
-    projectile_inst_arr_len = len(projectile_inst_buffer)
+    projectile_inst_arr_len = len(projectile_inst_buffer) // 31  #flat list: 31 floats per instance
     projectile_inst_buffer = np.array(projectile_inst_buffer, np.float32).flatten()
 
 def bind_projectile_instance_buffer():
