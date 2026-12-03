@@ -690,14 +690,14 @@ Decisions made during implementation that take precedence over the phase text ab
 
 #### Automated
 
-- [x] 4.1 Smoke run passes
+- [x] 4.1 Smoke run passes — c9ed12c
 - [x] 4.2 Autoplay smoke exercises combos — dropped (manual testing only, see addenda)
 
 #### Manual
 
-- [x] 4.3 Hold auto-swings; timed presses give hit 1, mirrored hit 2, heavy finisher (hit 2 not mirrored, see addenda)
-- [x] 4.4 Finisher triggers slams and lava sinks
-- [x] 4.5 Dash-attack lunge launches and chains
-- [x] 4.6 Swap follow-up fires immediately with stun bonus
-- [x] 4.7 Chain resets on damage and switch; no stuck states after resurrect
+- [x] 4.3 Hold auto-swings; timed presses give hit 1, mirrored hit 2, heavy finisher (hit 2 not mirrored, see addenda) — c9ed12c
+- [x] 4.4 Finisher triggers slams and lava sinks — c9ed12c
+- [x] 4.5 Dash-attack lunge launches and chains — c9ed12c
+- [x] 4.6 Swap follow-up fires immediately with stun bonus — c9ed12c
+- [x] 4.7 Chain resets on damage and switch; no stuck states after resurrect — c9ed12c
 - [x] 4.8 Mirrored hit shadow mirrors with the sprite; ovals unaffected — dropped (mirroring removed, see addenda)
