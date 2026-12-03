@@ -49,8 +49,10 @@ class Hero(pygame.sprite.Sprite):
 
         ### Lights ###
         self.is_light_source = True
-        self.light_shape = [1500, 820.5]
-        self.light_intensity = 1
+        self.light_radius = 550  #lantern: lights the player's surroundings, screen edges stay dark
+        self.light_height = 40   #carried at about hip height
+        self.light_intensity = 0.9
+        self.light_color = (1.0, 0.95, 0.88)
 
         ### Shadows ###
 

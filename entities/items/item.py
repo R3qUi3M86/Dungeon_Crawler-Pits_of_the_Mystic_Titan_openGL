@@ -26,10 +26,13 @@ pickable_item_tex_index_map = {QUARTZ_FLASK: 0, GOLD_COINS: 3, EMERALD_CROSSBOW:
 decor_item_tex_index_map = {BANNER: 0, CORPSE1: 1, CORPSE2: 2, SCULPTURE1: 3, STALAG_L: 4, STALAG_S: 5, RUBY_PEDESTAL_EMPTY: 6, RUBY_PEDESTAL_FULL: 7, WALL_TORCH: 8, FLAME_PEDESTAL1: 16, VASE: 24}
 item_anim_len = {QUARTZ_FLASK: 3, GOLD_COINS: 7, EMERALD_CROSSBOW_QUIVER: 3, NECRO_SMALL_AMMO: 2, NECRO_LARGE_AMMO: 2, WALL_TORCH: 8, FLAME_PEDESTAL1: 8, VASE: 7}
 item_tex_index_start = {DECOR_ITEM: sum(pickable_item_index_map)}
-#Light emitting items: name -> (light_shape [a, b] in px, light_intensity). Items not listed emit no light.
-ITEM_LIGHT_DICT = {WALL_TORCH: ([160, 87.5], 1.0), FLAME_PEDESTAL1: ([160, 87.5], 1.0),
-                   NECROLIGHT: ([60, 32.8], 0.8), NECRO_SMALL_AMMO: ([50, 27.35], 0.75), NECRO_LARGE_AMMO: ([60, 32.8], 0.8),
-                   LICH_EYE: ([60, 32.8], 0.8), RUBY_PEDESTAL_FULL: ([80, 43.8], 0.85), QUARTZ_FLASK: ([50, 27.35], 0.75)}
+#Light emitting items: name -> (light_radius in px, light_intensity, light_color (r, g, b), light_height in px above the item's ground point).
+#Items not listed emit no light. Values are starting points tuned by eye.
+ITEM_LIGHT_DICT = {WALL_TORCH: (275, 1.15, (1.0, 0.72, 0.42), 60), FLAME_PEDESTAL1: (275, 1.15, (1.0, 0.62, 0.32), 65),
+                   NECROLIGHT: (70, 0.9, (1.0, 0.35, 0.3), 12), NECRO_SMALL_AMMO: (60, 0.9, (1.0, 0.35, 0.3), 10), NECRO_LARGE_AMMO: (70, 0.9, (1.0, 0.35, 0.3), 10),
+                   EMERALD_CROSSBOW: (70, 0.9, (0.45, 1.0, 0.5), 12), EMERALD_CROSSBOW_BOLTS: (60, 0.9, (0.45, 1.0, 0.5), 10), EMERALD_CROSSBOW_QUIVER: (70, 0.9, (0.45, 1.0, 0.5), 10),
+                   LICH_EYE: (70, 0.9, (1.0, 0.3, 0.25), 10), RUBY_PEDESTAL_FULL: (130, 0.95, (1.0, 0.25, 0.3), 40), QUARTZ_FLASK: (60, 0.9, (0.75, 0.45, 1.0), 10)}
+TORCH_FLICKER = (0.88, 1.05)  #random light intensity factor range, re-rolled on every flame frame change
 
 scale_vector = [128, 128, 1, 1]
 
@@ -116,7 +119,8 @@ class Item(pygame.sprite.Sprite):
         ### Lights ###
         self.is_light_source = self.NAME in ITEM_LIGHT_DICT
         if self.is_light_source:
-            self.light_shape, self.light_intensity = ITEM_LIGHT_DICT[self.NAME]
+            self.light_radius, self.light_base_intensity, self.light_color, self.light_height = ITEM_LIGHT_DICT[self.NAME]
+            self.light_intensity = self.light_base_intensity
 
         ### Shadows ###
 
@@ -381,6 +385,7 @@ class Item(pygame.sprite.Sprite):
             if self.animation_index >= 1:
                 self.animation_index = 0
                 self.anim_texture_index = random.choice(range(item_anim_len[self.NAME]))
+                self.light_intensity = self.light_base_intensity * random.uniform(*TORCH_FLICKER)
         
         elif self.NAME is GOLD_COINS:
             if self.animation_index >= 5:

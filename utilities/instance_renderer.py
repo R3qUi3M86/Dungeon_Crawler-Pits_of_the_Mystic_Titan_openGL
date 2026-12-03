@@ -98,9 +98,8 @@ def set_lights():
     glUniform1i(shader.lighting_enabled_loc1, 1 if shader.lighting_enabled else 0)
     glUniform1i(shader.lght_src_count1, lighting.count)
     if lighting.count:
-        glUniform2fv(shader.light_pos_loc1, lighting.count, np.ascontiguousarray(lighting.positions_shapes[:, 0:2]))
-        glUniform2fv(shader.light_shape_loc1, lighting.count, np.ascontiguousarray(lighting.positions_shapes[:, 2:4]))
-        glUniform1fv(shader.light_intensity_loc1, lighting.count, np.ascontiguousarray(lighting.colors_intensities[:, 3]))
+        glUniform4fv(shader.light_pos_radius_height_loc1, lighting.count, lighting.positions_radii_heights)
+        glUniform4fv(shader.light_color_intensity_loc1, lighting.count, lighting.colors_intensities)
 
 
 ###Instance buffer data
@@ -215,7 +214,7 @@ def generate_character_instance_buffer(character_sprites):
 
     for sprite in character_sprites:
         character_inst_buffer += [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0.5, 10000-sprite.map_position[1], 
-                                  sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], sprite.model[8], sprite.model[9], sprite.model[10], sprite.model[11],0,0,0,0,
+                                  sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], sprite.model[8], sprite.model[9], sprite.model[10], sprite.model[11], sprite.map_position[1], 1, 0, 0,
                                   sprite.texture_no[0], sprite.texture_no[1], TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect[0], sprite.shader_effect[1], sprite.shader_effect[2], sprite.shader_effect[3]]
 
     update_character_instance_buffer()
@@ -241,7 +240,7 @@ def generate_item_instance_buffer(item_sprites):
 
     for sprite in item_sprites:
         item_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, 10000-sprite.map_position[1]+sprite.z_offset], 
-                                                           sprite.model, sprite.texture_no, TYPE_ITEM, sprite.alpha_thresh, [0, 0, 0, 0]])
+                                                           sprite.model[:12], [sprite.map_position[1], 1, 0, 0], sprite.texture_no, TYPE_ITEM, sprite.alpha_thresh, [0, 0, 0, 0]])
 
     update_item_instance_buffer()
 
@@ -254,7 +253,7 @@ def update_item_temp_instance_buffer(item_sprite, flag):
     
     elif flag == ADD:
         item_temp_inst_buffer[item_sprite.id] = np.hstack([item_sprite.color, [0, 0.5, 10000-item_sprite.map_position[1]+item_sprite.z_offset], 
-                                                           item_sprite.model, item_sprite.texture_no, TYPE_ITEM, item_sprite.alpha_thresh, [0, 0, 0, 0]])
+                                                           item_sprite.model[:12], [item_sprite.map_position[1], 1, 0, 0], item_sprite.texture_no, TYPE_ITEM, item_sprite.alpha_thresh, [0, 0, 0, 0]])
 
 def update_item_instance_buffer():
     global item_inst_buffer
@@ -315,7 +314,7 @@ def generate_projectile_instance_buffer(projectile_sprites):
 
     for sprite in projectile_sprites:
         projectile_inst_buffer += [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0, 10000-sprite.map_position[1], 
-                                  sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], sprite.model[8], sprite.model[9], sprite.model[10], sprite.model[11],0,0,0,0,
+                                  sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], sprite.model[8], sprite.model[9], sprite.model[10], sprite.model[11], sprite.map_position[1], 1, 0, 0,
                                   sprite.texture_no[0], sprite.texture_no[1], TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect[0], sprite.shader_effect[1], sprite.shader_effect[2], sprite.shader_effect[3]]
 
     update_projectile_instance_buffer()

@@ -16,6 +16,9 @@ effect_tex_index_map = {SUMMON_EFF: 0}
 effect_anim_len = {PORTAL_EFF: sum(portal_sheet_index_map), SUMMON_EFF: 9}
 effect_tex_index_start = sum(portal_sheet_index_map)
 
+#Light emitting effects: name -> (light_radius in px, light_intensity, light_color (r, g, b), light_height in px)
+EFFECT_LIGHT_DICT = {PORTAL_EFF: (200, 1.0, (0.7, 0.45, 1.0), 40), SUMMON_EFF: (140, 0.9, (0.8, 0.4, 1.0), 40)}
+
 scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
 
 class Effect(pygame.sprite.Sprite):
@@ -58,6 +61,12 @@ class Effect(pygame.sprite.Sprite):
         self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0]))
         self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
 
+        ### Lights ###
+        self.is_light_source = self.NAME in EFFECT_LIGHT_DICT
+        if self.is_light_source:
+            self.light_radius, self.light_base_intensity, self.light_color, self.light_height = EFFECT_LIGHT_DICT[self.NAME]
+            self.light_intensity = 0
+
     #Updates
     def update(self):
         if self.NAME is not PORTAL_EFF:
@@ -65,6 +74,17 @@ class Effect(pygame.sprite.Sprite):
         else:
             self.update_portal_animation()
         self.update_texture_no()
+        self.update_light_intensity()
+
+    def update_light_intensity(self):
+        #Portal light follows its opening/closing animation; summon light fades out as the animation plays
+        if not self.is_light_source:
+            return
+        progress = min(max(self.animation_index / max(effect_anim_len[self.NAME]-1, 1), 0), 1)
+        if self.NAME is PORTAL_EFF:
+            self.light_intensity = self.light_base_intensity * progress
+        else:
+            self.light_intensity = self.light_base_intensity * (1 - progress)
 
     def update_texture_no(self):
         self.texture_no[0] = self.anim_texture_index + self.static_texture_no
@@ -124,6 +144,7 @@ class Effect(pygame.sprite.Sprite):
         sec_eff.portal_is_opening = False
         sec_eff.portal_is_open = True
         sec_eff.is_portal_sec_effect = True
+        sec_eff.is_light_source = False  #the pulsating copy shares the portal's light
         sec_eff.anim_texture_index = effect_anim_len[self.NAME]-1
         sec_eff.color[3] = 0
         entity_manager.effect_list.append(sec_eff)

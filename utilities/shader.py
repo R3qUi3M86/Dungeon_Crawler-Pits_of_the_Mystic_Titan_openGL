@@ -30,6 +30,8 @@ out float z_texture;
 out float z_alpha_map;
 out float alpha_threshold;
 out vec4 effect_params;
+out float v_ground_y;  // upright sprites: world y of the sprite's ground point (feet)
+out float v_upright;   // 1 = upright sprite lit by height above its ground point, 0 = floor-like
 
 mat4 BuildTranslation(vec3 delta)
 {
@@ -56,11 +58,16 @@ mat4 BuildScale(vec3 delta){
 void main()
 {
     mat4 calc_model;
+    v_ground_y = 0.0;
+    v_upright = 0.0;
     if (a_object_type == 1 || a_object_type == 4 || a_object_type == 2){
         mat4 translation = BuildTranslation(model[0].xyz);
         mat4 rotation = BuildRotation(model[1].xyz);
         mat4 scale = BuildScale(model[2].xyz);
         calc_model = translation * rotation * scale;
+        // packed models carry (ground_y, upright, -, -) in their otherwise unused 4th column
+        v_ground_y = model[3].x;
+        v_upright = model[3].y;
     } else {
         calc_model = model;
     }
@@ -98,35 +105,31 @@ in float z_texture;
 in float z_alpha_map;
 in float alpha_threshold;
 in vec4 effect_params;
+in float v_ground_y;
+in float v_upright;
 
 out vec4 out_color;
 
 uniform int switcher;
 uniform sampler2DArray s_texture;
-uniform vec4 lightColor;
-uniform vec2 lightShape[100];
-uniform float lightIntensity[100];
 uniform float alpha;
 uniform float ambientLight;
+uniform float lightSoftness;
 uniform int lightSourceCount;
-uniform vec2 lightPos[100];
+uniform vec4 lightPosRadiusHeight[100];  // ground x, ground y, radius, height above the ground
+uniform vec4 lightColorIntensity[100];   // r, g, b, intensity
 uniform int lightingEnabled;
 
-// Keep in sync with the light model in utilities/lighting.py
-float calcPointLight(vec2 lightPos, float lightIntensity, vec2 lightShape){
-    vec2 lightDelta = abs(lightPos.xy - crnt_pos.xy);
-    if (length(lightDelta) < 0.0001){
-        return lightIntensity*lightIntensity;
-    }
-    float fi = atan(lightDelta.y, lightDelta.x);
-    float var1 = lightShape.y*cos(fi);
-    float var2 = lightShape.x*sin(fi);
-    float light_elipse_r = (lightShape.x*lightShape.y)/sqrt((var1*var1)+(var2*var2));
-    vec2 lightDistance_xy = abs(lightPos.xy-crnt_pos.xy);
-    float diffuse_component = max(light_elipse_r-length(lightDistance_xy), 0.0f);
-    float diffuse_l = lightIntensity*diffuse_component/length(light_elipse_r);
-    float diffuse = diffuse_l*diffuse_l;
-    return diffuse;
+const float GROUND_SQUASH = 0.547;  // on-screen foreshortening of floor distances along y
+
+// 3D point light. Keep in sync with the light model in utilities/lighting.py.
+// groundPos: the lit point's position on the floor; height: how far above the floor it is.
+float calcPointLight(vec4 light, float intensity, vec2 groundPos, float height){
+    vec2 groundDelta = vec2(groundPos.x - light.x, (groundPos.y - light.y) / GROUND_SQUASH);
+    float heightDelta = height - light.w;
+    float dist = sqrt(dot(groundDelta, groundDelta) + heightDelta*heightDelta);
+    float falloff = intensity * max(1.0f - dist / light.z, 0.0f);
+    return falloff*falloff;
 }
 
 vec4 dirBlur(sampler2DArray tex, vec2 uv)
@@ -154,14 +157,22 @@ vec4 dirBlur(sampler2DArray tex, vec2 uv)
     return result;  
 }
 
-float calcDiffuse(){
+// Coloured light with a soft ceiling: ambient + (1 - ambient) * (1 - e^(-k * sum)), never above 1
+vec3 calcDiffuse(){
     if (lightingEnabled == 0){
-        return 1.0f;
+        return vec3(1.0f);
     }
-    float diffuse = 0.0f;
+    // Upright sprites are lit at their ground point, by height above it; floor-like surfaces at height 0
+    vec2 groundPos = crnt_pos.xy;
+    float height = 0.0f;
+    if (v_upright > 0.5f){
+        groundPos.y = v_ground_y;
+        height = max(crnt_pos.y - v_ground_y, 0.0f);
+    }
+    vec3 lightSum = vec3(0.0f);
     for (int i = 0; i < lightSourceCount; i++)
-        diffuse += calcPointLight(lightPos[i], lightIntensity[i], lightShape[i]);
-    return max(diffuse, ambientLight);
+        lightSum += lightColorIntensity[i].rgb * calcPointLight(lightPosRadiusHeight[i], lightColorIntensity[i].a, groundPos, height);
+    return ambientLight + (1.0f - ambientLight) * (1.0f - exp(-lightSoftness * lightSum));
 }
 
 void main()
@@ -183,8 +194,8 @@ void main()
         if (texel.a < 0.05){
             discard;
         }
-        float diffuse = calcDiffuse();
-        out_color = texel * vec4(diffuse, diffuse, diffuse, 1.0f);
+        vec3 diffuse = calcDiffuse();
+        out_color = texel * vec4(diffuse, 1.0f);
     }
     else if (switcher == 1){
         out_color = v_color;
@@ -361,16 +372,17 @@ look_at_matrix2 = None
 view_loc1 = None
 proj_loc1 = None
 switcher_loc1 = None
-light_color_loc1 = None
-light_pos_loc1 = None
-light_shape_loc1 = None
-light_intensity_loc1 = None
+light_pos_radius_height_loc1 = None
+light_color_intensity_loc1 = None
+light_softness_loc1 = None
 rotation_loc1 = None
 ambient_lght_loc1 = None
 lght_src_count1 = None
 lighting_enabled_loc1 = None
 alpha_loc1 = None
 
+AMBIENT_LIGHT = 0.18   # brightness of unlit areas
+LIGHT_SOFTNESS = 2.0  # k in the soft light ceiling; higher = brighter single lights, faster saturation
 lighting_enabled = True  # debug toggle (L key); uploaded every frame by instance_renderer.set_lights
 
 view_loc2 = None
@@ -385,10 +397,9 @@ def prepare_GL_env():
     global view_loc1
     global proj_loc1
     global switcher_loc1
-    global light_color_loc1
-    global light_pos_loc1
-    global light_shape_loc1
-    global light_intensity_loc1
+    global light_pos_radius_height_loc1
+    global light_color_intensity_loc1
+    global light_softness_loc1
     global ambient_lght_loc1
     global lght_src_count1
     global lighting_enabled_loc1
@@ -413,16 +424,16 @@ def prepare_GL_env():
     proj_loc1 = glGetUniformLocation(entity_shader, "projection")
     switcher_loc1 = glGetUniformLocation(entity_shader, "switcher")
     alpha_loc1 = glGetUniformLocation(entity_shader, "alpha")
-    light_color_loc1 = glGetUniformLocation(entity_shader, "lightColor")
-    light_pos_loc1 = glGetUniformLocation(entity_shader, "lightPos")
-    light_shape_loc1 = glGetUniformLocation(entity_shader, "lightShape")
-    light_intensity_loc1 = glGetUniformLocation(entity_shader, "lightIntensity")
+    light_pos_radius_height_loc1 = glGetUniformLocation(entity_shader, "lightPosRadiusHeight")
+    light_color_intensity_loc1 = glGetUniformLocation(entity_shader, "lightColorIntensity")
+    light_softness_loc1 = glGetUniformLocation(entity_shader, "lightSoftness")
     ambient_lght_loc1 = glGetUniformLocation(entity_shader, "ambientLight")
     lght_src_count1 = glGetUniformLocation(entity_shader, "lightSourceCount")
     lighting_enabled_loc1 = glGetUniformLocation(entity_shader, "lightingEnabled")
 
     glUniformMatrix4fv(proj_loc1, 1, GL_FALSE, projection)
-    glUniform1f(ambient_lght_loc1, 0.3)
+    glUniform1f(ambient_lght_loc1, AMBIENT_LIGHT)
+    glUniform1f(light_softness_loc1, LIGHT_SOFTNESS)
     glUniform1i(lighting_enabled_loc1, 1)  # GLSL uniforms default to 0 = fullbright
 
     glUseProgram(gui_shader)

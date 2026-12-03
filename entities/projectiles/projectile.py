@@ -19,6 +19,9 @@ PROJECTILE_SIZE_DICT = {CROSSBOW_BOLT:(15, 8), NECRO_BALL:(20, 11), MAGIC_MISSIL
 PROJECTILE_TRAVEL_IMG_DICT = {CROSSBOW_BOLT:emerald_crossbow_bolt_shot, NECRO_BALL:necrolight_ball_shot, MAGIC_MISSILE:bishop_magic_missile_shot, SPIKE_BALL:spike_ball, SPIKE_SHARD:spike_shard, WHIRLWIND:whirlwind, RED_ORB:red_orb}
 PROJECTILE_DESTRUCT_IMG_DICT = {CROSSBOW_BOLT:emerald_crossbow_bolt_destruct, NECRO_BALL:necrolight_ball_destruct, MAGIC_MISSILE:bishop_magic_missile_destruct, SPIKE_BALL:spike_ball_destruct, SPIKE_SHARD:spike_shard_destruct, WHIRLWIND:whirlwind_destruct, RED_ORB:red_orb_destruct}
 PROJECTILE_GLOW_DICT = {CROSSBOW_BOLT:GREEN_GLOW, NECRO_BALL:RED_GLOW, MAGIC_MISSILE:GREEN_GLOW, SPIKE_BALL:BLUE_GLOW, SPIKE_SHARD:BLUE_GLOW, WHIRLWIND:None, RED_ORB:RED_GLOW}
+#Light emitting projectiles: name -> (light_radius in px, light_intensity, light_color (r, g, b)); colours follow PROJECTILE_GLOW_DICT
+PROJECTILE_LIGHT_DICT = {CROSSBOW_BOLT: (80, 0.8, (0.45, 1.0, 0.5)), NECRO_BALL: (110, 0.95, (1.0, 0.35, 0.3)), MAGIC_MISSILE: (100, 0.9, (0.45, 1.0, 0.5)), RED_ORB: (140, 1.0, (1.0, 0.3, 0.25)),
+                         SPIKE_BALL: (180, 1.2, (0.35, 0.55, 1.0)), SPIKE_SHARD: (70, 0.8, (0.35, 0.55, 1.0))}
 PROJECTILE_SHADOW_SIZE_DICT = {CROSSBOW_BOLT:SIZE_SMALL, NECRO_BALL:SIZE_MEDIUM, MAGIC_MISSILE:SIZE_MEDIUM, SPIKE_BALL:SIZE_MEDIUM, SPIKE_SHARD:SIZE_TINY, WHIRLWIND:SIZE_TINY, RED_ORB:SIZE_LARGE}
 
 class Projectile(pygame.sprite.Sprite):
@@ -75,6 +78,12 @@ class Projectile(pygame.sprite.Sprite):
         self.rotation_vector = [0,0,0,0]
         self.scale_vector = [128, 128, 1, 0]
         self.model = np.array([self.translation_vector, self.rotation_vector, self.scale_vector, [0,0,0,0]], np.float32).flatten()
+
+        ### Lights ###
+        self.is_light_source = self.NAME in PROJECTILE_LIGHT_DICT
+        if self.is_light_source:
+            self.light_radius, self.light_intensity, self.light_color = PROJECTILE_LIGHT_DICT[self.NAME]
+            self.light_height = -self.IMAGE_DISPLAY_CORRECTION  #flight height: lights the floor beneath the projectile
 
         ###Projectile properties###
         #General

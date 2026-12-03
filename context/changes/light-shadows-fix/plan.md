@@ -109,6 +109,18 @@ Ovals come first (Phase 3) and are the robust baseline. Character silhouettes (P
 
 ## Critical Implementation Details
 
+**3D light model.** *(Adapted during Phase 2 implementation, approved by the user: the original flat on-screen ellipses, raised by `light_offset_y`, made the scene look flat.)*
+- Each light has a ground point (`map_position`), a `light_radius` (true ground distance) and a `light_height` above the floor:
+  - torches 60 px; flame pedestals 65 px;
+  - projectiles 36 px, their flight height;
+  - the lantern 40 px; pickups about 10 px.
+- Each lit point has a ground position and a height:
+  - floor (tiles, effects): screen position, height 0;
+  - upright sprites (characters, items, projectiles): ground y = the sprite's `map_position[1]`, passed as `model[3] = (ground_y, 1, 0, 0)`, with height = `crnt_pos.y − ground_y`.
+- Strength = `(intensity · max(1 − d3/radius, 0))²`, where `d3 = sqrt(dx² + (dy/0.547)² + (height − light_height)²)`.
+- Uniforms are `lightPosRadiusHeight` (x, y, radius, height) and `lightColorIntensity`.
+- Silhouette instances override `model[3]` and skip lighting, so they don't conflict.
+
 **Light-strength maths must match the shader.** The numpy strength function in `lighting.py`, used to pick and weight silhouettes, must reproduce `calcPointLight` exactly, before the soft curve. Otherwise shadows will not match the visible light pools. Put a cross-reference comment on both sides. The player's lantern is always collected first, at index 0, so the player's own silhouettes can exclude it.
 
 **Uniform packing.** Replace the four separate light arrays with two `vec4[100]` arrays:
@@ -295,7 +307,7 @@ Give lights colour, cap their combined brightness with a soft curve, place torch
 
 **File**: `entities/items/item.py`
 
-**Intent**: Extend `ITEM_LIGHT_DICT` entries to (shape, intensity, colour, y-offset):
+**Intent**: *(Adapted: entries are (radius, intensity, colour, height) under the 3D light model in Critical Implementation Details; light pools sit on the floor under the source instead of being raised.)* Extend `ITEM_LIGHT_DICT` entries to (shape, intensity, colour, y-offset):
 - warm torches and pedestals;
 - green necro items;
 - red Lich Eye and ruby pedestal;
@@ -427,7 +439,7 @@ Add up to 3 silhouette shadows per living or dying character. Each is the curren
 
 **File**: `utilities/lighting.py`
 
-**Intent**: Add a vectorised function. For C casters × N lights it computes strength with the same maths as the shader's `calcPointLight` and returns, per caster, up to K = 3 (light index, opacity, ground vector `g`) results, using the smooth-handoff formula from Critical Implementation Details.
+**Intent**: Add a vectorised function. For C casters × N lights it computes strength with the same maths as the shader's `calcPointLight`, i.e. the 3D light model, evaluated at the caster's ground point at a mid-body height, and returns, per caster, up to K = 3 (light index, opacity, ground vector `g`) results, using the smooth-handoff formula from Critical Implementation Details.
 
 **Contract**:
 - `shadow_casts(caster_ground_xy (C×2), exclude_index_per_caster (C,)) → list per caster of (opacity, gx, gy, wx, wy, view_angle)`. `g` and `w` follow the rotation projection and sign convention in Critical Implementation Details; `view_angle` is the light's view direction, used for the sprite-row choice.
@@ -544,32 +556,32 @@ None: no saves or persistent data. The uncommitted working-tree edits in `main.p
 
 #### Automated
 
-- [x] 1.1 Smoke run passes and renders frames
-- [x] 1.2 Normal launch still reaches the menu without errors
-- [x] 1.3 lighting.py has no OpenGL import
-- [x] 1.4 No light collection remains in buffer generators
+- [x] 1.1 Smoke run passes and renders frames — 11739ec
+- [x] 1.2 Normal launch still reaches the menu without errors — 11739ec
+- [x] 1.3 lighting.py has no OpenGL import — 11739ec
+- [x] 1.4 No light collection remains in buffer generators — 11739ec
 
 #### Manual
 
-- [x] 1.5 Only real light sources light the floor on the test map
-- [x] 1.6 Destroyed vase rubble and dropped coins do not glow
-- [x] 1.7 L toggles lighting and I prints a matching light count
-- [x] 1.8 Baseline avg_frame_ms recorded in the phase commit
+- [x] 1.5 Only real light sources light the floor on the test map — 11739ec
+- [x] 1.6 Destroyed vase rubble and dropped coins do not glow — 11739ec
+- [x] 1.7 L toggles lighting and I prints a matching light count — 11739ec
+- [x] 1.8 Baseline avg_frame_ms recorded in the phase commit — 11739ec
 
 ### Phase 2: Light look: colour, soft ceiling, flame placement, projectile and effect lights
 
 #### Automated
 
-- [ ] 2.1 Smoke run passes
-- [ ] 2.2 Old light uniforms are gone
+- [x] 2.1 Smoke run passes
+- [x] 2.2 Old light uniforms are gone
 
 #### Manual
 
-- [ ] 2.3 Light colours match their sources
-- [ ] 2.4 Overlapping lights brighten without washing out
-- [ ] 2.5 Torch light sits on the flame and flickers
-- [ ] 2.6 Magic projectiles and portal/summon effects emit moving coloured light
-- [ ] 2.7 Light count never exceeds 100 in a boss fight
+- [x] 2.3 Light colours match their sources
+- [x] 2.4 Overlapping lights brighten without washing out
+- [x] 2.5 Torch light sits on the flame and flickers
+- [x] 2.6 Magic projectiles and portal/summon effects emit moving coloured light
+- [x] 2.7 Light count never exceeds 100 in a boss fight
 
 ### Phase 3: Oval shadow pass
 

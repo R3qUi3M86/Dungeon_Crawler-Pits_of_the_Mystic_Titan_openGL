@@ -25,6 +25,15 @@ from utilities.profile import profile
 
 MONSTER_IMAGE_DISPLAY_CORRECTION = {ETTIN:85, DARK_BISHOP:88, IRON_LICH:88}
 MONSTER_SHADOW_SIZE = {ETTIN:SIZE_MEDIUM, DARK_BISHOP:SIZE_SMALL, IRON_LICH:SIZE_LARGE}
+#Iron Lich eyes: two red lights in front of its face while attacking; they ramp up while the spell charges and fade quickly once it is cast
+LICH_EYE_LIGHT_COLOR = (1.0, 0.15, 0.1)
+LICH_EYE_LIGHT_RADIUS = 220
+LICH_EYE_LIGHT_INTENSITY = 1.2
+LICH_EYE_HEIGHT = 105        #px above the Lich's ground point
+LICH_EYE_FORWARD = 14        #ground px in front of the face, along the facing direction
+LICH_EYE_SPACING = 7         #ground px from the face centre line to each eye
+LICH_EYE_FADE_LENGTH = 0.5   #attack-animation units after the cast over which the glow fades out (the cast-to-end span is 1.0)
+GROUND_SQUASH = 0.547        #on-screen foreshortening of ground y distances (as in utilities/lighting.py)
 MAX_HEALTH_DICT = {ETTIN:10, DARK_BISHOP:10, IRON_LICH:1666}
 BASE_DAMAGE_DICT = {ETTIN:2, DARK_BISHOP:0, IRON_LICH:0}
 X_MELEE_RANGE_DICT = {ETTIN:50, DARK_BISHOP:50, IRON_LICH:50}
@@ -81,6 +90,7 @@ class Monster(pygame.sprite.Sprite):
 
         ### Lights ###
         self.is_light_source = False
+        self.extra_lights = []
 
         ### Shadows ###
 
@@ -201,6 +211,7 @@ class Monster(pygame.sprite.Sprite):
             if not self.monster_ai.is_using_ability:
                 self.update_animation()
             self.update_render_model()
+            self.update_eye_lights()
 
         else:
             self.deactivate()
@@ -209,6 +220,34 @@ class Monster(pygame.sprite.Sprite):
         if vector:
             self.map_position = self.map_position[0]+vector[0], self.map_position[1]+vector[1]
         self.update_owned_sprites_position()
+
+    def update_eye_lights(self):
+        #Iron Lich: eyes glow red towards the aim direction while attacking.
+        #Attack index runs 0 -> 2 while charging (eased ramp-up), the spell is cast at 2, then 2 -> 3 (quick fade-out).
+        if self.NAME is not IRON_LICH or not self.is_attacking or not self.is_living:
+            self.extra_lights = []
+            return
+
+        attack_progress = self.character_attack_index[1]
+        if attack_progress < 2:
+            envelope = (attack_progress / 2) ** 2
+        else:
+            envelope = max(1 - (attack_progress - 2) / LICH_EYE_FADE_LENGTH, 0) ** 2
+        if envelope <= 0:
+            self.extra_lights = []
+            return
+        intensity = LICH_EYE_LIGHT_INTENSITY * envelope
+
+        angle = math.radians(self.facing_direction * 45)
+        forward_x, forward_y = math.cos(angle), math.sin(angle)
+        side_x, side_y = -forward_y, forward_x
+        self.extra_lights = []
+        for side in (-1, 1):
+            ground_x = forward_x * LICH_EYE_FORWARD + side_x * LICH_EYE_SPACING * side
+            ground_y = forward_y * LICH_EYE_FORWARD + side_y * LICH_EYE_SPACING * side
+            eye_x = self.map_position[0] + ground_x
+            eye_y = self.map_position[1] + ground_y * GROUND_SQUASH
+            self.extra_lights.append(((eye_x, eye_y, LICH_EYE_LIGHT_RADIUS, LICH_EYE_HEIGHT), (*LICH_EYE_LIGHT_COLOR, intensity)))
 
     def update_render_model(self):
         self.translation_vector = [self.map_position[0],self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION,0,0]
