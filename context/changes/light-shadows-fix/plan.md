@@ -604,20 +604,20 @@ None: no saves or persistent data. The uncommitted working-tree edits in `main.p
 
 #### Automated
 
-- [x] 4.1 Smoke run passes
-- [x] 4.2 Frame-time budget holds against the Phase 1 baseline
-- [x] 4.3 Light selection is vectorised
+- [x] 4.1 Smoke run passes — 5f5cfb9
+- [x] 4.2 Frame-time budget holds against the Phase 1 baseline — 5f5cfb9
+- [x] 4.3 Light selection is vectorised — 5f5cfb9
 
 #### Manual
 
-- [x] 4.4 Silhouettes lean away from torches and animate
-- [x] 4.5 Smooth handoff at the 4-torch spot with no popping
-- [x] 4.6 Lantern casts monsters' shadows but not the player's
-- [x] 4.7 Only the contact oval in darkness
-- [x] 4.8 Lich shadow darkens the player behind it and climbs back walls
-- [x] 4.9 Dying silhouettes follow death animation; corpses keep only the oval
-- [x] 4.10 Lich silhouette dissolves in with the cutscene
-- [x] 4.11 Game holds 60 fps on the test map and in the level 3 torch hall
-- [x] 4.12 No shadow flash or spin when a light passes through or sits under a caster
-- [x] 4.13 Side-lit shadows lie flat with visible width and show the side profile
-- [x] 4.14 Shadows are never mirrored (east side casts east) from all 8 light directions
+- [x] 4.4 Silhouettes lean away from torches and animate — 5f5cfb9
+- [x] 4.5 Smooth handoff at the 4-torch spot with no popping — 5f5cfb9
+- [x] 4.6 Lantern casts monsters' shadows but not the player's — 5f5cfb9
+- [x] 4.7 Only the contact oval in darkness — 5f5cfb9
+- [x] 4.8 Lich shadow darkens the player behind it and climbs back walls — 5f5cfb9
+- [x] 4.9 Dying silhouettes follow death animation; corpses keep only the oval — 5f5cfb9
+- [x] 4.10 Lich silhouette dissolves in with the cutscene — 5f5cfb9
+- [x] 4.11 Game holds 60 fps on the test map and in the level 3 torch hall — 5f5cfb9
+- [x] 4.12 No shadow flash or spin when a light passes through or sits under a caster — 5f5cfb9
+- [x] 4.13 Side-lit shadows lie flat with visible width and show the side profile — 5f5cfb9
+- [x] 4.14 Shadows are never mirrored (east side casts east) from all 8 light directions — 5f5cfb9
