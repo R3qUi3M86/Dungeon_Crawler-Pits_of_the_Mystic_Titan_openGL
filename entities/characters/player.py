@@ -22,7 +22,7 @@ IMAGE_DISPLAY_CORRECTION = 8 + 64
 
 scale_vector = [256, 256, 1, 1]
 
-#Dash (SHIFT): a short burst with invulnerability frames; projectiles pass through, monsters and walls stop it
+#Dash (right mouse, sword only): a short burst with invulnerability frames; projectiles pass through, monsters and walls stop it
 DASH_SPEED = 10.5         #px per frame at 60 fps, about 3x run speed (y is squashed by GROUND_SQUASH_Y)
 DASH_DURATION = 0.18      #s: about 115 px of ground covered
 DASH_COOLDOWN = 0.6       #s from dash start until the next dash
@@ -43,12 +43,6 @@ LUNGE_SPEED = 6.0         #px per frame at the lunge start, decaying to 0
 LUNGE_DURATION = 0.15     #s (also the duration of a sword swing's forward step)
 FOLLOWUP_AIM_ANGLE = 35   #degrees: a stunned monster this close to the aim allows a weapon-swap follow-up
 FOLLOWUP_RANGE = 400      #ground px
-
-#Pull (right mouse): yanks living monsters in a cone in front of the hero towards it, stopping near melee range
-PULL_RANGE = 220          #ground px
-PULL_ANGLE = 35           #degrees either side of the aim
-PULL_STOP = 45            #ground px from the hero where pulled monsters stop
-PULL_COOLDOWN = 3.0       #s
 
 class Hero(pygame.sprite.Sprite):
     def __init__(self):
@@ -184,9 +178,6 @@ class Hero(pygame.sprite.Sprite):
         self.dash_vector = 0,0
         self.iframe_timer = 0
         self.dash_ended_freely = False  #the last dash ran its full length (no wall/monster): walking resumes at full speed
-
-        #Pull
-        self.pull_cooldown_timer = PULL_COOLDOWN
 
         #Combo, dash-attack lunge
         self.attack_pressed = False    #fresh LMB press this frame (set by main, consumed in update)
@@ -454,7 +445,7 @@ class Hero(pygame.sprite.Sprite):
                 self.character_attack_index[1] = 1
                 self.weapons[self.selected_weapon].is_ready_to_use = False
                 if self.ammo[weapon.NAME] != -1:
-                    self.ammo[weapon.NAME] -= 1
+                    self.ammo[weapon.NAME] = max(self.ammo[weapon.NAME] - 1, 0)  #never -1 (= infinite) if an alt spent ammo mid-shot
 
     def set_character_animation_direction_indices(self):
         for sector in SECTORS:
@@ -468,7 +459,8 @@ class Hero(pygame.sprite.Sprite):
     def can_dash(self):
         weapon_name = self.selected_weapon
         ranged_attack_in_progress = self.is_attacking and weapon_name in RANGED_WEAPONS
-        return self.is_living and not self.is_dashing and self.dash_cooldown_timer >= DASH_COOLDOWN and not ranged_attack_in_progress
+        return (self.is_living and weapon_name in MELEE_WEAPONS and not self.is_dashing and self.dash_cooldown_timer >= DASH_COOLDOWN
+                and not ranged_attack_in_progress)
 
     def start_dash(self, ground_direction):
         """Dash along a ground-space direction (x, y up; any length). A melee swing in progress is cancelled;
@@ -498,8 +490,6 @@ class Hero(pygame.sprite.Sprite):
     def update_dash(self):
         step = SECONDS_PER_FRAME * t_ctrl.dt
         self.time_since_dash += step
-        if self.pull_cooldown_timer < PULL_COOLDOWN:
-            self.pull_cooldown_timer += step
         if self.dash_cooldown_timer < DASH_COOLDOWN:
             self.dash_cooldown_timer += step
         if self.iframe_timer > 0:
@@ -521,28 +511,6 @@ class Hero(pygame.sprite.Sprite):
         self.speed_vector = 0,0
         self.speed_scalar = 0,0
         self.shader_effect = [0, 0, 0, 0]
-
-    def pull(self, aim_ground_direction):
-        """Pull every living monster within PULL_RANGE and PULL_ANGLE of the aim towards the hero (a light knockback,
-        no damage, resistance applies). Returns True if the pull was used."""
-        if not self.is_living or self.pull_cooldown_timer < PULL_COOLDOWN:
-            return False
-        aim_angle = math.atan2(aim_ground_direction[1], aim_ground_direction[0])
-        for monster in list(entity_manager.far_proximity_character_list):
-            if not monster.is_living or monster.is_summoned or monster.is_sinking:
-                continue
-            ground_x = monster.map_position[0] - self.map_position[0]
-            ground_y = (monster.map_position[1] - self.map_position[1]) / GROUND_SQUASH_Y
-            distance = math.hypot(ground_x, ground_y)
-            if distance <= PULL_STOP or distance > PULL_RANGE:
-                continue
-            offset = math.degrees(math.atan2(ground_y, ground_x) - aim_angle)
-            offset = (offset + 180) % 360 - 180
-            if abs(offset) <= PULL_ANGLE:
-                monster.apply_knockback((-ground_x, -ground_y * GROUND_SQUASH_Y), distance - PULL_STOP)
-        self.pull_cooldown_timer = 0
-        feedback.shake(feedback.SHAKE_HIT)
-        return True
 
     #Combo
     def update_combo(self):
@@ -665,7 +633,6 @@ class Hero(pygame.sprite.Sprite):
         self.lunge_timer = 0
         self.iframe_timer = 0
         self.dash_cooldown_timer = DASH_COOLDOWN
-        self.pull_cooldown_timer = PULL_COOLDOWN
 
     def cancel_melee_attack(self):
         if self.has_attacked:

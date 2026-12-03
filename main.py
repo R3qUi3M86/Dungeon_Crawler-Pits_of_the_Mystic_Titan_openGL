@@ -189,13 +189,19 @@ def get_aim_ground_direction():
     aim = pygame.mouse.get_pos()
     return aim[0] - player_position[0], -(aim[1] - player_position[1]) / lighting.GROUND_SQUASH  #screen y points down and is squashed
 
-def pull():
-    if not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
-        entity_manager.hero.pull(get_aim_ground_direction())
-
 def dash():
     if not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
         entity_manager.hero.start_dash(get_dash_direction())
+
+def alt_attack():
+    """Right mouse: the selected weapon's alternative attack (sword: dash)."""
+    weapon_name = entity_manager.hero.selected_weapon
+    if weapon_name in MELEE_WEAPONS:
+        dash()
+    elif weapon_name == EMERALD_CROSSBOW:
+        pass  #charged piercing shot (combat-changes phase 2)
+    elif weapon_name == NECROLIGHT:
+        pass  #black hole (combat-changes phase 3)
 
 def use_consumable():
     if entity_manager.hero.selected_consumable and entity_manager.hero.consumables[entity_manager.hero.selected_consumable].is_ready_to_use and entity_manager.hero.is_living:
@@ -224,7 +230,7 @@ def check_keyboard_events():
             exit()
         
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3 and not mouse_input_pause and not menu.game_won:
-            pull()
+            alt_attack()
 
         if event.type == pygame.KEYDOWN and not collision_manager.moving_to_next_level and not menu.game_won:
             if event.key == pygame.K_TAB:
@@ -239,8 +245,6 @@ def check_keyboard_events():
                 entity_manager.use_puzzle()
             elif event.key == pygame.K_SPACE:
                 use_consumable()
-            elif event.key in (pygame.K_LSHIFT, pygame.K_RSHIFT):
-                dash()
             elif event.key == pygame.K_p:
                 resurrect_player()
             elif event.key == pygame.K_l:

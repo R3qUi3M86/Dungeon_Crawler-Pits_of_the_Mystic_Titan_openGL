@@ -12,7 +12,8 @@ Expect beginner-style code: module-level globals, very long functions, magic num
 everywhere, no tests, no type checking. Treat it as an old personal project, not production code.
 Keep changes small and match the existing style unless asked to refactor.
 
-Gameplay: WSAD to move, the mouse to aim, LMB to attack, 1/2/3 to switch weapon, SPACE to use a
+Gameplay: WSAD to move, the mouse to aim, LMB to attack, RMB for the weapon's alternative attack (sword: dash;
+crossbow: hold to charge a piercing shot; necrolight: black hole), 1/2/3 to switch weapon, SPACE to use a
 consumable, F to use a puzzle object (e.g. a ruby pedestal), ESC for the menu. Debug keys: TAB toggles
 the wall-hiding mode, P resurrects the player. There are four levels plus a boss (Iron Lich) with an
 entry cutscene on level 4.
