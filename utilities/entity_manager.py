@@ -346,26 +346,33 @@ def get_far_proximity_entity_matrix_index(tile_index):
 def update_all_objects_in_far_proximity():
     hero.update()
 
+    #Updates may remove entities (overkills, lava sinks, finished effects) or add them (summons, drops, spells):
+    #iterate over snapshots and skip anything removed earlier in the same frame. New entities update next frame.
     render_char_list = []
-    for character in far_proximity_character_list:
-        character.update()
-        render_char_list.append(character)
+    for character in list(far_proximity_character_list):
+        if character in far_proximity_character_list:
+            character.update()
+            if character in far_proximity_character_list:
+                render_char_list.append(character)
 
     render_char_list.append(hero)
 
-    for item in far_proximity_item_list:
-        item.update()
+    for item in list(far_proximity_item_list):
+        if item in far_proximity_item_list:
+            item.update()
 
-    for effect in effect_list:
-        effect.update()    
+    for effect in list(effect_list):
+        if effect in effect_list:
+            effect.update()    
 
     # @profile
     def update_projectiles():
         render_projectile_list = []
-        for projectile in far_proximity_projectile_list:
-            projectile.update()
-            if not projectile.is_destroyed:
-                render_projectile_list.append(projectile)
+        for projectile in list(far_proximity_projectile_list):
+            if projectile in far_proximity_projectile_list:
+                projectile.update()
+                if not projectile.is_destroyed:
+                    render_projectile_list.append(projectile)
         return render_projectile_list
     
     render_projectile_list = update_projectiles()

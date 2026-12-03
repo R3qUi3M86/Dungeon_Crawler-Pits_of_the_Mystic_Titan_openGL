@@ -57,6 +57,21 @@ WEAPON_NAMES_DICT = {ETTIN:[ETTIN_MACE], DARK_BISHOP:[BISHOP_MAGIC_MISSILE], IRO
 ABILITIES_DICT = {ETTIN:[None], DARK_BISHOP:[FLYING, TELEPORT_BLUR], IRON_LICH:[FLYING, SUMMON_MONSTER]}
 SPEED_DICT = {ETTIN:1.7, DARK_BISHOP:1.5, IRON_LICH:1.8}
 REFLEX_DICT = {ETTIN:2, DARK_BISHOP:2.2, IRON_LICH:3.6}
+#Knockback physics. Every hero hit pushes a monster a little; heavy hits launch it into walls, other monsters or lava
+KNOCKBACK_RESISTANCE_DICT = {ETTIN:1.0, DARK_BISHOP:1.2, IRON_LICH:0.15}  #multiplier on the distance received
+STUNNABLE_DICT = {ETTIN:True, DARK_BISHOP:True, IRON_LICH:False}
+LIGHT_KNOCKBACK_DURATION = 0.12  #s
+HEAVY_KNOCKBACK_DURATION = 0.25  #s
+STUN_DURATION = 1.0            #s
+LAVA_DROP_PX = 40              #px the body falls into the lava (accelerating) while it slides from the border to its spot
+LAVA_SINK_DURATION = 1.2       #s: once it has dropped and landed, it melts and slowly goes under
+LAVA_MELT_RAMP = 0.3           #s for the melt (rippling surface, glow climbing the body) to reach full strength
+LAVA_FALL_MIN_DURATION = 0.25  #s: the body slides from the bank onto a lava tile before it starts to sink,
+LAVA_FALL_SPEED = 500          #px/s on top of the minimum, so longer slides take longer
+LAVA_FALL_SEARCH = 3           #tiles around the touched lava tile searched for where the body lands
+LAVA_SINK_EFFECT = 5           #shader effect: procedural sink (utilities/shader.py)
+LAVA_SINK_LIGHT = (260, 1.6, (1.0, 0.45, 0.12), 20)  #radius, peak intensity, colour, height of the splash light
+SECONDS_PER_FRAME = 0.01667
 
 monster_sheet_index_map = {ETTIN: ettin_sheet_index_map, DARK_BISHOP: bishop_sheet_index_map, IRON_LICH: lich_sheet_index_map}
 anim_texture_offset = {ETTIN: ettin_anim_texture_offset, DARK_BISHOP: bishop_anim_texture_offset, IRON_LICH: lich_anim_texture_offset}
@@ -200,6 +215,18 @@ class Monster(pygame.sprite.Sprite):
         self.noise_timer = 0
         self.noise_timer_limit = 3
 
+        #Knockback, stun, lava sink
+        self.knockback_vector = 0,0     #initial px per frame (60 fps), decays linearly to 0 over the duration
+        self.knockback_timer = 0
+        self.knockback_duration = 0
+        self.knockback_heavy = False
+        self.is_stunned = False
+        self.stun_timer = 0
+        self.is_sinking = False
+        self.sink_timer = 0
+        self.sink_drift = 0,0       #render offset while sinking: landing slide + depth below the surface
+        self.lava_landing = 0,0
+
     #Update functions
     def update(self):
         if not self.leaving_far_proximity_matrix_margin() and not cutscene_manager.playing_cutscene:
@@ -209,11 +236,17 @@ class Monster(pygame.sprite.Sprite):
             self.update_abilities()
 
             if not self.is_summoned:
-                if not self.is_dead:
+                if self.is_sinking:
+                    self.update_lava_sink()
+                    if self.is_dead:
+                        return
+                elif not self.is_dead and self.knockback_timer > 0:
+                    self.update_knockback()
+                elif not self.is_dead:
                     self.update_position_and_detect_collisions()
                     self.update_decisions()
 
-                elif not self.is_corpse:
+                if self.is_dead and not self.is_corpse:
                     self.is_corpse = True
                     if self.NAME is DARK_BISHOP and self.is_overkilled:
                         entity_manager.remove_monster_from_the_game(self)
@@ -238,6 +271,18 @@ class Monster(pygame.sprite.Sprite):
     def update_eye_lights(self):
         #Iron Lich: eyes glow red towards the aim direction while attacking.
         #Attack index runs 0 -> 2 while charging (eased ramp-up), the spell is cast at 2, then 2 -> 3 (quick fade-out).
+        if self.is_sinking:
+            radius, intensity, color, height = LAVA_SINK_LIGHT
+            #the splash flares once the drop ends (when it starts to burn), then fades while it melts
+            melting = self.sink_timer - self.get_lava_melt_start()
+            if melting <= 0:
+                self.extra_lights = []
+                return
+            envelope = min(melting / LAVA_MELT_RAMP, 1) * max(1 - melting / LAVA_SINK_DURATION, 0)
+            splash_x = self.map_position[0] + self.lava_landing[0]  #on the lava surface where the body landed
+            splash_y = self.map_position[1] + self.lava_landing[1]
+            self.extra_lights = [((splash_x, splash_y, radius, height), (*color, intensity * envelope))]
+            return
         if self.is_dying:
             self.extra_lights = self.get_death_light()
             return
@@ -267,6 +312,8 @@ class Monster(pygame.sprite.Sprite):
             self.extra_lights.append(((eye_x, eye_y, LICH_EYE_LIGHT_RADIUS, LICH_EYE_HEIGHT), (*LICH_EYE_LIGHT_COLOR, intensity)))
 
     def get_shadow_factor(self):
+        if self.is_sinking:
+            return 0
         #1 = full shadow; a vaporising overkill (sheet row 9, also after the animation ends, e.g. during the boss
         #cutscene where dead monsters are not removed yet) fades it to 0
         if self.NAME in VAPORIZED_BY_OVERKILL and self.texture_index[1] == 9:
@@ -287,7 +334,7 @@ class Monster(pygame.sprite.Sprite):
         return [((self.map_position[0], self.map_position[1], radius, height), (*color, intensity * envelope))]
 
     def update_render_model(self):
-        self.translation_vector = [self.map_position[0],self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION,0,0]
+        self.translation_vector = [self.map_position[0]+self.sink_drift[0],self.map_position[1]+self.sink_drift[1]-self.IMAGE_DISPLAY_CORRECTION,0,0]
         self.model = [self.translation_vector[0], self.translation_vector[1], self.translation_vector[2], 0, 0,0,0,0, scale_vector[0],scale_vector[1],scale_vector[2],0,0,0,0,0]
     
     def update_position_and_detect_collisions(self):
@@ -335,7 +382,7 @@ class Monster(pygame.sprite.Sprite):
                 if projectile.launched_by == PLAYER:
                     collision_manager.projectile_vs_entity_collision(projectile)
 
-            if self.leaving_far_proximity_matrix_margin() or not self.is_living or self.has_collided or (abs(traveled_distance_x) >= abs(frame_travel_x) and abs(traveled_distance_y) >= abs(frame_travel_y)):
+            if self.leaving_far_proximity_matrix_margin() or (not self.is_living and not self.is_knocked_back()) or self.has_collided or (abs(traveled_distance_x) >= abs(frame_travel_x) and abs(traveled_distance_y) >= abs(frame_travel_y)):
                 break
 
         self.has_collided = False
@@ -355,7 +402,19 @@ class Monster(pygame.sprite.Sprite):
             self.prevous_tile_index = self.tile_index
 
     def update_decisions(self):
-        if self.is_living:
+        if self.is_living and self.is_stunned:
+            self.speed_vector = 0,0
+            self.is_preparing_attack = False
+            if self.is_attacking:
+                self.interrupt_attack()
+            self.monster_ai.reset_obstacle_avoidance_flags()
+            self.monster_ai.end_pathfinding()
+            self.stun_timer -= SECONDS_PER_FRAME * t_ctrl.dt
+            if self.stun_timer <= 0:
+                self.is_stunned = False
+                self.stun_timer = 0
+
+        elif self.is_living:
             
             if not self.weapons[self.selected_weapon].is_ready_to_use and len(self.weapons) > 1:
                 self.switch_weapons()
@@ -404,7 +463,11 @@ class Monster(pygame.sprite.Sprite):
                 else:
                     self.texture_index[3] = 0
             
-            if self.is_in_pain and not self.is_attacking:
+            if self.is_living and self.is_stunned:
+                self.texture_index[2] = 1
+                self.texture_index[3] = 0
+
+            elif self.is_in_pain and not self.is_attacking:
                 self.character_pain_animation()
                 self.texture_index[2] = 1
                 self.texture_index[3] = 0 
@@ -592,6 +655,10 @@ class Monster(pygame.sprite.Sprite):
         if self.monster_ai.is_path_finding and not self.monster_ai.is_following_path:
             self.monster_ai.pathfinder.monster_tile_index = self.prevous_tile_index
             self.monster_ai.pathfinder.create_path()
+            if not self.monster_ai.pathfinder.path:
+                #no route (e.g. knocked into a dead end): drop pathfinding and walk on with obstacle avoidance
+                self.monster_ai.end_pathfinding()
+                return
             self.monster_ai.next_tile_pos_x = entity_manager.level_matrix[self.monster_ai.pathfinder.path[0][1]][self.monster_ai.pathfinder.path[0][0]].map_position[0]
             self.monster_ai.next_tile_pos_y = entity_manager.level_matrix[self.monster_ai.pathfinder.path[0][1]][self.monster_ai.pathfinder.path[0][0]].map_position[1]
             self.monster_ai.is_path_finding = False
@@ -635,11 +702,11 @@ class Monster(pygame.sprite.Sprite):
         if self.is_attacking and self.is_in_pain and self.attack_can_be_interrupted and self.attack_interupted():
                 self.interrupt_attack()
 
-    def take_damage(self, damage, with_feedback=True):
+    def take_damage(self, damage, with_feedback=True, heavy=False):
         if not self.is_summoned:
             self.health -= damage
             if with_feedback:
-                feedback.monster_hit(self, killed=self.health <= 0)
+                feedback.monster_hit(self, killed=self.health <= 0, heavy=heavy)
             
             if self.monster_ai.is_idle:
                 self.monster_ai.is_waking_up = True
@@ -720,6 +787,148 @@ class Monster(pygame.sprite.Sprite):
                 smallest_eta_use_weap_name = weapon_name
 
         self.selected_weapon = smallest_eta_use_weap_name
+
+    #Knockback, stun, lava sink
+    def apply_knockback(self, direction, distance, heavy=False):
+        """Push the monster along a map-space direction (any length) by `distance` ground px, scaled by its resistance.
+        Light pushes leave a running attack alone; heavy launches cancel it and can slam into walls, monsters or lava.
+        A monster the hit just killed (dying or overkilled) still flies: its body slides during the death animation."""
+        if self.is_summoned or self.is_sinking or self.is_dead:
+            return
+        ground_x = direction[0]
+        ground_y = direction[1] / GROUND_SQUASH
+        length = math.hypot(ground_x, ground_y)
+        if length == 0:
+            return
+        distance *= KNOCKBACK_RESISTANCE_DICT[self.NAME]
+        duration = HEAVY_KNOCKBACK_DURATION if heavy else LIGHT_KNOCKBACK_DURATION
+        initial_speed = 2 * distance / (duration * 60)  #linear decay to 0 covers `distance` over `duration`
+        self.knockback_vector = ground_x / length * initial_speed, ground_y / length * initial_speed * GROUND_SQUASH
+        self.knockback_duration = duration
+        self.knockback_timer = duration
+        self.knockback_heavy = heavy and self.is_stunnable()
+        if self.knockback_heavy:
+            self.is_preparing_attack = False
+            if self.is_attacking:
+                self.interrupt_attack()
+        self.monster_ai.reset_obstacle_avoidance_flags()
+        self.monster_ai.end_pathfinding()
+
+    def update_knockback(self):
+        decay = self.knockback_timer / self.knockback_duration
+        self.speed_vector = self.knockback_vector[0] * decay, self.knockback_vector[1] * decay
+        self.update_position_and_detect_collisions()
+        self.speed_vector = 0,0
+        self.knockback_timer -= SECONDS_PER_FRAME * t_ctrl.dt
+        if self.knockback_timer <= 0:
+            self.end_knockback()
+
+    def end_knockback(self):
+        self.knockback_timer = 0
+        self.knockback_heavy = False
+        self.speed_vector = 0,0
+
+    def is_knocked_back(self):
+        return self.knockback_timer > 0
+
+    def is_stunnable(self):
+        return STUNNABLE_DICT[self.NAME]
+
+    def stun(self, seconds=STUN_DURATION):
+        if not self.is_stunnable() or not self.is_living:
+            return
+        self.is_stunned = True
+        self.stun_timer = max(self.stun_timer, seconds)
+        self.is_preparing_attack = False
+        if self.is_attacking:
+            self.interrupt_attack()
+
+    def slam(self):
+        """Heavy launch ended against a wall or another monster: damage, stun, stop."""
+        self.end_knockback()
+        self.take_damage(SLAM_DAMAGE, heavy=True)
+        self.stun()
+
+    def can_sink_in_lava(self):
+        return self.knockback_heavy and FLYING not in self.abilities and not self.is_sinking
+
+    def start_lava_sink(self, lava_tile):
+        """Launched onto lava: the body first slides off the bank onto a whole lava tile (render offset; the collider
+        stops it at the lava's edge), then sinks."""
+        target = self.get_lava_landing_tile(lava_tile).map_position
+        self.lava_fall_offset = target[0] - self.map_position[0], target[1] - self.map_position[1]
+        self.lava_fall_duration = LAVA_FALL_MIN_DURATION + math.hypot(*self.lava_fall_offset) / LAVA_FALL_SPEED
+        self.end_knockback()
+        self.is_sinking = True
+        self.sink_timer = 0
+        self.can_collide = False
+        self.is_living = False
+        self.is_dying = False       #the sink is its own final state: death/overkill animations freeze on the current frame
+        self.is_overkilled = False
+        self.is_in_pain = False
+        self.is_stunned = False
+        self.is_preparing_attack = False
+        if self.is_attacking:
+            self.interrupt_attack()
+        self.monster_ai.reset_obstacle_avoidance_flags()
+        self.monster_ai.end_pathfinding()
+        sound_player.play_monster_overkill_sound(self.NAME)
+        feedback.hit_stop(feedback.HITSTOP_KILL_MS)
+        feedback.shake(feedback.SHAKE_KILL)
+
+    def get_lava_landing_tile(self, touched_tile):
+        """The lava tile the body lands in: nearby, ahead along its flight, preferring interior tiles (lava on all 8
+        sides) whose whole surface is lava; the touched tile if nothing better is found."""
+        level = entity_manager.level_matrix
+        rows, cols = len(level), len(level[0])
+        row0, col0 = touched_tile.tile_index
+        direction = self.knockback_vector
+        best, best_score = touched_tile, None
+        for row in range(max(row0 - LAVA_FALL_SEARCH, 1), min(row0 + LAVA_FALL_SEARCH + 1, rows - 1)):
+            for col in range(max(col0 - LAVA_FALL_SEARCH, 1), min(col0 + LAVA_FALL_SEARCH + 1, cols - 1)):
+                tile = level[row][col]
+                if tile.TYPE != LAVA:
+                    continue
+                dx = tile.map_position[0] - self.map_position[0]
+                dy = (tile.map_position[1] - self.map_position[1]) / GROUND_SQUASH
+                if dx * direction[0] + dy * direction[1] / GROUND_SQUASH < 0:
+                    continue  #behind the body: it would slide back towards the hero
+                interior = all(level[row + r][col + c].TYPE == LAVA for r in (-1, 0, 1) for c in (-1, 0, 1))
+                score = math.hypot(dx, dy) - (1000 if interior else 0)
+                if best_score is None or score < best_score:
+                    best, best_score = tile, score
+        return best
+
+    def get_lava_melt_start(self):
+        #burning starts when the body lands: the drop ends with the slide
+        return self.lava_fall_duration
+
+    def update_lava_sink(self):
+        self.sink_timer += SECONDS_PER_FRAME * t_ctrl.dt
+        fall = min(self.sink_timer / self.lava_fall_duration, 1)
+        fall = 1 - (1 - fall) ** 2  #ease out: it slows down as it lands in the lava
+        self.lava_landing = self.lava_fall_offset[0] * fall, self.lava_fall_offset[1] * fall  #where the body lands on the lava
+        #from the moment it crosses the lava border: a quick drop while it slides on, then (once dropped and landed) melting
+        #while it slowly goes under. The lava surface stays at its feet line; depth is how far the body is below it, as a
+        #fraction of the quad
+        quad = scale_vector[1]
+        feet = self.IMAGE_DISPLAY_CORRECTION / quad
+        drop = min(self.sink_timer / self.lava_fall_duration, 1) ** 2  #falls with gravity, lands as the slide ends
+        melting = max(self.sink_timer - self.get_lava_melt_start(), 0)
+        progress = min(melting / LAVA_SINK_DURATION, 1)
+        drop_depth = LAVA_DROP_PX / quad
+        depth = drop_depth * drop + progress ** 1.6 * (1 - feet - drop_depth)  #at 1 - feet the quad top is under
+        melt = min(melting / LAVA_MELT_RAMP, 1)
+        self.sink_drift = self.lava_landing[0], self.lava_landing[1] - depth * quad
+        self.shader_effect = [depth, feet, melt, LAVA_SINK_EFFECT]
+        if progress >= 1:
+            self.is_sinking = False
+            self.is_dead = True
+            self.is_corpse = True
+            self.is_overkilled = True
+            self.shader_effect = [0, 0, 0, 0]
+            self.extra_lights = []
+            entity_manager.remove_monster_from_the_game(self)
 
     #Misc
     def activate(self):

@@ -141,6 +141,10 @@ const float GROUND_SQUASH = __GROUND_SQUASH__;  // filled from lighting.GROUND_S
 const vec3 LAVA_UNDERGLOW_COLOR = vec3(1.0, 0.42, 0.12);
 const float LAVA_BANK_ROCK_LUMINANCE = 0.235;  // bank sprites: rock face pixels are darker, floor pixels brighter
 const float LAVA_UNDERGLOW_STRENGTH = 1.4;  // at the lava edge, with lava below the tile and both its neighbours (strength 1)
+const vec3 LAVA_SINK_RIM_COLOR = vec3(1.0, 0.55, 0.15);
+const float LAVA_SINK_RIM_WIDTH = 0.035;  // quad uv, about 9 px
+const float LAVA_SINK_RIPPLE = 0.012;     // quad uv amplitude of the melting surface line, about 3 px
+const float LAVA_SINK_HEAT_HEIGHT = 0.22; // quad uv the melt glow climbs above the surface, about 56 px
 
 // 3D point light. Keep in sync with the light model in utilities/lighting.py
 // (its shadow_casts reproduces this to pick and weight character silhouettes).
@@ -309,6 +313,17 @@ void main()
             return;
         }
 
+        // Lava sink (effect 5): the sprite is moved down by effect_params.x of its quad height while the lava surface
+        // stays where its feet were (feet pivot effect_params.y), so the surface line sits effect_params.x above the
+        // feet in quad space; everything below it is under the lava. effect_params.z (0..1) is the melt: the surface
+        // line ripples and the body glows hot from the surface up
+        float sinkMelt = (effectNo == 5) ? effect_params[2] : 0.0f;
+        float sinkCut = effect_params[1] + effect_params[0]
+                        + sinkMelt * LAVA_SINK_RIPPLE * sin(v_texture.x * 46.0f + time * 7.0f) * sin(v_texture.x * 17.0f - time * 3.0f);
+        if (effectNo == 5 && v_texture.y < sinkCut){
+            discard;
+        }
+
         vec4 texel = texture(s_texture, vec3(v_texture, z_texture));
         
         if (effectNo == 1){
@@ -348,6 +363,15 @@ void main()
         out_color = texel * vec4(diffuse, 1.0f);
         // Hit flash (characters only, see v_flash): mix towards white, unaffected by darkness
         out_color.rgb = mix(out_color.rgb, vec3(1.0f), v_flash);
+
+        // Lava sink: once melting (after the drop), a hot self-lit rim on the surface line and a glow climbing the body
+        if (effectNo == 5){
+            float aboveSurface = v_texture.y - sinkCut;
+            float heat = sinkMelt * (1.0f - smoothstep(0.0f, LAVA_SINK_HEAT_HEIGHT, aboveSurface));
+            out_color.rgb = mix(out_color.rgb, LAVA_SINK_RIM_COLOR * 0.9f, heat * 0.75f);
+            float rim = sinkMelt * (1.0f - smoothstep(0.0f, LAVA_SINK_RIM_WIDTH, aboveSurface));  // no glow during the drop
+            out_color.rgb = mix(out_color.rgb, LAVA_SINK_RIM_COLOR, rim);
+        }
 
         // Lava surface tiles: lava-coloured pixels (red far above green and blue) glow with the animated pattern,
         // keeping a little of the sprite's own shading; rock and floor pixels stay lit as usual

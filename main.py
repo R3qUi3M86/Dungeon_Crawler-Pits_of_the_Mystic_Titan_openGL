@@ -19,7 +19,6 @@ from utilities import instance_renderer
 from utilities import gui_renderer
 from utilities import lighting
 from utilities import feedback
-from utilities import autoplay
 from sys import exit
 from entities import cursor
 from sounds.sound_player import *
@@ -40,8 +39,6 @@ SMOKE_FRAMES = int(os.environ.get("PITS_SMOKE", "0") or 0)
 smoke_frame_count = 0
 smoke_frame_time_total = 0.0
 smoke_shadow_time_total = 0.0
-#PITS_SMOKE_AUTOPLAY=1 (with PITS_SMOKE): a seeded scripted player exercises dash, attacks and weapon switches
-SMOKE_AUTOPLAY = bool(SMOKE_FRAMES) and os.environ.get("PITS_SMOKE_AUTOPLAY") == "1"
 
 set_volume_for_all_sfx(SFX_VOLUME)
 set_music_volume(MUSIC_VOLUME)
@@ -121,7 +118,7 @@ def get_player_mouse_input():
     global mouse_input_pause
     global mouse_input_pause_timer
 
-    mouse_pos = util.get_aim_screen_pos()
+    mouse_pos = pygame.mouse.get_pos()
     entity_manager.hero.facing_direction = util.get_facing_direction((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))
     
     if pygame.mouse.get_pressed()[0] and not mouse_input_pause and not cutscene_manager.playing_cutscene and not entity_manager.hero.is_dashing:
@@ -157,9 +154,17 @@ def get_dash_direction():
     keys = pygame.key.get_pressed()
     direction = (keys[pygame.K_d] - keys[pygame.K_a], keys[pygame.K_w] - keys[pygame.K_s])
     if direction == (0, 0):
-        aim = util.get_aim_screen_pos()
+        aim = pygame.mouse.get_pos()
         direction = (aim[0] - player_position[0], -(aim[1] - player_position[1]) / 0.55)  #screen y is squashed
     return direction
+
+def get_aim_ground_direction():
+    aim = pygame.mouse.get_pos()
+    return aim[0] - player_position[0], -(aim[1] - player_position[1]) / 0.55  #screen y points down and is squashed
+
+def pull():
+    if not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
+        entity_manager.hero.pull(get_aim_ground_direction())
 
 def dash():
     if not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
@@ -191,6 +196,9 @@ def check_keyboard_events():
             pygame.quit()
             exit()
         
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3 and not mouse_input_pause and not menu.game_won:
+            pull()
+
         if event.type == pygame.KEYDOWN and not collision_manager.moving_to_next_level and not menu.game_won:
             if event.key == pygame.K_TAB:
                 toggle_wall_drawing_mode()
@@ -243,7 +251,7 @@ def check_smoke_run(frame_time):
     if smoke_frame_count >= SMOKE_FRAMES:
         avg_frame_ms = smoke_frame_time_total / smoke_frame_count * 1000
         shadow_ms = smoke_shadow_time_total / smoke_frame_count * 1000
-        print(f"SMOKE OK frames={smoke_frame_count} avg_frame_ms={avg_frame_ms:.2f} shadow_ms={shadow_ms:.3f} lights={lighting.count} shadow_ovals={instance_renderer.shadow_inst_arr_len} silhouettes={instance_renderer.silhouette_inst_arr_len} dashes={entity_manager.hero.dash_count} hits={feedback.hit_count}", flush=True)
+        print(f"SMOKE OK frames={smoke_frame_count} avg_frame_ms={avg_frame_ms:.2f} shadow_ms={shadow_ms:.3f} lights={lighting.count} shadow_ovals={instance_renderer.shadow_inst_arr_len} silhouettes={instance_renderer.silhouette_inst_arr_len}", flush=True)
         pygame.quit()
         exit(0)
 
@@ -354,8 +362,6 @@ def main_game_loop():
         #Inputs
         get_player_wsad_input()
         get_player_mouse_input()
-        if SMOKE_AUTOPLAY:
-            autoplay.step(switch_weapon, resurrect_player)
 
         #Updates
         cursor.cursor.update(mode=cursor.MAP_MODE)

@@ -228,4 +228,7 @@ FLYING = "Flying"
 TELEPORT_BLUR = "Teleport Blur"
 SUMMON_MONSTER = "Summon Monster"
 
-
+#Knockback physics (combat-feel): ground px a hit pushes or launches a monster, and the damage of a slam
+LIGHT_KNOCKBACK_PX = 20
+HEAVY_KNOCKBACK_PX = 120
+SLAM_DAMAGE = 3

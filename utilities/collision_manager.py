@@ -46,6 +46,10 @@ def character_vs_level_collision(character):
             
             collision_matrix = get_collision_matrix(character,level_collision_sprite.tile_collider)
 
+            if any_sector_collider_collides(collision_matrix) and character.TYPE == MONSTER and character.is_knocked_back():
+                knocked_back_monster_vs_level(character, level_collision_sprite, collision_matrix)
+                return
+
             if any_sector_collider_collides(collision_matrix):
                 correct_character_position_by_vector(character,level_collision_sprite.tile_collider, collision_matrix)
                 character.has_collided = True
@@ -56,6 +60,23 @@ def character_vs_level_collision(character):
                 elif character.TYPE == MONSTER and character.monster_ai.is_following_path:
                     collision_matrix = get_collision_matrix(character, level_collision_sprite)
                     adjust_monster_movement_vector(character, collision_matrix)
+
+def knocked_back_monster_vs_level(monster, level_collision_sprite, collision_matrix):
+    """A knocked-back monster touching the level: a heavy launch into lava sinks it, into anything else slams it;
+    a light push just stops. No pathfinding or obstacle avoidance: the AI is suspended until the knockback ends."""
+    monster.has_collided = True
+    if level_collision_sprite.TYPE == LAVA and monster.can_sink_in_lava():
+        monster.start_lava_sink(level_collision_sprite)
+        return
+    correct_character_position_by_vector(monster, level_collision_sprite.tile_collider, collision_matrix)
+    stop_knocked_back_monster(monster)
+
+def stop_knocked_back_monster(monster):
+    """A knocked-back monster hit something solid: a heavy launch slams (damage + stun), a light push just stops."""
+    if monster.knockback_heavy:
+        monster.slam()
+    else:
+        monster.end_knockback()
 
 def wall_hider_vs_obscuring_walls_collision():
     for secondary_wall_sprite in entity_manager.far_proximity_secondary_wall_sprites_list:
@@ -88,7 +109,21 @@ def monster_vs_monster_collision(monster):
 
                 if any_sector_collider_collides(collision_matrix):
                     monster.has_collided = True
+                    if monster.is_knocked_back():
+                        knocked_back_monster_vs_monster(monster, character)
+                        return
                     adjust_monster_movement_vector(monster, collision_matrix)
+
+def knocked_back_monster_vs_monster(monster, struck):
+    """A heavy launch into another monster slams both (damage + stun) and passes a light push on; light pushes just stop."""
+    if monster.knockback_heavy and not struck.is_dead and not struck.is_sinking:
+        direction = monster.knockback_vector
+        monster.slam()
+        struck.take_damage(SLAM_DAMAGE, heavy=True)
+        struck.stun()
+        struck.apply_knockback(direction, LIGHT_KNOCKBACK_PX)
+    else:
+        monster.end_knockback()
 
 def projectile_vs_level_collision(projectile_sprite):
     for wall_like_tile in projectile_sprite.direct_proximity_wall_like_tiles:
@@ -106,6 +141,8 @@ def projectile_vs_entity_collision(projectile_sprite):
             if util.elipses_intersect(character.map_position, projectile_sprite.map_position, character.size, projectile_sprite.size) and not projectile_sprite.is_disintegrating and not projectile_sprite.has_impacted and not character.is_dead and not character.is_overkilled:
                 projectile_sprite.has_impacted = True
                 character.take_damage(projectile_sprite.damage)
+                if character.TYPE == MONSTER and projectile_sprite.launched_by == PLAYER:
+                    character.apply_knockback(projectile_sprite.travel_speed, projectile_knockback_px(projectile_sprite), projectile_sprite.is_heavy)
 
     if projectile_sprite.NAME is not WHIRLWIND:
         for item in projectile_sprite.direct_proximity_coolidable_items:
@@ -113,6 +150,9 @@ def projectile_vs_entity_collision(projectile_sprite):
                 projectile_sprite.has_impacted = True
                 if item.is_destructible:
                     item.destroy_item()
+
+def projectile_knockback_px(projectile_sprite):
+    return HEAVY_KNOCKBACK_PX if projectile_sprite.is_heavy else LIGHT_KNOCKBACK_PX
 
 def player_vs_item_collision():
     hero = entity_manager.hero
@@ -137,6 +177,9 @@ def monster_vs_impassable_item_collison(monster):
                 collision_matrix = get_collision_matrix(monster, item_sprite)
                 if any_sector_collider_collides(collision_matrix):
                     monster.has_collided = True
+                    if monster.is_knocked_back():
+                        stop_knocked_back_monster(monster)
+                        return
                     if monster.monster_ai.is_path_finding == False and monster.monster_ai.path_finding_is_ready:
                         monster.monster_ai.initialize_monster_path_finding()
                     else:
@@ -414,11 +457,14 @@ def correct_character_position_by_vector(current_entity_sprite,colliding_entity_
             entity_manager.hero.update_colliders_position()
         else:
             current_entity_sprite.update_position(speed_correction_vector)
-            if entity_manager.level_matrix[colliding_tile_index[0]][colliding_tile_index[1]].is_convex == False:
+            if current_entity_sprite.is_knocked_back():
+                pass  #knockback owns facing and speed until it ends
+            elif entity_manager.level_matrix[colliding_tile_index[0]][colliding_tile_index[1]].is_convex == False:
                 current_entity_sprite.facing_direction = util.get_facing_direction(current_entity_sprite.map_position,current_entity_sprite.current_tile_position)
             else:
                 current_entity_sprite.facing_direction = util.get_facing_direction(current_entity_sprite.map_position,current_entity_sprite.previous_tile_position)
-            current_entity_sprite.set_speed_vector()
+            if not current_entity_sprite.is_knocked_back():
+                current_entity_sprite.set_speed_vector()
 
         correction_vector = 0,0
         current_collision_matrix = get_collision_matrix(current_entity_sprite,colliding_entity_sprite)

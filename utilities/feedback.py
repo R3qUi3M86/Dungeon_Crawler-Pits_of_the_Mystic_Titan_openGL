@@ -26,7 +26,6 @@ hitstop_until = 0
 trauma = 0.0
 last_update = time.get_ticks()
 flashes = {}               # id(sprite) -> [sprite, start_ms]
-hit_count = 0              # monsters damaged with feedback (reported by the smoke run)
 
 
 def hit_stop(ms):
@@ -42,8 +41,6 @@ def flash(sprite):
     sprite.color[0] = 1.0
 
 def monster_hit(sprite, killed, heavy=False):
-    global hit_count
-    hit_count += 1
     flash(sprite)
     if killed:
         hit_stop(HITSTOP_KILL_MS)

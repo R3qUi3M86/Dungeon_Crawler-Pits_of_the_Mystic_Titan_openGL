@@ -117,6 +117,8 @@ class Ability():
         if self.monster.tile_index in possible_summon_tiles:
             possible_summon_tiles.remove(self.monster.tile_index)
         
+        if not possible_summon_tiles:
+            return None
         return random.choice(possible_summon_tiles)
 
 

@@ -602,6 +602,23 @@ None. There are no saves or persistent data.
 - Telegraph-light precedent: `entities/characters/monster.py:237-266` (Lich eye lights)
 - Prior change conventions (smoke run, test-map showcase, GL-free modules): `context/changes/light-shadows-fix/plan.md`
 
+## Implementation Addenda
+
+Decisions made during implementation that take precedence over the phase text above.
+
+- **Dash trail (Phase 1, e756aad):** a new shader effect 6 (`dashTrail`) replaces the Bishop's teleport blur (effect 1), which smeared the whole body. The trail is a sharp sprite over a fading 12-copy streak of about 36 px at opacity 0.4. It is depth-ordered: under the body when the streak lies north of the hero, over it when it lies south. The dash is 10.5 px/frame for 0.18 s.
+- **All testing is manual (user decision, during Phase 2):** the user runs every check, including the `PITS_SMOKE` runs; Claude does not run the game. The `PITS_SMOKE_AUTOPLAY` scripted player was removed (`utilities/autoplay.py`, its hook in `main.py`, the aim override in `util.py`, and the dash, hit, pull, slam, stun and lava counters). The autoplay rows in Progress (1.4, 2.4, 3.2, 4.2) are marked dropped.
+- **Light knockback doesn't interrupt attacks (Phase 2):** only heavy launches cancel an attack in progress. Light pushes only suspend AI decisions for their 0.12 s, so the existing pain-interrupt balance is unchanged.
+- **Knockback constants** (`LIGHT_KNOCKBACK_PX`, `HEAVY_KNOCKBACK_PX`, `SLAM_DAMAGE`) live in `utilities/constants.py`, because both `monster.py` and `collision_manager.py` use them. The per-monster dicts stay in `monster.py`.
+- **Bodies fly (Phase 2):** a hit that kills or overkills still knocks the monster back. The body slides during its death animation and can slam into walls and monsters or fall into lava. A Necrolight ball (16 damage) overkills an Ettin outright, so this is what makes Necrolight launches visible. Corpses that have finished dying don't move.
+- **Lava sink, as tuned in play (Phase 2), replacing the cut line rising from the feet in §7:**
+  1. On touching a lava tile's collider, the body slides onto the nearest interior lava tile ahead of it (all 8 neighbours lava, within 3 tiles). The slide takes at least 0.25 s plus distance ÷ 500 px/s.
+  2. During that slide it falls 40 px into the lava with gravity-like acceleration, landing as the slide ends.
+  3. Then it burns and melts over 1.2 s, going under a fixed lava surface at its feet line: a rippling surface line, a hot rim, a glow climbing the body, and a splash light that flares after the landing.
+  
+  It uses shader effect 5 with `effect_params = (depth below the surface, feet pivot, melt 0..1, 5)`.
+- **Test map (Phase 2):** four more lava pits (rows 17–19/cols 54–58, 26–28/50–53, 28–30/36–39, 33–35/8–11), each with three Ettins on its banks.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
@@ -610,47 +627,47 @@ None. There are no saves or persistent data.
 
 #### Automated
 
-- [x] 1.1 Smoke run passes on the updated test map
-- [x] 1.2 Normal launch reaches the menu with no traceback
-- [x] 1.3 Feedback module is GL-free
-- [x] 1.4 Autoplay smoke exercises dash and hits
+- [x] 1.1 Smoke run passes on the updated test map — e756aad
+- [x] 1.2 Normal launch reaches the menu with no traceback — e756aad
+- [x] 1.3 Feedback module is GL-free — e756aad
+- [x] 1.4 Autoplay smoke exercises dash and hits — e756aad (autoplay later dropped, see addenda)
 
 #### Manual
 
-- [x] 1.5 SHIFT dash with blur trail, wall stop and cooldown
-- [x] 1.6 Dash passes through projectiles and monsters without damage
-- [x] 1.7 Every hit flashes, hit-stops and shakes; HUD and aim unaffected
-- [x] 1.8 Hero flashes when hit
-- [x] 1.9 Test map has the gauntlet and a correct lava pool
-- [x] 1.10 Boss entry cutscene unaffected
+- [x] 1.5 SHIFT dash with blur trail, wall stop and cooldown — e756aad
+- [x] 1.6 Dash passes through projectiles and monsters without damage — e756aad
+- [x] 1.7 Every hit flashes, hit-stops and shakes; HUD and aim unaffected — e756aad
+- [x] 1.8 Hero flashes when hit — e756aad
+- [x] 1.9 Test map has the gauntlet and a correct lava pool — e756aad
+- [x] 1.10 Boss entry cutscene unaffected — e756aad
 
 ### Phase 2: Physics — knockback, slams, stun, lava, pull, robustness
 
 #### Automated
 
-- [ ] 2.1 Smoke run passes
-- [ ] 2.2 Update loops iterate over snapshots
-- [ ] 2.3 Empty-path and empty-choice guards exist
-- [ ] 2.4 Autoplay smoke exercises physics
+- [x] 2.1 Smoke run passes
+- [x] 2.2 Update loops iterate over snapshots
+- [x] 2.3 Empty-path and empty-choice guards exist
+- [x] 2.4 Autoplay smoke exercises physics — dropped (manual testing only, see addenda)
 
 #### Manual
 
-- [ ] 2.5 Light hits nudge, Necrolight launches
-- [ ] 2.6 Wall slam damages and stuns for about 1 s
-- [ ] 2.7 Monster-into-monster slam damages and stuns both
-- [ ] 2.8 Lava sink kills with a glowing cut line and no corpse
-- [ ] 2.9 No stun-lock from normal hits against a wall
-- [ ] 2.10 Right-mouse pull works with cooldown
-- [ ] 2.11 Lich resists knockback, stun and lava
-- [ ] 2.12 Knocked-back monsters resume AI without freezes or crashes
-- [ ] 2.13 Mass kills and summons cause no skipped updates or errors
+- [x] 2.5 Light hits nudge, Necrolight launches
+- [x] 2.6 Wall slam damages and stuns for about 1 s
+- [x] 2.7 Monster-into-monster slam damages and stuns both
+- [x] 2.8 Lava sink kills with a glowing cut line and no corpse
+- [x] 2.9 No stun-lock from normal hits against a wall
+- [x] 2.10 Right-mouse pull works with cooldown
+- [x] 2.11 Lich resists knockback, stun and lava
+- [x] 2.12 Knocked-back monsters resume AI without freezes or crashes
+- [x] 2.13 Mass kills and summons cause no skipped updates or errors
 
 ### Phase 3: Enemies — telegraphs, recovery, pain stagger
 
 #### Automated
 
 - [ ] 3.1 Smoke run passes
-- [ ] 3.2 Autoplay smoke exercises wind-ups and recovery
+- [x] 3.2 Autoplay smoke exercises wind-ups and recovery — dropped (manual testing only, see addenda)
 
 #### Manual
 
@@ -666,7 +683,7 @@ None. There are no saves or persistent data.
 #### Automated
 
 - [ ] 4.1 Smoke run passes
-- [ ] 4.2 Autoplay smoke exercises combos
+- [x] 4.2 Autoplay smoke exercises combos — dropped (manual testing only, see addenda)
 
 #### Manual
 

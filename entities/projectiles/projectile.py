@@ -14,6 +14,7 @@ from utilities import combat_manager
 from utilities import t_ctrl
 from sounds import sound_player
 
+PROJECTILE_HEAVY_DICT = {NECRO_BALL: True}
 PROJECTILE_SPEED_DICT = {CROSSBOW_BOLT:13, NECRO_BALL:8, MAGIC_MISSILE:6, SPIKE_BALL:8, SPIKE_SHARD:13, WHIRLWIND:4, RED_ORB:5}
 PROJECTILE_SIZE_DICT = {CROSSBOW_BOLT:(15, 8), NECRO_BALL:(20, 11), MAGIC_MISSILE:(13, 7), SPIKE_BALL:(15, 8), SPIKE_SHARD:(9, 5), WHIRLWIND:(60, 34), RED_ORB:(20, 11)}
 PROJECTILE_TRAVEL_IMG_DICT = {CROSSBOW_BOLT:emerald_crossbow_bolt_shot, NECRO_BALL:necrolight_ball_shot, MAGIC_MISSILE:bishop_magic_missile_shot, SPIKE_BALL:spike_ball, SPIKE_SHARD:spike_shard, WHIRLWIND:whirlwind, RED_ORB:red_orb}
@@ -99,6 +100,7 @@ class Projectile(pygame.sprite.Sprite):
         self.tick_cooldown_limit = self.get_tick_cooldown_limit()
         self.speed = PROJECTILE_SPEED_DICT[self.NAME]
         self.size = PROJECTILE_SIZE_DICT[self.NAME]
+        self.is_heavy = PROJECTILE_HEAVY_DICT.get(self.NAME, False)  #heavy hits launch monsters (knockback physics)
         
         self.travel_speed = util.get_travel_speed(self.angle, self.speed)
         self.set_image()

@@ -30,6 +30,12 @@ DASH_TRAIL_EFFECT = 6     #shader effect: sharp sprite over a fading streak behi
 GROUND_SQUASH_Y = 0.55    #same squash as WSAD movement in main.get_player_wsad_input
 SECONDS_PER_FRAME = 0.01667
 
+#Pull (right mouse): yanks living monsters in a cone in front of the hero towards it, stopping near melee range
+PULL_RANGE = 220          #ground px
+PULL_ANGLE = 35           #degrees either side of the aim
+PULL_STOP = 45            #ground px from the hero where pulled monsters stop
+PULL_COOLDOWN = 3.0       #s
+
 class Hero(pygame.sprite.Sprite):
     def __init__(self):
         super().__init__()
@@ -163,7 +169,9 @@ class Hero(pygame.sprite.Sprite):
         self.dash_cooldown_timer = DASH_COOLDOWN
         self.dash_vector = 0,0
         self.iframe_timer = 0
-        self.dash_count = 0
+
+        #Pull
+        self.pull_cooldown_timer = PULL_COOLDOWN
 
     #Update functions
     def update(self):
@@ -439,7 +447,6 @@ class Hero(pygame.sprite.Sprite):
         self.iframe_timer = DASH_DURATION + IFRAME_EXTRA
         self.is_in_pain = False
         self.speed_scalar = 0,0
-        self.dash_count += 1
 
         #trail behind the motion: the shader lays the streak towards (sin a, cos a) in uv space (uv y up = map y up)
         trail_angle = math.degrees(math.atan2(-self.dash_vector[0], -self.dash_vector[1]))
@@ -448,6 +455,8 @@ class Hero(pygame.sprite.Sprite):
 
     def update_dash(self):
         step = SECONDS_PER_FRAME * t_ctrl.dt
+        if self.pull_cooldown_timer < PULL_COOLDOWN:
+            self.pull_cooldown_timer += step
         if self.dash_cooldown_timer < DASH_COOLDOWN:
             self.dash_cooldown_timer += step
         if self.iframe_timer > 0:
@@ -466,6 +475,28 @@ class Hero(pygame.sprite.Sprite):
         self.speed_scalar = 0,0
         self.shader_effect = [0, 0, 0, 0]
 
+    def pull(self, aim_ground_direction):
+        """Pull every living monster within PULL_RANGE and PULL_ANGLE of the aim towards the hero (a light knockback,
+        no damage, resistance applies). Returns True if the pull was used."""
+        if not self.is_living or self.pull_cooldown_timer < PULL_COOLDOWN:
+            return False
+        aim_angle = math.atan2(aim_ground_direction[1], aim_ground_direction[0])
+        for monster in list(entity_manager.far_proximity_character_list):
+            if not monster.is_living or monster.is_summoned or monster.is_sinking:
+                continue
+            ground_x = monster.map_position[0] - self.map_position[0]
+            ground_y = (monster.map_position[1] - self.map_position[1]) / GROUND_SQUASH_Y
+            distance = math.hypot(ground_x, ground_y)
+            if distance <= PULL_STOP or distance > PULL_RANGE:
+                continue
+            offset = math.degrees(math.atan2(ground_y, ground_x) - aim_angle)
+            offset = (offset + 180) % 360 - 180
+            if abs(offset) <= PULL_ANGLE:
+                monster.apply_knockback((-ground_x, -ground_y * GROUND_SQUASH_Y), distance - PULL_STOP)
+        self.pull_cooldown_timer = 0
+        feedback.shake(feedback.SHAKE_HIT)
+        return True
+
     def is_invulnerable(self):
         return self.iframe_timer > 0
 
@@ -473,6 +504,7 @@ class Hero(pygame.sprite.Sprite):
         self.end_dash()
         self.iframe_timer = 0
         self.dash_cooldown_timer = DASH_COOLDOWN
+        self.pull_cooldown_timer = PULL_COOLDOWN
 
     def cancel_melee_attack(self):
         if self.has_attacked:
