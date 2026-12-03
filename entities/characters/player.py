@@ -49,7 +49,7 @@ class Hero(pygame.sprite.Sprite):
 
         ### Lights ###
         self.is_light_source = True
-        self.light_radius = 550  #lantern: lights the player's surroundings, screen edges stay dark
+        self.light_radius = 650  #lantern: lights the player's surroundings, screen edges stay dark
         self.light_height = 40   #carried at about hip height
         self.light_intensity = 0.9
         self.light_color = (1.0, 0.95, 0.88)
@@ -254,15 +254,23 @@ class Hero(pygame.sprite.Sprite):
 
             self.update_texture_no()
 
+    def get_shadow_factor(self):
+        return 1
+
     def update_texture_no(self):
-        row_offset = self.texture_index[1] * 7
-        col_offset = self.texture_index[3]
-        if self.texture_index[2] == 1:
+        self.texture_no[0] = self.texture_layer(self.texture_index[1], self.texture_index[2], self.texture_index[3])
+
+    def texture_layer(self, row, anim, frame):
+        """Texture array layer for a sheet row (direction 0-7, death 8, overkill 9), animation type and frame.
+        Shared by the sprite and its silhouette shadows (which pick the row the light sees)."""
+        row_offset = row * 7
+        col_offset = frame
+        if anim == 1:
             col_offset += 4
-        elif self.texture_index[2] == 2:
+        elif anim == 2:
             col_offset += 5
 
-        self.texture_no[0] = row_offset + col_offset
+        return row_offset + col_offset
 
     #Getters
     def get_item_by_name(self, item_name):

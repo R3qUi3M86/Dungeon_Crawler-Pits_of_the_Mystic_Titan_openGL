@@ -65,6 +65,8 @@ def create_all_level_tiles():
     set_player_tile_index()
     level_x_size = len(level_layout[0])
     level_y_size = len(level_layout)
+    find_lava_surface_tiles()
+    find_lava_underglow_tiles()
 
     for row_index, level_layout_row in enumerate(level_layout):
         for col_index, type in enumerate(level_layout_row):
@@ -85,6 +87,89 @@ def create_all_level_tiles():
 def create_level_tile(type,tile_index,size,vicinity_matrix, wall_mode=HIDDEN):
     new_tile_sprite = Tile(type,tile_index,size,vicinity_matrix, wall_mode)
     return new_tile_sprite
+
+#Lava surface: tiles within LAVA_SURFACE_REACH tiles of a lava cell (so lava borders on floor and wall sprites are
+#included) are flagged; the shader turns their lava-coloured pixels into animated, self-lit lava
+LAVA_SURFACE_REACH = 2
+lava_surface_tiles = set()
+
+#Lava underglow, lit from beneath by the shader, strongest at the lava edge and fading with height:
+# - wall tiles with lava below them (south, within LAVA_UNDERGLOW_ROWS rows): the whole wall face, slow fade;
+# - lava tiles with floor above them (their sprite is a bank: floor strip, vertical rock face, lava at the bottom):
+#   only the rock face, fast fade, so the floor strip stays mostly unlit.
+#tile index -> (world y of the lava edge, strength, fade distance in px; negative = bank: only the dark rock pixels glow,
+#so floor beside a bank corner stays unlit)
+LAVA_UNDERGLOW_ROWS = 4
+LAVA_UNDERGLOW_COLUMN_WEIGHTS = {-1: 0.25, 0: 0.5, 1: 0.25}  #lava under neighbouring columns spreads some glow sideways
+WALL_UNDERGLOW_FALLOFF = 80
+BANK_UNDERGLOW_FALLOFF = 16
+BANK_LAVA_EDGE = 6     #px above the bank tile's bottom where its lava begins
+lava_underglow_tiles = {}
+
+def find_lava_underglow_tiles():
+    global lava_underglow_tiles
+
+    lava_underglow_tiles = {}
+    for row_index, level_layout_row in enumerate(level_layout):
+        for col_index, type in enumerate(level_layout_row):
+            if type == LAVA:
+                if row_index > 0 and level_layout[row_index - 1][col_index] not in (LAVA, WALL):
+                    bank_bottom = ((level_y_size - 1) - row_index) * TILE_SIZE[Y]
+                    lava_underglow_tiles[(row_index, col_index)] = (bank_bottom + BANK_LAVA_EDGE, 1.0, -BANK_UNDERGLOW_FALLOFF)
+                continue
+            if type != WALL:
+                continue
+            strength = 0
+            edge_row = None
+            for column_offset, weight in LAVA_UNDERGLOW_COLUMN_WEIGHTS.items():
+                column = col_index + column_offset
+                if not 0 <= column < level_x_size:
+                    continue
+                for lava_row in range(row_index + 1, min(row_index + 1 + LAVA_UNDERGLOW_ROWS, level_y_size)):
+                    if level_layout[lava_row][column] == LAVA:
+                        strength += weight
+                        if edge_row is None or (column_offset == 0 and lava_row < edge_row):
+                            edge_row = lava_row
+                        break
+            if strength > 0:
+                edge_y = ((level_y_size - 1) - edge_row) * TILE_SIZE[Y] + TILE_SIZE[Y]  #top edge of that lava tile
+                lava_underglow_tiles[(row_index, col_index)] = (edge_y, strength, WALL_UNDERGLOW_FALLOFF)
+
+def find_lava_surface_tiles():
+    global lava_surface_tiles
+
+    lava_surface_tiles = set()
+    for row_index, level_layout_row in enumerate(level_layout):
+        for col_index, type in enumerate(level_layout_row):
+            if type == LAVA:
+                for i in range(row_index - LAVA_SURFACE_REACH, row_index + LAVA_SURFACE_REACH + 1):
+                    for j in range(col_index - LAVA_SURFACE_REACH, col_index + LAVA_SURFACE_REACH + 1):
+                        lava_surface_tiles.add((i, j))
+
+#Lava glow on its surroundings (no shadows: lighting treats these as glow-only lights): lava tiles are grouped into LAVA_LIGHT_BLOCK x LAVA_LIGHT_BLOCK tile blocks, one light per block at the
+#centre of its lava tiles (one light per tile would quickly fill the shader's 100 lights)
+LAVA_LIGHT_BLOCK = 3
+LAVA_LIGHT_RADIUS = 160
+LAVA_LIGHT_INTENSITY = 0.65   #for a block full of lava; partly filled blocks are dimmer
+LAVA_LIGHT_COLOR = (1.0, 0.42, 0.12)
+LAVA_LIGHT_HEIGHT = 12
+
+def get_lava_light_rows():
+    blocks = {}
+    for row_index, level_layout_row in enumerate(level_layout):
+        for col_index, type in enumerate(level_layout_row):
+            if type == LAVA:
+                x = col_index * TILE_SIZE[X] + TILE_SIZE[X]//2
+                y = ((level_y_size - 1) - row_index) * TILE_SIZE[Y] + TILE_SIZE[Y]//2
+                blocks.setdefault((row_index // LAVA_LIGHT_BLOCK, col_index // LAVA_LIGHT_BLOCK), []).append((x, y))
+
+    rows = []
+    for tiles in blocks.values():
+        x = sum(tile[0] for tile in tiles) / len(tiles)
+        y = sum(tile[1] for tile in tiles) / len(tiles)
+        fill = len(tiles) / (LAVA_LIGHT_BLOCK * LAVA_LIGHT_BLOCK)
+        rows.append(((x, y, LAVA_LIGHT_RADIUS, LAVA_LIGHT_HEIGHT), (*LAVA_LIGHT_COLOR, LAVA_LIGHT_INTENSITY * math.sqrt(fill))))
+    return rows
 
 def generate_pathfinding_matrix(impassable_tiles_type):
     global pathfinding_matrix

@@ -1,9 +1,10 @@
 from OpenGL.GL import *
 import numpy as np
+import pygame
 from utilities import shader
 from utilities import lighting
 from utilities import level_painter
-from utilities.constants import HIDDEN, TYPE_CHARACTER, TYPE_EFFECT, TYPE_ITEM, TYPE_PROJECTILE, TYPE_SHADOW, TYPE_TILE, VISIBLE, SHADOW_OVAL_SIZE
+from utilities.constants import HIDDEN, PLAYER, TYPE_CHARACTER, TYPE_EFFECT, TYPE_ITEM, TYPE_PROJECTILE, TYPE_SHADOW, TYPE_TILE, VISIBLE, SHADOW_OVAL_SIZE
 from utilities.texture_array_loader import get_array_texture
 from primitives.quad import *
 from utilities.profile import profile
@@ -83,6 +84,11 @@ SHADOW_DEPTH_OFFSET = 0.5         #shadows sit just behind their caster's depth
 CHARACTER_OVAL_OPACITY = 0.42      #core opacity; solid to 40% of the radius, then feathers to 0 at the edge
 ITEM_OVAL_OPACITY = 0.42
 SHADOW_OVAL_SCALE = 1.15           #ovals are drawn larger than the old pygame images so the soft falloff has room
+silhouette_inst_buffer = None
+silhouette_inst_arr_len = 0
+SILHOUETTE_EFFECT = 2              #effect_params.w marking a character silhouette shadow (shader.py)
+MIN_SILHOUETTE_OPACITY = 0.01
+SILHOUETTE_TIP_FADE = 0.7          #how much of a silhouette's opacity is gone at its tip (0 = uniform, 1 = fades to nothing)
 
 #Quad buffer bindings and common atrib pointers
 for i, objectVAO in enumerate(VAOlist):
@@ -107,6 +113,7 @@ for i, objectVAO in enumerate(VAOlist):
 def set_lights():
     """Upload this frame's lights (collected by utilities.lighting) to the entity shader."""
     glUniform1i(shader.lighting_enabled_loc1, 1 if shader.lighting_enabled else 0)
+    glUniform1f(shader.time_loc1, pygame.time.get_ticks() / 1000.0)  #animates the lava surface
     glUniform1i(shader.lght_src_count1, lighting.count)
     if lighting.count:
         glUniform4fv(shader.light_pos_radius_height_loc1, lighting.count, lighting.positions_radii_heights)
@@ -115,6 +122,16 @@ def set_lights():
 
 ###Instance buffer data
 #Tiles
+LAVA_SURFACE_EFFECT = 4   #effect_params.w: the shader turns this tile's lava-coloured pixels into animated lava
+
+def tile_effect(tile):
+    #effect_params for tiles: (lava edge world y, underglow strength, underglow fade px, LAVA_SURFACE_EFFECT) near lava,
+    #else zeros
+    edge_y, underglow, falloff = level_painter.lava_underglow_tiles.get(tile.tile_index, (0, 0, 1))
+    if underglow or tile.tile_index in level_painter.lava_surface_tiles:
+        return [edge_y, underglow, falloff, LAVA_SURFACE_EFFECT]
+    return [0, 0, 0, 0]
+
 def generate_tile_instance_buffer(tile_sprites, mode=BASE_TILES):
     global tile_temp_inst_buffer
     global prim_tile_temp_inst_buffer
@@ -133,13 +150,13 @@ def generate_tile_instance_buffer(tile_sprites, mode=BASE_TILES):
         
         if mode == BASE_TILES:
             tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
+                                                                tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, tile_effect(tile)])
         elif mode == PRIM_TILES:
             prim_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
+                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, tile_effect(tile)])
         elif mode == SEC_TILES:
             sec_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                    tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
+                                                                    tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, tile_effect(tile)])
 
     update_tile_instance_buffer(mode)
 
@@ -161,13 +178,13 @@ def update_tile_temp_instance_buffer(tile, flag, mode=BASE_TILES):
         y_offset = ((level_painter.level_y_size-1) - tile.tile_index[0]) + 0.5
         if mode == BASE_TILES:
             tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
+                                                                tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, tile_effect(tile)])
         elif mode == PRIM_TILES:
             prim_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
+                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, tile_effect(tile)])
         elif mode == SEC_TILES:
             sec_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                    tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, [0, 0, 0, 0]])
+                                                                    tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, tile_effect(tile)])
 
 def update_tile_instance_buffer(mode=BASE_TILES):
     global tile_inst_buffer
@@ -345,12 +362,13 @@ def bind_projectile_instance_buffer():
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[4])
 
 #Shadows
-def shadow_oval_row(ground_x, ground_y, depth, size, opacity, tint=(0.0, 0.0, 0.0)):
-    width, height = SHADOW_OVAL_SIZE[size]
-    width, height = width * SHADOW_OVAL_SCALE, height * SHADOW_OVAL_SCALE
-    return [tint[0], tint[1], tint[2], 1, 0, 0, depth - SHADOW_DEPTH_OFFSET,
-            ground_x, ground_y, 0, 0, 0, 0, 0, 0, width, height, 1, 0, 0, 0, 0, 0,
-            0, 0, TYPE_SHADOW, 0, opacity, 0, 0, 3]
+#Oval instance template: everything but the per-oval columns filled in by generate_shadow_instance_buffer
+#(tint rgb 0-2 = black, depth 6, ground x/y 7-8, scale w/h 15-16, opacity 27); effect 3 = procedural oval
+SHADOW_OVAL_TEMPLATE = np.array([0, 0, 0, 1, 0, 0, 0,
+                                 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+                                 0, 0, TYPE_SHADOW, 0, 0, 0, 0, 3], np.float32)
+OVAL_COLUMNS = [6, 7, 8, 15, 16, 27]
+SHADOW_OVAL_DIMENSIONS = {size: (width * SHADOW_OVAL_SCALE, height * SHADOW_OVAL_SCALE) for size, (width, height) in SHADOW_OVAL_SIZE.items()}
 
 def generate_shadow_instance_buffer(character_sprites, item_sprites):
     """Oval shadows at each caster's ground point, just behind the caster's depth (see render_shadows).
@@ -359,21 +377,70 @@ def generate_shadow_instance_buffer(character_sprites, item_sprites):
     global shadow_inst_buffer
     global shadow_inst_arr_len
 
-    buffer = []
+    ovals = []  #per oval: depth, ground x, ground y, width, height, opacity
     for sprite in character_sprites:
         if not sprite.casts_shadow or sprite.alpha_thresh > 0:  #boss dissolve: no shadow until the Lich has materialised
             continue
-        buffer += shadow_oval_row(sprite.map_position[0], sprite.map_position[1] + sprite.shadow_offset_y, 10000-sprite.map_position[1],
-                                  sprite.shadow_size, CHARACTER_OVAL_OPACITY * sprite.color[3])
+        shadow_factor = sprite.get_shadow_factor()
+        if shadow_factor <= 0:
+            continue
+        x, y = sprite.map_position
+        width, height = SHADOW_OVAL_DIMENSIONS[sprite.shadow_size]
+        ovals += [10000 - y - SHADOW_DEPTH_OFFSET, x, y + sprite.shadow_offset_y, width, height, CHARACTER_OVAL_OPACITY * sprite.color[3] * shadow_factor]
 
     for sprite in item_sprites:
         if not sprite.casts_shadow:
             continue
-        buffer += shadow_oval_row(sprite.map_position[0], sprite.map_position[1] + sprite.shadow_offset_y, 10000-sprite.map_position[1]+sprite.z_offset,
-                                  sprite.shadow_size, ITEM_OVAL_OPACITY)
+        x, y = sprite.map_position
+        width, height = SHADOW_OVAL_DIMENSIONS[sprite.shadow_size]
+        ovals += [10000 - y + sprite.z_offset - SHADOW_DEPTH_OFFSET, x, y + sprite.shadow_offset_y, width, height, ITEM_OVAL_OPACITY]
 
-    shadow_inst_arr_len = len(buffer) // 31
-    shadow_inst_buffer = np.array(buffer, np.float32)
+    shadow_inst_arr_len = len(ovals) // 6
+    buffer = np.tile(SHADOW_OVAL_TEMPLATE, (shadow_inst_arr_len, 1))
+    buffer[:, OVAL_COLUMNS] = np.array(ovals, np.float32).reshape(-1, 6)
+    shadow_inst_buffer = buffer.ravel()
+
+def generate_silhouette_instance_buffer(character_sprites):
+    """Per-light silhouette shadows: each living or dying character's current animation frame, laid onto the floor
+    away from each of its (up to lighting.K) strongest lights. The frame is taken from the sheet row the light sees
+    (death/overkill have no direction rows and reuse the current layer). Drawn with the character texture array at
+    the caster's depth minus SHADOW_DEPTH_OFFSET, like the ovals. The hero ignores its own lantern."""
+    global silhouette_inst_buffer
+    global silhouette_inst_arr_len
+
+    casters = [sprite for sprite in character_sprites if sprite.casts_shadow and not sprite.is_dead and sprite.get_shadow_factor() > 0]
+    if not casters or not lighting.count:
+        silhouette_inst_arr_len = 0
+        return
+
+    ground = [sprite.map_position for sprite in casters]
+    exclude = [lighting.hero_light_index if sprite.TYPE == PLAYER else -1 for sprite in casters]
+    casts = np.stack(lighting.shadow_casts(ground, exclude), axis=-1)  #C x K x (opacity, gx, gy, wx, wy, view_angle)
+    active = np.nonzero((casts[:, :, 0] >= MIN_SILHOUETTE_OPACITY).any(axis=1))[0]  #leave numpy only for lit casters
+
+    buffer = []
+    for c, sprite_casts in zip(active.tolist(), casts[active].tolist()):
+        sprite = casters[c]
+        row = int(sprite.texture_index[1])
+        pivot = sprite.IMAGE_DISPLAY_CORRECTION / sprite.model[9]  #feet height in the quad's 0..1 local space
+        depth = 10000 - sprite.map_position[1] - SHADOW_DEPTH_OFFSET
+        model = [float(v) for v in sprite.model[:12]]  #plain floats: numpy scalars make the list -> array conversion slow
+        for opacity, gx, gy, wx, wy, view_angle in sprite_casts:
+            shadow_opacity = opacity * sprite.color[3] * sprite.get_shadow_factor()
+            if shadow_opacity < MIN_SILHOUETTE_OPACITY:
+                continue
+            if row < 8:
+                #sheets are drawn as seen from the south (camera looks north = 90 deg); the light looks along u, so
+                #rotate the facing row by the angle between the two views, snapped to the 45 deg sectors
+                light_sector = int(round(view_angle / 45.0))
+                layer = sprite.texture_layer((row + 2 - light_sector) % 8, sprite.texture_index[2], sprite.texture_index[3])
+            else:
+                layer = sprite.texture_no[0]
+            buffer += [0, 0, 0, 1, 0, 0.5, depth, *model, gx, gy, wx, wy,
+                       layer, sprite.texture_no[1], TYPE_CHARACTER, sprite.alpha_thresh, shadow_opacity, pivot, SILHOUETTE_TIP_FADE, SILHOUETTE_EFFECT]
+
+    silhouette_inst_arr_len = len(buffer) // 31
+    silhouette_inst_buffer = np.array(buffer, np.float32)
 
 ###Atrib pointers
 def bind_atrib_pointers():
@@ -442,19 +509,26 @@ def render_projectiles():
     glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, projectile_inst_arr_len) 
 
 def render_shadows():
-    """Draw after all entities with depth writes off: each shadow sits just behind its caster's depth, so the
+    """Silhouettes, then ovals. Draw after all entities with depth writes off: each shadow sits just behind its caster's depth, so the
     depth test lands it on everything farther away (floor, back walls, entities behind the caster) and hides it
     behind everything closer (the caster itself, entities in front, front walls). Overlapping shadows stack."""
-    if not shadows_enabled or not shadow_inst_arr_len:
+    if not shadows_enabled or not (shadow_inst_arr_len or silhouette_inst_arr_len):
         return
-    glBindVertexArray(shadowVAO)
-    glBufferData(GL_ARRAY_BUFFER, shadow_inst_buffer.nbytes, shadow_inst_buffer, GL_STATIC_DRAW)
-    bind_atrib_pointers()
     glUniform1f(shader.alpha_loc1, 1.0)
     glUniform1i(shader.switcher_loc1, 0)
     glDepthMask(GL_FALSE)
     try:
-        glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, shadow_inst_arr_len)
+        if silhouette_inst_arr_len:
+            glBindVertexArray(charVAO)
+            glBufferData(GL_ARRAY_BUFFER, silhouette_inst_buffer.nbytes, silhouette_inst_buffer, GL_STATIC_DRAW)
+            bind_atrib_pointers()
+            glBindTexture(GL_TEXTURE_2D_ARRAY, textures[TYPE_CHARACTER])
+            glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, silhouette_inst_arr_len)
+        if shadow_inst_arr_len:
+            glBindVertexArray(shadowVAO)
+            glBufferData(GL_ARRAY_BUFFER, shadow_inst_buffer.nbytes, shadow_inst_buffer, GL_STATIC_DRAW)
+            bind_atrib_pointers()
+            glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, shadow_inst_arr_len)
     finally:
         glDepthMask(GL_TRUE)
  

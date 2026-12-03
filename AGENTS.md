@@ -1,0 +1,126 @@
+# AGENTS.md — Pits of the Mystic Titan (OpenGL port)
+
+## What this is
+
+A hobby/learning project: a top-down (2.5D, isometric-ish) dungeon crawler / action game written
+in Python by a then-beginner. It began as a pure **pygame software-rendered** game (the history starts
+with "copy of software render version") and was being **ported to OpenGL** (PyOpenGL + instanced
+rendering through custom GLSL shaders), while pygame stays in place for the window, input, audio and
+image loading. Work stopped in Feb 2023, partway into a **lights & shadows** rework.
+
+Expect beginner-style code: module-level globals, very long functions, magic numbers, `global`
+everywhere, no tests, no type checking. Treat it as an old personal project, not production code.
+Keep changes small and match the existing style unless asked to refactor.
+
+Gameplay: WSAD to move, the mouse to aim, LMB to attack, 1/2/3 to switch weapon, SPACE to use a
+consumable, F to use a puzzle object (e.g. a ruby pedestal), ESC for the menu. Debug keys: TAB toggles
+the wall-hiding mode, P resurrects the player. There are four levels plus a boss (Iron Lich) with an
+entry cutscene on level 4.
+
+## Running it
+
+- Python **3.10** (the bundled `venv/` was made with pyenv 3.10.9 and already has every dependency installed).
+- Run it from the repo root (asset paths are relative): `./venv/Scripts/python.exe main.py`
+- Checked 2026-12-02: it launches to the main menu with no errors.
+- Dependencies (`requirements.txt`): pygame 2.1.2, PyOpenGL 3.1.6, numpy 1.24.2, pyrr 0.10.3,
+  pathfinding 1.0.1, multipledispatch 0.6.0, six. Notes:
+  - `requirements.txt` is **UTF-16 encoded** and **not tracked by git** (`.gitignore` has `*.txt`).
+    To rebuild a venv: `py -3.10 -m venv venv` and then install those pins. pygame 2.1.2 has no wheels
+    for newer Pythons, so on a newer Python you would have to bump the versions.
+- Window: 1280x720, OpenGL context created in `settings.py` at import time (importing almost any module
+  opens the window, because `settings` is imported everywhere).
+- `main.py:start_new_game` currently loads `level_painter.test_map` (a debug map), not `levels[0]`.
+
+## Layout
+
+```
+main.py                 Entry point: input handling, main loop, draw order, level transitions
+settings.py             Creates the pygame OPENGL window (side effect on import), screen size, player screen pos
+
+entities/               Game objects (all subclass pygame.sprite.Sprite, carry GL instance data)
+  characters/player.py    Hero (also a light source)
+  characters/monster.py   Monsters (Ettin, Dark Bishop, Iron Lich boss)
+  characters/ability.py   Monster abilities/spells
+  items/item.py           Pickables + decor (torches, vases, pedestals, corpses...)
+  projectiles/            Projectiles (bolts, necro balls, magic missiles, spike balls, whirlwind, red orb)
+  effect.py               Visual effects (blood, explosions...)
+  level/level.py          ASCII level maps + per-level item/monster spawn lists (test_map, level_01..04)
+  level/tile.py           Tile logic: picks a wall/floor/lava sprite from neighbours (large, rule-heavy)
+  colliders/collider.py   Mask-based colliders (pygame masks)
+  cursor.py               Custom mouse cursor
+
+utilities/              "Managers" (modules used as singletons via module globals)
+  entity_manager.py       Core world state: entity lists, far-proximity matrices (only objects near the
+                          player are updated/rendered), spawning, per-frame update -> instance buffers
+  level_painter.py        Builds the level from the ASCII map, pathfinding matrices
+  collision_manager.py    All collision resolution (player/monster/projectile/item vs level and each other)
+  combat_manager.py       Damage
+  monster_ai.py, pathfinder.py   Monster behaviour + A* (pathfinding lib)
+  cutscene_manager.py     Boss entry cutscene
+  menu.py                 Main/pause/settings/score menus (pygame surfaces wrapped as GL textures)
+  opengl_menu_wraper.py   Wraps a pygame surface into a GL quad/texture (menu, cursor, fade)
+  fade_overlay.py         Fade in/out between levels
+  gui_manager.py, gui_renderer.py   In-game HUD (health, boss bar, weapon/ammo, consumables, dmg overlay)
+  shader.py               GLSL sources (as Python strings) + program compile + uniform locations + camera
+  instance_renderer.py    VAOs/VBOs, per-type instance buffers, draw calls, light collection
+  texture_array_loader.py Slices sprite sheets into GL_TEXTURE_2D_ARRAY layers (one array per object type)
+  texture_loader.py, constants.py, util.py, t_ctrl.py (delta-time), profile.py (cProfile decorator)
+
+gui/                    HUD element classes (consumed by gui_manager / gui_renderer)
+primitives/quad.py      The unit quad vertices/indices used for every instanced sprite
+images/                 PNG sprite sheets (+ .psd sources) and *_images.py modules that load/slice them
+sounds/                 WAV/OGG assets + sound_player.py (pygame.mixer: music, SFX, ambient)
+fonts/                  OTF fonts + fonts.py
+```
+
+## Rendering pipeline (the OpenGL part)
+
+- Two shader programs in `utilities/shader.py`:
+  - `entity_shader` (`vertex_src1` / `fragment_src1`): world sprites. Each instance carries color, offset
+    (z = depth, computed from `10000 - map_y` so lower objects draw on top), a model matrix or
+    (translation, rotation, scale) vectors, texture-array layer + alpha-map layer, object type, an alpha
+    threshold (wall hiding / dissolve) and effect params (e.g. a directional blur). A `switcher` uniform
+    selects the fragment path (0 = lit world sprite, 1-4 = unlit variants used by the menu, cursor and fade).
+  - `gui_shader` (`vertex_src2` / `fragment_src2`): HUD, with texture overlay and an HP-bar mask effect.
+- Orthographic projection with the screen size, look-at camera following the hero (`shader.update_camera`).
+- `instance_renderer.py` keeps one VAO + instance VBO per object type (`TYPE_TILE=0, CHARACTER=1, ITEM=2,
+  EFFECT=3, PROJECTILE=4` in `constants.py`). Tiles use dict-based "temp" buffers that are patched as the
+  far-proximity window moves; characters/items/effects/projectiles are regenerated every frame in
+  `entity_manager.update_all_objects_in_far_proximity()`.
+- Frame order (`main.draw_sprites`): `set_lights()` -> render tiles, characters, items, effects,
+  projectiles -> `reset_lights()`; then `draw_gui()`.
+
+## Lights & shadows: unfinished work in progress
+
+Added in the last commit (`c2ebb02 preliminary implementation of light sources`):
+
+- Entities have `is_light_source`, `light_shape` ([rx, ry] of an ellipse, ry ≈ 0.55·rx to match the
+  perspective) and `light_intensity`. While the instance buffers are built, the renderer collects the light
+  positions and sizes into lists that are uploaded as uniform arrays (`lightPos[100]`, `lightShape[100]`,
+  `lightIntensity[100]`, `lightSourceCount`).
+- `calcPointLight` in `fragment_src1` computes elliptical falloff; the summed result is clamped below by
+  `ambientLight` (0.3) and multiplies the texel. There is no light color (`lightColor` is declared but unused).
+- Known issues and loose ends:
+  - `Item.__init__` sets `is_light_source = True` **unconditionally**, so *every* item (coins, corpses,
+    vases, banners...) glows, not just torches/flame pedestals. This is probably why things that should
+    look like shadows show up as light blobs.
+  - Python does not cap the light count at the shader's array size of 100.
+  - Shadows are not implemented: there are empty `### Shadows ###` placeholders in player/monster/item, and
+    sizes are defined but unused (`MONSTER_SHADOW_SIZE`, `PROJECTILE_SHADOW_SIZE_DICT`, `Item.get_shadow_size`).
+    In the pygame version shadows were separate sprites; that has not been ported.
+  - Lights are only collected from characters and items (not projectiles, effects or tiles such as lava).
+
+## Working-tree state (uncommitted at the time of writing)
+
+`main.py` (recreates the GuiManager on the next level, but as a *local* `gui_manager`, since the `global`
+statement is missing), `sounds/sound_player.py` (mixer 44100 -> 48000 Hz), `utilities/entity_manager.py`
+(re-enabled `fill_map_with_monsters(20)`).
+
+## Conventions for agents
+
+- No test suite or linter. To verify a change, launch the game (from the repo root) and check by eye; a
+  short `timeout 15 ./venv/Scripts/python.exe main.py` at least catches import and shader-compile errors.
+- Shader code lives in Python triple-quoted strings in `shader.py`. Attribute locations must match
+  `instance_renderer.bind_atrib_pointers()` and the instance layout built in the `generate_*` functions.
+- Asset paths are relative to the repo root; don't change the working directory.
+- `venv/` and `__pycache__/` are ignored, as is anything `*.txt`.

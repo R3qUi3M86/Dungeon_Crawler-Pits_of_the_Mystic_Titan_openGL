@@ -89,6 +89,7 @@ def create_new_player():
 def initialize_game():
     initialize_level_matrices()
     level_painter.paint_level()
+    lighting.set_static_lights(level_painter.get_lava_light_rows())
     initialize_player()
     initialize_all_entities_matrix()
     generate_items()
@@ -373,6 +374,7 @@ def update_all_objects_in_far_proximity():
     shadow_build_start = time.perf_counter()
     lighting.collect(hero, render_char_list, far_proximity_item_list, render_projectile_list, effect_list)
     instance_renderer.generate_shadow_instance_buffer(render_char_list, far_proximity_item_list)
+    instance_renderer.generate_silhouette_instance_buffer(render_char_list)
     shadow_build_seconds = time.perf_counter() - shadow_build_start
 
     instance_renderer.generate_character_instance_buffer(render_char_list)

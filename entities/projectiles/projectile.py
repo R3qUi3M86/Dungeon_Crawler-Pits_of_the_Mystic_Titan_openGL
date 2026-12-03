@@ -22,6 +22,11 @@ PROJECTILE_GLOW_DICT = {CROSSBOW_BOLT:GREEN_GLOW, NECRO_BALL:RED_GLOW, MAGIC_MIS
 #Light emitting projectiles: name -> (light_radius in px, light_intensity, light_color (r, g, b)); colours follow PROJECTILE_GLOW_DICT
 PROJECTILE_LIGHT_DICT = {CROSSBOW_BOLT: (80, 0.8, (0.45, 1.0, 0.5)), NECRO_BALL: (110, 0.95, (1.0, 0.35, 0.3)), MAGIC_MISSILE: (100, 0.9, (0.45, 1.0, 0.5)), RED_ORB: (140, 1.0, (1.0, 0.3, 0.25)),
                          SPIKE_BALL: (180, 1.2, (0.35, 0.55, 1.0)), SPIKE_SHARD: (70, 0.8, (0.35, 0.55, 1.0))}
+#Impact flash while the projectile disintegrates: name -> (light_radius in px, peak intensity); colour as in flight.
+#The flash peaks at IMPACT_FLASH_PEAK of the disintegration animation, then fades out
+PROJECTILE_IMPACT_LIGHT_DICT = {RED_ORB: (420, 1.7), NECRO_BALL: (380, 1.6), MAGIC_MISSILE: (220, 1.2), SPIKE_SHARD: (200, 1.15),
+                                CROSSBOW_BOLT: (120, 0.95)}
+IMPACT_FLASH_PEAK = 0.15
 PROJECTILE_SHADOW_SIZE_DICT = {CROSSBOW_BOLT:SIZE_SMALL, NECRO_BALL:SIZE_MEDIUM, MAGIC_MISSILE:SIZE_MEDIUM, SPIKE_BALL:SIZE_MEDIUM, SPIKE_SHARD:SIZE_TINY, WHIRLWIND:SIZE_TINY, RED_ORB:SIZE_LARGE}
 
 class Projectile(pygame.sprite.Sprite):
@@ -267,8 +272,23 @@ class Projectile(pygame.sprite.Sprite):
         self.projectile_destruction_index += 0.075 * t_ctrl.dt
         if self.projectile_destruction_index >= self.projectile_destuction_images:
             self.is_destroyed = True
+        self.update_impact_light()
             
         self.texture_no[0] = self.tex_index_start + self.projectile_travel_images + (int)(self.projectile_destruction_index)
+
+    def update_impact_light(self):
+        if self.NAME not in PROJECTILE_IMPACT_LIGHT_DICT or not self.is_light_source:
+            return
+        radius, peak_intensity = PROJECTILE_IMPACT_LIGHT_DICT[self.NAME]
+        progress = min(self.projectile_destruction_index / max(self.projectile_destuction_images, 1), 1)
+        if progress < IMPACT_FLASH_PEAK:
+            envelope = progress / IMPACT_FLASH_PEAK
+        else:
+            envelope = (1 - (progress - IMPACT_FLASH_PEAK) / (1 - IMPACT_FLASH_PEAK)) ** 2
+        flight_radius, flight_intensity, _ = PROJECTILE_LIGHT_DICT[self.NAME]
+        #grow from the in-flight light into the flash, so the hit never dims before it flares
+        self.light_radius = flight_radius + (radius - flight_radius) * envelope
+        self.light_intensity = max(flight_intensity * (1 - progress), peak_intensity * envelope)
 
     #Special behaviours
     def launch_spike_shards(self):

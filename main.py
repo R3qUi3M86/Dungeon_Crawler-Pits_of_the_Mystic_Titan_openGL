@@ -206,7 +206,7 @@ def toggle_shadows():
     print(f"[debug] shadows {'ON' if instance_renderer.shadows_enabled else 'OFF'}")
 
 def print_render_stats():
-    print(f"[debug] lights={lighting.count} shadow_ovals={instance_renderer.shadow_inst_arr_len}")
+    print(f"[debug] lights={lighting.count} shadow_ovals={instance_renderer.shadow_inst_arr_len} silhouettes={instance_renderer.silhouette_inst_arr_len}")
 
 def check_smoke_run(frame_time):
     global smoke_frame_count
@@ -219,7 +219,7 @@ def check_smoke_run(frame_time):
     if smoke_frame_count >= SMOKE_FRAMES:
         avg_frame_ms = smoke_frame_time_total / smoke_frame_count * 1000
         shadow_ms = smoke_shadow_time_total / smoke_frame_count * 1000
-        print(f"SMOKE OK frames={smoke_frame_count} avg_frame_ms={avg_frame_ms:.2f} shadow_ms={shadow_ms:.3f} lights={lighting.count} shadow_ovals={instance_renderer.shadow_inst_arr_len}", flush=True)
+        print(f"SMOKE OK frames={smoke_frame_count} avg_frame_ms={avg_frame_ms:.2f} shadow_ms={shadow_ms:.3f} lights={lighting.count} shadow_ovals={instance_renderer.shadow_inst_arr_len} silhouettes={instance_renderer.silhouette_inst_arr_len}", flush=True)
         pygame.quit()
         exit(0)
 

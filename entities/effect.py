@@ -17,7 +17,13 @@ effect_anim_len = {PORTAL_EFF: sum(portal_sheet_index_map), SUMMON_EFF: 9}
 effect_tex_index_start = sum(portal_sheet_index_map)
 
 #Light emitting effects: name -> (light_radius in px, light_intensity, light_color (r, g, b), light_height in px)
-EFFECT_LIGHT_DICT = {PORTAL_EFF: (200, 1.0, (0.7, 0.45, 1.0), 40), SUMMON_EFF: (140, 0.9, (0.8, 0.4, 1.0), 40)}
+EFFECT_LIGHT_DICT = {PORTAL_EFF: (620, 1.75, (0.72, 0.4, 1.0), 70), SUMMON_EFF: (140, 0.9, (0.8, 0.4, 1.0), 40)}
+#Lich portal light: grows with the opening, flares when the portal is fully open, then pulses in step with the
+#portal's pulsating glow (plus a slight flicker) until it closes
+PORTAL_OPEN_FLARE = 0.7        #extra intensity factor at the moment the portal opens, decaying over PORTAL_FLARE_TIME
+PORTAL_FLARE_TIME = 1.2        #seconds (portal_open_time units)
+PORTAL_PULSE_DEPTH = 0.25      #+- share of intensity following the pulsating glow
+PORTAL_FLICKER = 0.06          #random +- share per frame
 
 scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
 
@@ -82,7 +88,15 @@ class Effect(pygame.sprite.Sprite):
             return
         progress = min(max(self.animation_index / max(effect_anim_len[self.NAME]-1, 1), 0), 1)
         if self.NAME is PORTAL_EFF:
-            self.light_intensity = self.light_base_intensity * progress
+            if self.portal_is_open:
+                half_cycle_time = self.pulse_osc_freq / 2
+                phase = (self.portal_open_time % self.pulse_osc_freq) / half_cycle_time
+                pulse = phase if phase <= 1 else 2 - phase  #same triangle wave as the pulsating glow, 0..1
+                flare = PORTAL_OPEN_FLARE * max(1 - self.portal_open_time / PORTAL_FLARE_TIME, 0) ** 2
+                flicker = random.uniform(-PORTAL_FLICKER, PORTAL_FLICKER)
+                self.light_intensity = self.light_base_intensity * (1 + PORTAL_PULSE_DEPTH * (2 * pulse - 1) + flare + flicker)
+            else:
+                self.light_intensity = self.light_base_intensity * progress ** 1.5
         else:
             self.light_intensity = self.light_base_intensity * (1 - progress)
 

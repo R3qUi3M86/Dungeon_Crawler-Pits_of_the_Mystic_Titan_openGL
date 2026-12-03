@@ -587,37 +587,37 @@ None: no saves or persistent data. The uncommitted working-tree edits in `main.p
 
 #### Automated
 
-- [x] 3.1 Smoke run passes
-- [x] 3.2 Depth writes are restored after the shadow pass
+- [x] 3.1 Smoke run passes — 1a84559
+- [x] 3.2 Depth writes are restored after the shadow pass — 1a84559
 
 #### Manual
 
-- [x] 3.3 Ovals under all characters, items and projectiles; H toggles them
-- [x] 3.4 Projectile ovals are tinted and stay on the floor
-- [x] 3.5 Shadows fall on things behind the caster, never the caster or things in front
-- [x] 3.6 Overlapping ovals darken without notches
-- [x] 3.7 Corpses keep ovals; the boss oval waits for the cutscene materialisation
-- [x] 3.8 I prints the shadow instance count
-- [x] 3.9 Scrolled-in back walls receive shadows and owcclude like spawn-time walls
+- [x] 3.3 Ovals under all characters, items and projectiles; H toggles them — 1a84559
+- [x] 3.4 Projectile ovals are tinted and stay on the floor — 1a84559
+- [x] 3.5 Shadows fall on things behind the caster, never the caster or things in front — 1a84559
+- [x] 3.6 Overlapping ovals darken without notches — 1a84559
+- [x] 3.7 Corpses keep ovals; the boss oval waits for the cutscene materialisation — 1a84559
+- [x] 3.8 I prints the shadow instance count — 1a84559
+- [x] 3.9 Scrolled-in back walls receive shadows and owcclude like spawn-time walls — 1a84559
 
 ### Phase 4: Per-light character silhouette shadows
 
 #### Automated
 
-- [ ] 4.1 Smoke run passes
-- [ ] 4.2 Frame-time budget holds against the Phase 1 baseline
-- [ ] 4.3 Light selection is vectorised
+- [x] 4.1 Smoke run passes
+- [x] 4.2 Frame-time budget holds against the Phase 1 baseline
+- [x] 4.3 Light selection is vectorised
 
 #### Manual
 
-- [ ] 4.4 Silhouettes lean away from torches and animate
-- [ ] 4.5 Smooth handoff at the 4-torch spot with no popping
-- [ ] 4.6 Lantern casts monsters' shadows but not the player's
-- [ ] 4.7 Only the contact oval in darkness
-- [ ] 4.8 Lich shadow darkens the player behind it and climbs back walls
-- [ ] 4.9 Dying silhouettes follow death animation; corpses keep only the oval
-- [ ] 4.10 Lich silhouette dissolves in with the cutscene
-- [ ] 4.11 Game holds 60 fps on the test map and in the level 3 torch hall
-- [ ] 4.12 No shadow flash or spin when a light passes through or sits under a caster
-- [ ] 4.13 Side-lit shadows lie flat with visible width and show the side profile
-- [ ] 4.14 Shadows are never mirrored (east side casts east) from all 8 light directions
+- [x] 4.4 Silhouettes lean away from torches and animate
+- [x] 4.5 Smooth handoff at the 4-torch spot with no popping
+- [x] 4.6 Lantern casts monsters' shadows but not the player's
+- [x] 4.7 Only the contact oval in darkness
+- [x] 4.8 Lich shadow darkens the player behind it and climbs back walls
+- [x] 4.9 Dying silhouettes follow death animation; corpses keep only the oval
+- [x] 4.10 Lich silhouette dissolves in with the cutscene
+- [x] 4.11 Game holds 60 fps on the test map and in the level 3 torch hall
+- [x] 4.12 No shadow flash or spin when a light passes through or sits under a caster
+- [x] 4.13 Side-lit shadows lie flat with visible width and show the side profile
+- [x] 4.14 Shadows are never mirrored (east side casts east) from all 8 light directions

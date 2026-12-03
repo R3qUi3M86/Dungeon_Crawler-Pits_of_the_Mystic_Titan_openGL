@@ -27,6 +27,10 @@ MONSTER_IMAGE_DISPLAY_CORRECTION = {ETTIN:85, DARK_BISHOP:88, IRON_LICH:88}
 MONSTER_SHADOW_SIZE = {ETTIN:SIZE_MEDIUM, DARK_BISHOP:SIZE_SMALL, IRON_LICH:SIZE_LARGE}
 #Shadow centre offset (px, up) from the ground point: restores the sprite-to-shadow placement of the pygame version
 MONSTER_SHADOW_OFFSET_Y = {ETTIN:0, DARK_BISHOP:0, IRON_LICH:2}
+#Monsters an overkill vaporises (nothing is left on the ground): their shadows fade out over the first
+#VAPORIZE_SHADOW_FRAMES overkill frames, while the body turns to smoke
+VAPORIZED_BY_OVERKILL = [DARK_BISHOP]
+VAPORIZE_SHADOW_FRAMES = 2
 #Iron Lich eyes: two red lights in front of its face while attacking; they ramp up while the spell charges and fade quickly once it is cast
 LICH_EYE_LIGHT_COLOR = (1.0, 0.15, 0.1)
 LICH_EYE_LIGHT_RADIUS = 220
@@ -35,8 +39,12 @@ LICH_EYE_HEIGHT = 105        #px above the Lich's ground point
 LICH_EYE_FORWARD = 14        #ground px in front of the face, along the facing direction
 LICH_EYE_SPACING = 7         #ground px from the face centre line to each eye
 LICH_EYE_FADE_LENGTH = 0.5   #attack-animation units after the cast over which the glow fades out (the cast-to-end span is 1.0)
+#Death bursts: name -> (light_radius, peak intensity, colour, height above the ground point, envelope keyed by death
+#animation frame). Iron Lich: a big fiery explosion peaking on frame 2; Dark Bishop: a smaller green burst on frame 3
+DEATH_LIGHT_DICT = {IRON_LICH: (650, 1.7, (1.0, 0.62, 0.28), 90, [0.15, 0.35, 1.0, 0.75, 0.4, 0.12, 0.0]),
+                    DARK_BISHOP: (280, 1.05, (0.45, 1.0, 0.5), 50, [0.1, 0.3, 0.55, 1.0, 0.8, 0.55, 0.3, 0.08, 0.0, 0.0])}
 GROUND_SQUASH = 0.547        #on-screen foreshortening of ground y distances (as in utilities/lighting.py)
-MAX_HEALTH_DICT = {ETTIN:10, DARK_BISHOP:10, IRON_LICH:1666}
+MAX_HEALTH_DICT = {ETTIN:10, DARK_BISHOP:10, IRON_LICH:10}
 BASE_DAMAGE_DICT = {ETTIN:2, DARK_BISHOP:0, IRON_LICH:0}
 X_MELEE_RANGE_DICT = {ETTIN:50, DARK_BISHOP:50, IRON_LICH:50}
 Y_MELEE_RANGE_DICT = {ETTIN:27, DARK_BISHOP:27, IRON_LICH:27}
@@ -229,6 +237,9 @@ class Monster(pygame.sprite.Sprite):
     def update_eye_lights(self):
         #Iron Lich: eyes glow red towards the aim direction while attacking.
         #Attack index runs 0 -> 2 while charging (eased ramp-up), the spell is cast at 2, then 2 -> 3 (quick fade-out).
+        if self.is_dying:
+            self.extra_lights = self.get_death_light()
+            return
         if self.NAME is not IRON_LICH or not self.is_attacking or not self.is_living:
             self.extra_lights = []
             return
@@ -253,6 +264,26 @@ class Monster(pygame.sprite.Sprite):
             eye_x = self.map_position[0] + ground_x
             eye_y = self.map_position[1] + ground_y * GROUND_SQUASH
             self.extra_lights.append(((eye_x, eye_y, LICH_EYE_LIGHT_RADIUS, LICH_EYE_HEIGHT), (*LICH_EYE_LIGHT_COLOR, intensity)))
+
+    def get_shadow_factor(self):
+        #1 = full shadow; a vaporising overkill (sheet row 9, also after the animation ends, e.g. during the boss
+        #cutscene where dead monsters are not removed yet) fades it to 0
+        if self.NAME in VAPORIZED_BY_OVERKILL and self.texture_index[1] == 9:
+            return max(1 - self.character_overkill_index / VAPORIZE_SHADOW_FRAMES, 0)
+        return 1
+
+    def get_death_light(self):
+        #Death burst following the death animation: envelope interpolated between the per-frame keys
+        if self.NAME not in DEATH_LIGHT_DICT:
+            return []
+        radius, intensity, color, height, envelope_keys = DEATH_LIGHT_DICT[self.NAME]
+        frame = min(max(self.character_death_index, 0), len(envelope_keys) - 1)
+        key = int(frame)
+        next_key = min(key + 1, len(envelope_keys) - 1)
+        envelope = envelope_keys[key] + (envelope_keys[next_key] - envelope_keys[key]) * (frame - key)
+        if envelope <= 0:
+            return []
+        return [((self.map_position[0], self.map_position[1], radius, height), (*color, intensity * envelope))]
 
     def update_render_model(self):
         self.translation_vector = [self.map_position[0],self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION,0,0]
@@ -401,21 +432,26 @@ class Monster(pygame.sprite.Sprite):
         self.update_texture_no()
     
     def update_texture_no(self):
-        if self.texture_index[1] < 8:
-            row_offset = self.texture_index[1] * monster_sheet_index_map[self.NAME][0]
-        elif self.texture_index[1] == 8:
+        self.texture_no[0] = self.texture_layer(self.texture_index[1], self.texture_index[2], self.texture_index[3])
+
+    def texture_layer(self, row, anim, frame):
+        """Texture array layer for a sheet row (direction 0-7, death 8, overkill 9), animation type and frame.
+        Shared by the sprite and its silhouette shadows (which pick the row the light sees)."""
+        if row < 8:
+            row_offset = row * monster_sheet_index_map[self.NAME][0]
+        elif row == 8:
             row_offset = anim_texture_offset[self.NAME][DEATH_OFFSET]
-        elif self.texture_index[1] == 9:
+        elif row == 9:
             row_offset = anim_texture_offset[self.NAME][OVERKILL_OFFSET]
-        
-        col_offset = self.texture_index[3]
-        
-        if self.texture_index[2] == 1:
+
+        col_offset = frame
+
+        if anim == 1:
             col_offset += anim_texture_offset[self.NAME][PAIN_OFFSET]
-        elif self.texture_index[2] == 2:
+        elif anim == 2:
             col_offset += anim_texture_offset[self.NAME][ATTACK_OFFSET]
 
-        self.texture_no[0] = row_offset + col_offset + char_tex_index_start[self.NAME]
+        return row_offset + col_offset + char_tex_index_start[self.NAME]
 
     def update_owned_sprites_position(self):
         for collider in self.entity_colliders:

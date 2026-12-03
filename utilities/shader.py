@@ -32,6 +32,7 @@ out float alpha_threshold;
 out vec4 effect_params;
 out float v_ground_y;  // upright sprites: world y of the sprite's ground point (feet)
 out float v_upright;   // 1 = upright sprite lit by height above its ground point, 0 = floor-like
+out float v_shadow_height;  // silhouettes: height above the caster's feet in quad space (< 0 = below the feet)
 
 mat4 BuildTranslation(vec3 delta)
 {
@@ -71,7 +72,17 @@ void main()
     } else {
         calc_model = model;
     }
-    crnt_pos = vec3(calc_model * vec4(a_position + a_offset, 1.0f));
+    vec3 local_pos = a_position + a_offset;
+    v_shadow_height = 0.0;
+    // Character silhouette shadow: lay the sprite onto the floor around its feet pivot (0, f), local y in 0..1.
+    // Height d above the feet goes along g = model[3].xy, sprite width along w = model[3].zw (see lighting.shadow_casts)
+    if (a_object_type == 1 && a_effect_params.w == 2){
+        float feet = a_effect_params.y;
+        float d = local_pos.y - feet;
+        local_pos.xy = vec2(0.0, feet) + local_pos.x * model[3].zw + d * model[3].xy;
+        v_shadow_height = d;
+    }
+    crnt_pos = vec3(calc_model * vec4(local_pos, 1.0f));
     gl_Position = projection * view * vec4(crnt_pos, 1.0);
     v_texture = a_texture_uv;
     v_color = a_color;
@@ -107,6 +118,7 @@ in float alpha_threshold;
 in vec4 effect_params;
 in float v_ground_y;
 in float v_upright;
+in float v_shadow_height;
 
 out vec4 out_color;
 
@@ -119,10 +131,15 @@ uniform int lightSourceCount;
 uniform vec4 lightPosRadiusHeight[100];  // ground x, ground y, radius, height above the ground
 uniform vec4 lightColorIntensity[100];   // r, g, b, intensity
 uniform int lightingEnabled;
+uniform float time;  // seconds, animates the lava surface
 
 const float GROUND_SQUASH = 0.547;  // on-screen foreshortening of floor distances along y
+const vec3 LAVA_UNDERGLOW_COLOR = vec3(1.0, 0.42, 0.12);
+const float LAVA_BANK_ROCK_LUMINANCE = 0.235;  // bank sprites: rock face pixels are darker, floor pixels brighter
+const float LAVA_UNDERGLOW_STRENGTH = 1.4;  // at the lava edge, with lava below the tile and both its neighbours (strength 1)
 
-// 3D point light. Keep in sync with the light model in utilities/lighting.py.
+// 3D point light. Keep in sync with the light model in utilities/lighting.py
+// (its shadow_casts reproduces this to pick and weight character silhouettes).
 // groundPos: the lit point's position on the floor; height: how far above the floor it is.
 float calcPointLight(vec4 light, float intensity, vec2 groundPos, float height){
     vec2 groundDelta = vec2(groundPos.x - light.x, (groundPos.y - light.y) / GROUND_SQUASH);
@@ -130,6 +147,47 @@ float calcPointLight(vec4 light, float intensity, vec2 groundPos, float height){
     float dist = sqrt(dot(groundDelta, groundDelta) + heightDelta*heightDelta);
     float falloff = intensity * max(1.0f - dist / light.z, 0.0f);
     return falloff*falloff;
+}
+
+// Lava surface: slowly flowing, domain-warped value noise with bright cracks, self-lit (ignores scene lights).
+float lavaHash(vec2 p){
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float lavaNoise(vec2 p){
+    vec2 cell = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(lavaHash(cell), lavaHash(cell + vec2(1.0, 0.0)), u.x),
+               mix(lavaHash(cell + vec2(0.0, 1.0)), lavaHash(cell + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+float lavaFbm(vec2 p){
+    float value = 0.0;
+    float amplitude = 0.5;
+    for (int i = 0; i < 4; i++){
+        value += amplitude * lavaNoise(p);
+        p = p * 2.03 + vec2(17.1, 9.3);
+        amplitude *= 0.5;
+    }
+    return value;
+}
+
+vec3 lavaColor(vec2 worldPos){
+    // snap to the 3 px texel grid of the 16 px tiles drawn at 48 px, so the pattern stays pixel-art crisp;
+    // undo the floor squash so the pattern is round on the ground
+    vec2 texelPos = floor(worldPos / 3.0) * 3.0;
+    vec2 p = vec2(texelPos.x, texelPos.y / GROUND_SQUASH) / 110.0;
+    vec2 warp = vec2(lavaFbm(p + vec2(0.0, time * 0.05)), lavaFbm(p + vec2(5.2, 1.3) - vec2(time * 0.04, 0.0)));
+    float heat = lavaFbm(p * 1.6 + 2.5 * warp + vec2(time * 0.03, -time * 0.02));
+    float cracks = pow(1.0 - abs(2.0 * lavaFbm(p * 3.0 + 1.5 * warp - vec2(time * 0.025)) - 1.0), 7.0);
+    float pulse = 0.88 + 0.12 * sin(time * 1.4 + heat * 6.2832);
+    vec3 crust = vec3(0.38, 0.04, 0.02);
+    vec3 molten = vec3(1.0, 0.36, 0.05);
+    vec3 whiteHot = vec3(1.0, 0.86, 0.45);
+    vec3 color = mix(crust, molten, smoothstep(0.32, 0.72, heat));
+    color = mix(color, whiteHot, cracks * 0.85);
+    return color * pulse;
 }
 
 vec4 dirBlur(sampler2DArray tex, vec2 uv)
@@ -192,6 +250,26 @@ void main()
             return;
         }
 
+        // Character silhouette shadow: the animation frame flattened on the floor, black, opacity in effect_params.x,
+        // fading towards the tip by up to effect_params.z (feet at d = 0, quad top at d = 1 - f); never lit.
+        // The alpha map keeps the boss dissolve in step with the sprite.
+        if (effectNo == 2){
+            if (v_shadow_height < 0.0f){
+                discard;
+            }
+            vec4 shadow_map_texel = texture(s_texture, vec3(v_texture, z_alpha_map));
+            if (shadow_map_texel.r < alpha_threshold){
+                discard;
+            }
+            float tipFade = 1.0f - effect_params[2] * smoothstep(0.0f, 1.0f - effect_params[1], v_shadow_height);
+            float shadowAlpha = texture(s_texture, vec3(v_texture, z_texture)).a * effect_params[0] * tipFade;
+            if (shadowAlpha < 0.01f){
+                discard;
+            }
+            out_color = vec4(0.0f, 0.0f, 0.0f, shadowAlpha);
+            return;
+        }
+
         vec4 texel = texture(s_texture, vec3(v_texture, z_texture));
         
         if (effectNo == 1){
@@ -208,7 +286,34 @@ void main()
             discard;
         }
         vec3 diffuse = calcDiffuse();
+
+        // Lava underglow on walls and banks above lava (effect_params.x = lava edge world y, .y = strength,
+        // .z = fade distance in px, negative for banks): brightest at the edge, fading with height, wavering along
+        // the wall. On banks only the dark rock face glows (floor pixels are brighter than LAVA_BANK_ROCK_LUMINANCE)
+        if (effectNo == 4 && effect_params[1] > 0.0f && lightingEnabled == 1){
+            float heightAboveLava = max(crnt_pos.y - effect_params[0], 0.0f);
+            float waver = 0.8f + 0.2f * lavaNoise(vec2(crnt_pos.x / 40.0f, time * 0.9f));
+            float fade = abs(effect_params[2]);
+            // hard stop at ~2 fade distances, so a bank's glow never spills onto the floor above it
+            float cutoff = 1.0f - smoothstep(1.4f * fade, 2.0f * fade, heightAboveLava);
+            float underglow = effect_params[1] * LAVA_UNDERGLOW_STRENGTH * exp(-heightAboveLava / fade) * cutoff * waver;
+            if (effect_params[2] < 0.0f){
+                float luminance = dot(texel.rgb, vec3(0.3f, 0.59f, 0.11f));
+                underglow *= 1.0f - smoothstep(LAVA_BANK_ROCK_LUMINANCE - 0.02f, LAVA_BANK_ROCK_LUMINANCE + 0.02f, luminance);
+            }
+            diffuse = min(diffuse + LAVA_UNDERGLOW_COLOR * underglow, vec3(1.0f));
+        }
         out_color = texel * vec4(diffuse, 1.0f);
+
+        // Lava surface tiles: lava-coloured pixels (red far above green and blue) glow with the animated pattern,
+        // keeping a little of the sprite's own shading; rock and floor pixels stay lit as usual
+        if (effectNo == 4){
+            float lavaMask = smoothstep(0.3f, 0.5f, texel.r - max(texel.g, texel.b));
+            if (lavaMask > 0.0f){
+                vec3 lava = lavaColor(crnt_pos.xy) * (0.55f + 0.55f * texel.r);
+                out_color.rgb = mix(out_color.rgb, min(lava, vec3(1.0f)), lavaMask);
+            }
+        }
     }
     else if (switcher == 1){
         out_color = v_color;
@@ -392,10 +497,11 @@ rotation_loc1 = None
 ambient_lght_loc1 = None
 lght_src_count1 = None
 lighting_enabled_loc1 = None
+time_loc1 = None
 alpha_loc1 = None
 
-AMBIENT_LIGHT = 0.18   # brightness of unlit areas
-LIGHT_SOFTNESS = 2.0  # k in the soft light ceiling; higher = brighter single lights, faster saturation
+AMBIENT_LIGHT = 0.23   # brightness of unlit areas
+LIGHT_SOFTNESS = 2.0  # k in the soft light ceiling (also used by lighting.shadow_casts); higher = brighter single lights, faster saturation
 lighting_enabled = True  # debug toggle (L key); uploaded every frame by instance_renderer.set_lights
 
 view_loc2 = None
@@ -416,6 +522,7 @@ def prepare_GL_env():
     global ambient_lght_loc1
     global lght_src_count1
     global lighting_enabled_loc1
+    global time_loc1
     global alpha_loc1
 
     global view_loc2
@@ -443,6 +550,7 @@ def prepare_GL_env():
     ambient_lght_loc1 = glGetUniformLocation(entity_shader, "ambientLight")
     lght_src_count1 = glGetUniformLocation(entity_shader, "lightSourceCount")
     lighting_enabled_loc1 = glGetUniformLocation(entity_shader, "lightingEnabled")
+    time_loc1 = glGetUniformLocation(entity_shader, "time")
 
     glUniformMatrix4fv(proj_loc1, 1, GL_FALSE, projection)
     glUniform1f(ambient_lght_loc1, AMBIENT_LIGHT)
