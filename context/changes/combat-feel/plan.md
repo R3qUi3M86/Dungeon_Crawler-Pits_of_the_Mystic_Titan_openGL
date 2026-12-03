@@ -617,6 +617,14 @@ Decisions made during implementation that take precedence over the phase text ab
   3. Then it burns and melts over 1.2 s, going under a fixed lava surface at its feet line: a rippling surface line, a hot rim, a glow climbing the body, and a splash light that flares after the landing.
   
   It uses shader effect 5 with `effect_params = (depth below the surface, feet pivot, melt 0..1, 5)`.
+- **Combo without mirroring (Phase 4):** hit 2 is a normal swing at 1.25× speed. The mirrored sprite didn't work in play and was removed, so the sprite and shadow always use the normal pose (Progress 4.8 dropped). The finisher and the dash-attack use the dash-trail streak (effect 6), not the directional blur.
+- **Balance found in play (Phase 4):**
+  - Ettin HP 10 → 24, so a full combo plus a slam leaves it standing.
+  - A projectile's splash skips the monster it hit directly, so a Necrolight ball does 16, not 16 + 8.
+  - Hero and Ettin melee range +30% (hero 75×42, Ettin 65×35), so hit 2 and the finisher still reach an Ettin that hit 1 pushed back.
+- **Dash vs monsters (Phase 4, reverses Phase 1):** a dash stops when it hits a monster, which gives a clear moment to press attack for the lunge. Projectiles still pass through while you're invulnerable.
+- **Dash momentum (Phase 4):** a dash that runs its full length with movement keys held flows into full walking speed (`dash_ended_freely`). A dash stopped by a wall or monster, or followed by a dash-attack, ends in a stop.
+- **Weapon-swap follow-up (Phase 4):** the new `Item.make_ready()` skips the cooldown and refills the shot count. Setting "ready" alone would never fire a weapon that was still on cooldown.
 - **Test map (Phase 2):** four more lava pits (rows 17–19/cols 54–58, 26–28/50–53, 28–30/36–39, 33–35/8–11), each with three Ettins on its banks.
 
 ## Progress
@@ -666,30 +674,30 @@ Decisions made during implementation that take precedence over the phase text ab
 
 #### Automated
 
-- [x] 3.1 Smoke run passes
+- [x] 3.1 Smoke run passes — 2a05056
 - [x] 3.2 Autoplay smoke exercises wind-ups and recovery — dropped (manual testing only, see addenda)
 
 #### Manual
 
-- [x] 3.3 Ettin raised-club hold, then a fast, dodgeable swing
-- [x] 3.4 Bishop green hand glow before volleys
-- [x] 3.5 Recovery window: open, interruptible, bonus damage
-- [x] 3.6 Monsters briefly stop when hurt
-- [x] 3.7 Lich fight fair and cutscene intact
-- [x] 3.8 Gauntlet plays as dodge-then-punish
+- [x] 3.3 Ettin raised-club hold, then a fast, dodgeable swing — 2a05056
+- [x] 3.4 Bishop green hand glow before volleys — 2a05056
+- [x] 3.5 Recovery window: open, interruptible, bonus damage — 2a05056
+- [x] 3.6 Monsters briefly stop when hurt — 2a05056
+- [x] 3.7 Lich fight fair and cutscene intact — 2a05056
+- [x] 3.8 Gauntlet plays as dodge-then-punish — 2a05056
 
 ### Phase 4: Combos — sword chain, dash-attack, swap follow-ups
 
 #### Automated
 
-- [ ] 4.1 Smoke run passes
+- [x] 4.1 Smoke run passes
 - [x] 4.2 Autoplay smoke exercises combos — dropped (manual testing only, see addenda)
 
 #### Manual
 
-- [ ] 4.3 Hold auto-swings; timed presses give hit 1, mirrored hit 2, heavy finisher
-- [ ] 4.4 Finisher triggers slams and lava sinks
-- [ ] 4.5 Dash-attack lunge launches and chains
-- [ ] 4.6 Swap follow-up fires immediately with stun bonus
-- [ ] 4.7 Chain resets on damage and switch; no stuck states after resurrect
-- [ ] 4.8 Mirrored hit shadow mirrors with the sprite; ovals unaffected
+- [x] 4.3 Hold auto-swings; timed presses give hit 1, mirrored hit 2, heavy finisher (hit 2 not mirrored, see addenda)
+- [x] 4.4 Finisher triggers slams and lava sinks
+- [x] 4.5 Dash-attack lunge launches and chains
+- [x] 4.6 Swap follow-up fires immediately with stun bonus
+- [x] 4.7 Chain resets on damage and switch; no stuck states after resurrect
+- [x] 4.8 Mirrored hit shadow mirrors with the sprite; ovals unaffected — dropped (mirroring removed, see addenda)

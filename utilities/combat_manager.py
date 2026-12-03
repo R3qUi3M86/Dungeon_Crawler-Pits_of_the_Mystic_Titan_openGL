@@ -6,7 +6,8 @@ from utilities import util
 
 melee_hit_angle_margin = 30
 
-def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False):
+def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_margin=melee_hit_angle_margin, reach=1.0):
+    """Hit every monster within the hero's melee range (scaled by reach) and arc_margin degrees either side of the aim."""
     damage = weapon.damage + damage_modifer
     hit_monsters = []
     
@@ -17,17 +18,18 @@ def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False):
         if not (character_sprite.is_dead or character_sprite.is_overkilled):
             enemy_angle = util.get_total_angle(hero.map_position, character_sprite.map_position)
             mouse_angle = util.get_total_angle((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))   
-            left_margin_angle = enemy_angle + melee_hit_angle_margin
-            right_margin_angle = enemy_angle - melee_hit_angle_margin
+            left_margin_angle = enemy_angle + arc_margin
+            right_margin_angle = enemy_angle - arc_margin
 
-            if mouse_angle > 360 - melee_hit_angle_margin and enemy_angle < melee_hit_angle_margin:
+            if mouse_angle > 360 - arc_margin and enemy_angle < arc_margin:
                 left_margin_angle += 360
                 right_margin_angle += 360
-            elif mouse_angle < melee_hit_angle_margin and enemy_angle > 360 - melee_hit_angle_margin:
+            elif mouse_angle < arc_margin and enemy_angle > 360 - arc_margin:
                 left_margin_angle -= 360
                 right_margin_angle -= 360
 
-            if left_margin_angle > mouse_angle > right_margin_angle and util.elipses_intersect(hero.map_position,character_sprite.map_position,hero.melee_range,character_sprite.size):
+            melee_range = hero.melee_range[0] * reach, hero.melee_range[1] * reach
+            if left_margin_angle > mouse_angle > right_margin_angle and util.elipses_intersect(hero.map_position,character_sprite.map_position,melee_range,character_sprite.size):
                 hit_monsters.append(character_sprite)
 
     if hit_monsters:

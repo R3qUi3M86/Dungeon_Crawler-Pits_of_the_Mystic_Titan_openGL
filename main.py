@@ -28,6 +28,7 @@ pygame.init()
 clock = pygame.time.Clock()
 mouse_input_pause = False
 mouse_input_pause_timer = 0
+lmb_was_down = False
 playing_cutscene = False
 wall_drawing_mode = VISIBLE
 game_won_delay = 0
@@ -52,7 +53,17 @@ def get_player_wsad_input():
         #the dash overrides walking; walking resumes from standstill when it ends
         entity_manager.hero.speed_scalar = 0,0
         entity_manager.hero.speed_vector = entity_manager.hero.dash_vector
+    elif entity_manager.hero.lunge_timer > 0:
+        #dash-attack: the dash ends in a short forward slide
+        entity_manager.hero.speed_scalar = 0,0
+        entity_manager.hero.speed_vector = entity_manager.hero.get_lunge_vector()
     elif entity_manager.hero.is_living and not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
+        if entity_manager.hero.dash_ended_freely:
+            #a dash that ran its full length flows into walking at full speed in the held direction (the speed
+            #clamps below cap diagonals); with no key held the hero stops as usual
+            entity_manager.hero.dash_ended_freely = False
+            entity_manager.hero.speed_scalar = 30.0 * (keys[pygame.K_d] - keys[pygame.K_a]), 30.0 * (keys[pygame.K_w] - keys[pygame.K_s])
+
         if keys[pygame.K_w] and entity_manager.hero.speed_scalar[Y] < 30.0:
             entity_manager.hero.speed_scalar = entity_manager.hero.speed_scalar[X],entity_manager.hero.speed_scalar[Y]+1 * t_ctrl.dt
 
@@ -117,14 +128,23 @@ def get_player_wsad_input():
 def get_player_mouse_input():
     global mouse_input_pause
     global mouse_input_pause_timer
+    global lmb_was_down
 
+    hero = entity_manager.hero
     mouse_pos = pygame.mouse.get_pos()
-    entity_manager.hero.facing_direction = util.get_facing_direction((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))
+    hero.facing_direction = util.get_facing_direction((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))
     
-    if pygame.mouse.get_pressed()[0] and not mouse_input_pause and not cutscene_manager.playing_cutscene and not entity_manager.hero.is_dashing:
-        if entity_manager.hero.is_living == True:
-            entity_manager.hero.is_in_pain = False
-            entity_manager.hero.is_attacking = True
+    lmb_down = pygame.mouse.get_pressed()[0]
+    fresh_press = lmb_down and not lmb_was_down
+    lmb_was_down = lmb_down
+    if lmb_down and not mouse_input_pause and not cutscene_manager.playing_cutscene and hero.is_living:
+        if fresh_press and hero.can_dash_attack():
+            hero.start_dash_attack()  #attacking out of a dash lunges
+        elif not hero.is_dashing:
+            hero.is_in_pain = False
+            hero.is_attacking = True
+            if fresh_press:
+                hero.attack_pressed = True  #fresh presses (not holds) continue the sword combo
 
     if mouse_input_pause:
         mouse_input_pause_timer += 1 * t_ctrl.dt
@@ -142,7 +162,13 @@ def toggle_wall_drawing_mode():
 
 def switch_weapon(weapon_index):
     weapon_name = HERO_WEAPONS[weapon_index]
+    hero = entity_manager.hero
+    if (hero.weapons[weapon_name] and weapon_name in RANGED_WEAPONS and weapon_name != hero.selected_weapon
+            and hero.ammo[weapon_name] != 0 and hero.is_living and not hero.is_dashing and hero.can_follow_up()):
+        hero.follow_up_with(weapon_name)  #swap follow-up: the new weapon fires at once
+        return
     if entity_manager.hero.weapons[weapon_name] and entity_manager.hero.is_attacking == False:
+        entity_manager.hero.reset_combo()
         entity_manager.hero.selected_weapon = HERO_WEAPONS[weapon_index]
         if weapon_name in MELEE_WEAPONS:
             entity_manager.hero.character_attack_index[1] = 0
@@ -331,7 +357,7 @@ def start_new_game():
     feedback.reset()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.test_map # if SMOKE_FRAMES else level_painter.levels[0] #smoke run uses the test map showcase; level_painter.levels[0] #level_painter.levels[2]  #
+    level_painter.level_layout = level_painter.test_map if SMOKE_FRAMES else level_painter.levels[0] #smoke run uses the test map showcase; level_painter.levels[0] #level_painter.levels[2]  #
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()

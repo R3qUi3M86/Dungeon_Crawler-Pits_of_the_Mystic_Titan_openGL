@@ -431,5 +431,13 @@ class Item(pygame.sprite.Sprite):
                 self.chainfire_cooldown = self.chainfire_cooldown_limit
                 self.chainfire = WEAPON_CHAINFIRE_DICT[self.NAME]
 
+    def make_ready(self):
+        """Skip the remaining cooldown (weapon-swap follow-up): ready, with a full chainfire."""
+        self.is_ready_to_use = True
+        self.use_cooldown = 0
+        if self.is_weapon:
+            self.chainfire_cooldown = self.chainfire_cooldown_limit
+            self.chainfire = WEAPON_CHAINFIRE_DICT[self.NAME]
+
     def increment_chainfire_cooldown(self):
         self.chainfire_cooldown += 0.01667 * t_ctrl.dt

@@ -232,3 +232,4 @@ SUMMON_MONSTER = "Summon Monster"
 LIGHT_KNOCKBACK_PX = 20
 HEAVY_KNOCKBACK_PX = 120
 SLAM_DAMAGE = 3
+STUN_BONUS_MULT = 1.5  #hero projectiles hitting a stunned monster

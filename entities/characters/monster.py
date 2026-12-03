@@ -45,10 +45,10 @@ LICH_EYE_FADE_LENGTH = 0.5   #attack-animation units after the cast over which t
 #animation frame). Iron Lich: a big fiery explosion peaking on frame 2; Dark Bishop: a smaller green burst on frame 3
 DEATH_LIGHT_DICT = {IRON_LICH: (650, 1.7, (1.0, 0.62, 0.28), 90, [0.15, 0.35, 1.0, 0.75, 0.4, 0.12, 0.0]),
                     DARK_BISHOP: (280, 1.05, (0.45, 1.0, 0.5), 50, [0.1, 0.3, 0.55, 1.0, 0.8, 0.55, 0.3, 0.08, 0.0, 0.0])}
-MAX_HEALTH_DICT = {ETTIN:10, DARK_BISHOP:10, IRON_LICH:1666}
+MAX_HEALTH_DICT = {ETTIN:24, DARK_BISHOP:10, IRON_LICH:1666}  #Ettin 24: survives a full sword combo plus a slam
 BASE_DAMAGE_DICT = {ETTIN:2, DARK_BISHOP:0, IRON_LICH:0}
-X_MELEE_RANGE_DICT = {ETTIN:50, DARK_BISHOP:50, IRON_LICH:50}
-Y_MELEE_RANGE_DICT = {ETTIN:27, DARK_BISHOP:27, IRON_LICH:27}
+X_MELEE_RANGE_DICT = {ETTIN:65, DARK_BISHOP:50, IRON_LICH:50}  #Ettin +30% (combat-feel), matching the hero's longer reach
+Y_MELEE_RANGE_DICT = {ETTIN:35, DARK_BISHOP:27, IRON_LICH:27}
 X_SIZE_DICT = {ETTIN:20, DARK_BISHOP:20, IRON_LICH:30}
 Y_SIZE_DICT = {ETTIN:11, DARK_BISHOP:11, IRON_LICH:17}
 INTERRUPT_CHANCE_DICT = {ETTIN:50, DARK_BISHOP:70, IRON_LICH:10}

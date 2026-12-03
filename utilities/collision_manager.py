@@ -140,7 +140,11 @@ def projectile_vs_entity_collision(projectile_sprite):
         if not character.is_summoned and character.entity_collider_omni.rect.colliderect(projectile_sprite.projectile_collider.rect):
             if util.elipses_intersect(character.map_position, projectile_sprite.map_position, character.size, projectile_sprite.size) and not projectile_sprite.is_disintegrating and not projectile_sprite.has_impacted and not character.is_dead and not character.is_overkilled:
                 projectile_sprite.has_impacted = True
-                character.take_damage(projectile_sprite.damage)
+                damage = projectile_sprite.damage
+                if getattr(character, "is_stunned", False) and projectile_sprite.launched_by == PLAYER:
+                    damage = int(round(damage * STUN_BONUS_MULT))  #shots on a stunned monster: the swap follow-up pays off
+                projectile_sprite.direct_hit_target = character
+                character.take_damage(damage)
                 if character.TYPE == MONSTER and projectile_sprite.launched_by == PLAYER:
                     character.apply_knockback(projectile_sprite.travel_speed, projectile_knockback_px(projectile_sprite), projectile_sprite.is_heavy)
 

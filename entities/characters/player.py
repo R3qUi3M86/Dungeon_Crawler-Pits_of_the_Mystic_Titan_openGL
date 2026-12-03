@@ -21,7 +21,7 @@ IMAGE_DISPLAY_CORRECTION = 8 + 64
 
 scale_vector = [256, 256, 1, 1]
 
-#Dash (SHIFT): a short burst with invulnerability frames; passes through monsters and projectiles, walls stop it
+#Dash (SHIFT): a short burst with invulnerability frames; projectiles pass through, monsters and walls stop it
 DASH_SPEED = 10.5         #px per frame at 60 fps, about 3x run speed (y is squashed by GROUND_SQUASH_Y)
 DASH_DURATION = 0.18      #s: about 115 px of ground covered
 DASH_COOLDOWN = 0.6       #s from dash start until the next dash
@@ -29,6 +29,20 @@ IFRAME_EXTRA = 0.05       #s of invulnerability after the dash ends
 DASH_TRAIL_EFFECT = 6     #shader effect: sharp sprite over a fading streak behind it (utilities/shader.py dashTrail)
 GROUND_SQUASH_Y = 0.55    #same squash as WSAD movement in main.get_player_wsad_input
 SECONDS_PER_FRAME = 0.01667
+
+#Sword combo: fresh LMB presses inside the window after a swing chain hit 1 -> hit 2 (faster) -> heavy finisher.
+#Holding LMB keeps auto-swinging hit 1. Per step: (attack speed multiplier, damage bonus, hit arc in degrees either
+#side of the aim, heavy, reach multiplier, dash-trail streak on the hero)
+COMBO_STEPS = [(1.0, 0, 30, False, 1.0, False),
+               (1.25, 0, 30, False, 1.0, False),
+               (0.8, 2, 50, True, 1.15, True)]
+COMBO_WINDOW = 0.35       #s after a swing ends in which a fresh press continues the chain
+DASH_ATTACK = (1.2, 2, 40, True, 1.3, True)  #attacking out of a dash: a heavy lunge, counts as combo hit 1
+DASH_ATTACK_GRACE = 0.15  #s after a dash in which a fresh press still lunges
+LUNGE_SPEED = 6.0         #px per frame at the lunge start, decaying to 0
+LUNGE_DURATION = 0.15     #s
+FOLLOWUP_AIM_ANGLE = 35   #degrees: a stunned monster this close to the aim allows a weapon-swap follow-up
+FOLLOWUP_RANGE = 400      #ground px
 
 #Pull (right mouse): yanks living monsters in a cone in front of the hero towards it, stopping near melee range
 PULL_RANGE = 220          #ground px
@@ -138,8 +152,8 @@ class Hero(pygame.sprite.Sprite):
         #Combat
         self.melee_damage_modifier = 2
         self.ranged_damage_modifier = 1
-        self.x_melee_range = 58
-        self.y_melee_range = 32
+        self.x_melee_range = 75  #+30% (combat-feel): hit 2 and the finisher still reach an Ettin pushed back by hit 1
+        self.y_melee_range = 42
         self.melee_range = self.x_melee_range, self.y_melee_range
         self.x_size = 20
         self.y_size = 11
@@ -169,15 +183,29 @@ class Hero(pygame.sprite.Sprite):
         self.dash_cooldown_timer = DASH_COOLDOWN
         self.dash_vector = 0,0
         self.iframe_timer = 0
+        self.dash_ended_freely = False  #the last dash ran its full length (no wall/monster): walking resumes at full speed
 
         #Pull
         self.pull_cooldown_timer = PULL_COOLDOWN
+
+        #Combo, dash-attack lunge
+        self.attack_pressed = False    #fresh LMB press this frame (set by main, consumed in update)
+        self.combo_step = 0            #index into COMBO_STEPS of the swing in progress or the last one
+        self.combo_window_timer = 0
+        self.combo_queued = False
+        self.swing = None              #parameters of the swing in progress
+        self.time_since_dash = DASH_ATTACK_GRACE + 1
+        self.last_dash_vector = 0,0
+        self.lunge_vector = 0,0
+        self.lunge_timer = 0
 
     #Update functions
     def update(self):
         self.increment_all_items_cooldown()
         self.update_dash()
+        self.update_combo()
         self.update_animation()
+        self.attack_pressed = False
         self.translation_vector = [self.map_position[0],self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION,0,1]
         self.model = np.array([self.translation_vector, [0,0,0,0], scale_vector, [0,0,0,0]], np.float32).flatten()
 
@@ -228,8 +256,7 @@ class Hero(pygame.sprite.Sprite):
 
             self.update_colliders_position()
             collision_manager.character_vs_level_collision(self)
-            if not self.is_invulnerable():
-                collision_manager.player_vs_monster_movement_collision()
+            collision_manager.player_vs_monster_movement_collision()  #a dash stops at a monster (then attack to lunge)
             collision_manager.player_vs_item_collision()
             for projectile in self.direct_proximity_projectiles:
                 if projectile.launched_by == MONSTER:
@@ -239,7 +266,7 @@ class Hero(pygame.sprite.Sprite):
                 break
 
         if self.is_dashing and self.has_collided:
-            self.end_dash()
+            self.end_dash(collided=True)
         self.has_collided = False
 
     def update_colliders_position(self):
@@ -374,11 +401,16 @@ class Hero(pygame.sprite.Sprite):
 
     def character_melee_attack_animation(self):
         weapon = self.weapons[self.selected_weapon]
-        self.character_attack_index[1] += 0.02 * weapon.attack_speed * t_ctrl.dt
+        if self.swing is None:
+            self.choose_next_swing()
+        speed_mult, damage_bonus, arc, heavy, reach, trail = self.swing
+        self.character_attack_index[1] += 0.02 * weapon.attack_speed * speed_mult * t_ctrl.dt
+        if trail and self.shader_effect[3] == DASH_TRAIL_EFFECT:
+            self.shader_effect[0] = max(1 - self.character_attack_index[1] / 2, 0)  #streak fades over the swing
         
         if not self.has_attacked and self.character_attack_index[1] >= 1:
             self.has_attacked = True
-            combat_manager.attack_monster_with_melee_attack(weapon, self.melee_damage_modifier)
+            combat_manager.attack_monster_with_melee_attack(weapon, self.melee_damage_modifier + damage_bonus, heavy, arc, reach)
         
         if self.character_attack_index[1] >= 2:
             self.is_attacking = False
@@ -388,6 +420,14 @@ class Hero(pygame.sprite.Sprite):
             self.weapons[self.selected_weapon].is_ready_to_use = False
             if self.ammo[weapon.NAME] != -1:
                 self.ammo[weapon.NAME] -= 1
+            self.swing = None
+            self.end_swing_visuals()
+            if self.combo_step < len(COMBO_STEPS) - 1:
+                self.combo_window_timer = COMBO_WINDOW  #a fresh press now continues the chain
+                if self.combo_queued:
+                    self.is_attacking = True  #pressed during the follow-through: the next hit starts right away
+            else:
+                self.reset_combo()  #the finisher ends the chain
         
         if self.character_attack_index[1] != 0 or pygame.mouse.get_pressed()[0]:
             self.texture_index[2] = 2
@@ -455,6 +495,7 @@ class Hero(pygame.sprite.Sprite):
 
     def update_dash(self):
         step = SECONDS_PER_FRAME * t_ctrl.dt
+        self.time_since_dash += step
         if self.pull_cooldown_timer < PULL_COOLDOWN:
             self.pull_cooldown_timer += step
         if self.dash_cooldown_timer < DASH_COOLDOWN:
@@ -468,7 +509,11 @@ class Hero(pygame.sprite.Sprite):
             else:
                 self.shader_effect[0] = 1 - (self.dash_timer / DASH_DURATION) ** 3  #trail stays strong, fades out at the end
 
-    def end_dash(self):
+    def end_dash(self, collided=False):
+        if self.is_dashing:
+            self.last_dash_vector = self.dash_vector
+            self.time_since_dash = 0
+            self.dash_ended_freely = not collided
         self.is_dashing = False
         self.dash_vector = 0,0
         self.speed_vector = 0,0
@@ -497,11 +542,109 @@ class Hero(pygame.sprite.Sprite):
         feedback.shake(feedback.SHAKE_HIT)
         return True
 
+    #Combo
+    def update_combo(self):
+        step = SECONDS_PER_FRAME * t_ctrl.dt
+        if self.lunge_timer > 0:
+            self.lunge_timer = max(self.lunge_timer - step, 0)
+        if self.attack_pressed and (self.combo_window_timer > 0 or (self.is_attacking and self.has_attacked)):
+            self.combo_queued = True  #a press during the swing's follow-through or in the window continues the chain
+        if self.combo_window_timer > 0 and not self.is_attacking:
+            self.combo_window_timer -= step
+            if self.combo_window_timer <= 0:
+                self.reset_combo()
+
+    def reset_combo(self):
+        self.combo_step = 0
+        self.combo_window_timer = 0
+        self.combo_queued = False
+        self.end_swing_visuals()
+
+    def end_swing_visuals(self):
+        if self.shader_effect[3] == DASH_TRAIL_EFFECT and not self.is_dashing:
+            self.shader_effect = [0, 0, 0, 0]
+
+    def start_swing(self, params):
+        self.swing = params
+        if params[5]:
+            #streak behind the swing, along the facing direction (sectors run counter-clockwise from east, y up)
+            angle = math.radians(self.facing_direction * 45)
+            motion = math.cos(angle), math.sin(angle) * GROUND_SQUASH_Y
+            self.shader_effect = [1.0, 0, math.degrees(math.atan2(-motion[0], -motion[1])), DASH_TRAIL_EFFECT]
+
+    def choose_next_swing(self):
+        """At the start of a sword swing: the next combo hit if a press was queued in time, else hit 1."""
+        if self.combo_queued and self.combo_step < len(COMBO_STEPS) - 1 and self.combo_window_timer > 0:
+            self.combo_step += 1
+        else:
+            self.combo_step = 0
+        self.combo_queued = False
+        self.combo_window_timer = 0
+        self.start_swing(COMBO_STEPS[self.combo_step])
+
+    def can_dash_attack(self):
+        return (self.is_living and self.selected_weapon in MELEE_WEAPONS and self.weapons[self.selected_weapon].is_ready_to_use
+                and (self.is_dashing or self.time_since_dash <= DASH_ATTACK_GRACE))
+
+    def start_dash_attack(self):
+        """Attack out of a dash: the dash ends in a short forward slide with a heavy, wider swing (combo hit 1)."""
+        direction = self.dash_vector if self.is_dashing else self.last_dash_vector
+        self.end_dash()
+        self.dash_ended_freely = False  #the lunge, not walking, follows a dash-attack
+        self.iframe_timer = 0
+        length = math.hypot(direction[0], direction[1]) or 1
+        self.lunge_vector = direction[0] / length * LUNGE_SPEED, direction[1] / length * LUNGE_SPEED
+        self.lunge_timer = LUNGE_DURATION
+        self.is_in_pain = False
+        self.is_attacking = True
+        self.has_attacked = False
+        self.character_attack_index[1] = 0
+        self.combo_step = 0
+        self.combo_queued = False
+        self.combo_window_timer = 0
+        self.start_swing(DASH_ATTACK)
+
+    def get_lunge_vector(self):
+        decay = self.lunge_timer / LUNGE_DURATION
+        return self.lunge_vector[0] * decay, self.lunge_vector[1] * decay
+
+    def can_follow_up(self):
+        """A weapon swap fires at once during the combo window, or when a stunned monster is near the aim."""
+        return self.combo_window_timer > 0 or self.stunned_monster_in_aim()
+
+    def stunned_monster_in_aim(self):
+        aim_angle = math.radians(self.facing_direction * 45)
+        for monster in entity_manager.far_proximity_character_list:
+            if not getattr(monster, "is_stunned", False) or not monster.is_living:
+                continue
+            ground_x = monster.map_position[0] - self.map_position[0]
+            ground_y = (monster.map_position[1] - self.map_position[1]) / GROUND_SQUASH_Y
+            if math.hypot(ground_x, ground_y) > FOLLOWUP_RANGE:
+                continue
+            offset = (math.degrees(math.atan2(ground_y, ground_x) - aim_angle) + 180) % 360 - 180
+            if abs(offset) <= FOLLOWUP_AIM_ANGLE + 22.5:  #facing is snapped to 45 degree sectors
+                return True
+        return False
+
+    def follow_up_with(self, weapon_name):
+        """Swap to a ranged weapon and fire it immediately (once, ignoring its cooldown)."""
+        if self.is_attacking and self.selected_weapon in MELEE_WEAPONS:
+            self.cancel_melee_attack()
+        self.reset_combo()
+        self.selected_weapon = weapon_name
+        self.weapons[weapon_name].make_ready()
+        self.character_attack_index[1] = 1
+        self.is_in_pain = False
+        self.is_attacking = True
+
     def is_invulnerable(self):
         return self.iframe_timer > 0
 
     def reset_dash(self):
         self.end_dash()
+        self.dash_ended_freely = False
+        self.reset_combo()
+        self.lunge_timer = 0
         self.iframe_timer = 0
         self.dash_cooldown_timer = DASH_COOLDOWN
         self.pull_cooldown_timer = PULL_COOLDOWN
@@ -513,6 +656,8 @@ class Hero(pygame.sprite.Sprite):
         self.has_attacked = False
         self.character_attack_index[1] = 0
         self.texture_index[2] = 0
+        self.swing = None
+        self.end_swing_visuals()
 
     #Combat functions
     def take_damage(self, damage):
@@ -521,6 +666,7 @@ class Hero(pygame.sprite.Sprite):
         self.health -= damage
         self.has_taken_damage = True
         feedback.hero_hit(self)
+        self.reset_combo()
 
         if self.health > 0:
             self.is_in_pain = True
