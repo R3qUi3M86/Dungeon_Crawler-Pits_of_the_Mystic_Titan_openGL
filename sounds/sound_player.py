@@ -229,8 +229,11 @@ def play_black_hole_absorb_sound():
     black_hole_absorb_sound.stop()
     black_hole_absorb_sound.play()
 
-def play_black_hole_collapse_sound(fed):
+def stop_black_hole_hum():
     black_hole_hum_sound.fadeout(250)
+
+def play_black_hole_collapse_sound(fed):
+    stop_black_hole_hum()
     if fed:
         black_hole_collapse_sound.stop()
         black_hole_collapse_sound.play()

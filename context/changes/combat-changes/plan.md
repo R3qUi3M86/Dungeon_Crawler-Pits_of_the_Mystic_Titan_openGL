@@ -339,6 +339,32 @@ The black hole loops over `far_proximity_character_list` (tens of monsters) once
 - Ranged fire and ammo: `entities/characters/player.py:438`
 - Shader effect dispatch: `utilities/shader.py:282`
 
+## Implementation Addendum (play-test changes)
+
+These changes came out of the user's play tests and supersede the phase text above where they differ. The commits are the record; the Progress titles stay as written.
+
+- **Piercing bolt (Phase 2):**
+  - speed 26 (twice a normal bolt) instead of 16;
+  - each monster it passes through gets the bolt's own impact (disintegration animation, flash and impact sound, via `Projectile.spawn_pierce_impact`);
+  - breakable items (vases) shatter, with an impact, and the bolt flies on. Solid decor and walls still stop it.
+- **Black hole (Phase 3):**
+  - **Costs** 3 necro ammo (it was briefly 6 during tuning).
+  - **Pulled monsters keep their full AI:** they walk, wind up, attack and cast. The pull is an extra movement step before their own (the monster's `speed_vector` is kept), resistance-scaled, and the same for the Lich. There is no held pain pose.
+  - **The hole deals no damage of its own.** A direct hit only opens it, with no damage or push.
+  - **Feeding:** normal necrolight shots that fly within `max(core × factor, 90 px)` are absorbed (`absorb_necro_shots`), up to 6.
+  - **Each absorbed shot raises the size factor** from 0.25 (unfed) by 0.25, so 3 shots = 1.0, the original numbers, and the cap is 1.75. The factor scales the visual size, the pull radius and speed, the collapse core and the light. Growth eases in at 3 factor/s.
+  - **Collapse:** deals the summed damage of the absorbed shots, with a heavy launch of `HEAVY_KNOCKBACK_PX × 1.5 × feeds / 3`. Unfed, it only lets go: no damage, no launch, no item breaks.
+- **Shader effect 7:**
+  - a procedural accretion disc (`blackHole()` in `fragment_src1`): event horizon, turbulent gas with differential rotation, a flickering photon ring, infalling sparks and a halo;
+  - params: `.x` strength, `.y` the hole's age in s, `.z` energy (size factor × (1 + absorb flare)). The age, not the global `time`, drives the twist, so the gas doesn't wind into stripes over a long session.
+- **Sounds (supersedes "No new sounds"):** all from the repo's unused `sounds/heretic/` pack, with no new files:
+  - open `TELEPT` (boosted ×3);
+  - hum `WIND`, played twice and faded on collapse or despawn (boosted ×6);
+  - swallow `LOBPOW` (×3);
+  - collapse `SORDEXP`, or the normal necro hit when unfed.
+
+  `sound_player.load_boosted_sound` amplifies quiet recordings in memory with soft limiting, because `Sound.set_volume` tops out at 1.0.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.

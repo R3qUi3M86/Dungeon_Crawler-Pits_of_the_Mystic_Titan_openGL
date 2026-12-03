@@ -18,7 +18,7 @@ from utilities.lighting import GROUND_SQUASH
 #Alt-attack projectiles reuse another projectile's art and sounds: name -> asset name
 PROJECTILE_ASSET_DICT = {PIERCING_BOLT: CROSSBOW_BOLT, BLACK_HOLE_BALL: NECRO_BALL}
 PROJECTILE_SCALE_DICT = {PIERCING_BOLT: 1.6}  #sprite scale relative to its asset
-PROJECTILE_PIERCE_DICT = {PIERCING_BOLT: True}  #flies through monsters, hitting each once; walls and items stop it
+PROJECTILE_PIERCE_DICT = {PIERCING_BOLT: True}  #flies through monsters, hitting each once; breakables shatter and it flies on; walls and solid decor stop it
 PROJECTILE_HEAVY_DICT = {NECRO_BALL: True, PIERCING_BOLT: True}
 PROJECTILE_SPEED_DICT = {CROSSBOW_BOLT:13, PIERCING_BOLT:26, NECRO_BALL:8, BLACK_HOLE_BALL:8, MAGIC_MISSILE:6, SPIKE_BALL:8, SPIKE_SHARD:13, WHIRLWIND:4, RED_ORB:5}
 PROJECTILE_SIZE_DICT = {CROSSBOW_BOLT:(15, 8), PIERCING_BOLT:(24, 13), NECRO_BALL:(20, 11), BLACK_HOLE_BALL:(20, 11), MAGIC_MISSILE:(13, 7), SPIKE_BALL:(15, 8), SPIKE_SHARD:(9, 5), WHIRLWIND:(60, 34), RED_ORB:(20, 11)}
@@ -245,6 +245,8 @@ class Projectile(pygame.sprite.Sprite):
             self.update_colliders_position()
         
         if self.leaving_far_proximity_matrix_margin() or self.is_destroyed:
+            if self.is_black_hole:
+                sound_player.stop_black_hole_hum()  #an open hole left behind vanishes without collapsing
             entity_manager.remove_projectile_from_from_matrices_and_lists(self)
 
         self.z_offset = 1000 + screen_height//2 + entity_manager.hero.map_position[1] - self.map_position[1]

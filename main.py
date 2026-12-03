@@ -197,10 +197,6 @@ def get_dash_direction():
         direction = (aim[0] - player_position[0], -(aim[1] - player_position[1]) / lighting.GROUND_SQUASH)  #screen y is squashed
     return direction
 
-def get_aim_ground_direction():
-    aim = pygame.mouse.get_pos()
-    return aim[0] - player_position[0], -(aim[1] - player_position[1]) / lighting.GROUND_SQUASH  #screen y points down and is squashed
-
 def alt_attack_blocked():
     return collision_manager.moving_to_next_level or cutscene_manager.playing_cutscene
 
