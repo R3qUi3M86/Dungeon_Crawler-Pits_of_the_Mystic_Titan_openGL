@@ -1,10 +1,10 @@
 ---
 change_id: combat-changes
 title: Weapon-specific RMB secondary attacks (sword dash, necro black hole, crossbow rework)
-status: impl_reviewed
+status: archived
 created: 2026-12-03
 updated: 2026-12-03
-archived_at: null
+archived_at: 2026-12-03T22:35:40Z
 ---
 
 ## Notes
