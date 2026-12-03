@@ -8,6 +8,7 @@ from utilities import t_ctrl
 from utilities import combat_manager
 from utilities import util
 from utilities.constants import *
+from utilities.lighting import GROUND_SQUASH
 from utilities import entity_manager
 from utilities import collision_manager
 from utilities import feedback
@@ -27,20 +28,19 @@ DASH_DURATION = 0.18      #s: about 115 px of ground covered
 DASH_COOLDOWN = 0.6       #s from dash start until the next dash
 IFRAME_EXTRA = 0.05       #s of invulnerability after the dash ends
 DASH_TRAIL_EFFECT = 6     #shader effect: sharp sprite over a fading streak behind it (utilities/shader.py dashTrail)
-GROUND_SQUASH_Y = 0.55    #same squash as WSAD movement in main.get_player_wsad_input
-SECONDS_PER_FRAME = 0.01667
+GROUND_SQUASH_Y = GROUND_SQUASH  #on-screen foreshortening of ground y (utilities/lighting.py)
 
 #Sword combo: fresh LMB presses inside the window after a swing chain hit 1 -> hit 2 (faster) -> heavy finisher.
 #Holding LMB keeps auto-swinging hit 1. Per step: (attack speed multiplier, damage bonus, hit arc in degrees either
-#side of the aim, heavy, reach multiplier, dash-trail streak on the hero)
-COMBO_STEPS = [(1.0, 0, 30, False, 1.0, False),
-               (1.25, 0, 30, False, 1.0, False),
-               (0.8, 2, 50, True, 1.15, True)]
+#side of the aim, heavy, reach multiplier, dash-trail streak on the hero, forward step in ground px)
+COMBO_STEPS = [(1.0, 0, 30, False, 1.0, False, 10),
+               (1.25, 0, 30, False, 1.0, False, 12),
+               (0.8, 2, 50, True, 1.15, True, 30)]
 COMBO_WINDOW = 0.35       #s after a swing ends in which a fresh press continues the chain
-DASH_ATTACK = (1.2, 2, 40, True, 1.3, True)  #attacking out of a dash: a heavy lunge, counts as combo hit 1
+DASH_ATTACK = (1.2, 2, 40, True, 1.3, True, 0)  #attacking out of a dash: a heavy lunge (its own slide), counts as hit 1
 DASH_ATTACK_GRACE = 0.15  #s after a dash in which a fresh press still lunges
 LUNGE_SPEED = 6.0         #px per frame at the lunge start, decaying to 0
-LUNGE_DURATION = 0.15     #s
+LUNGE_DURATION = 0.15     #s (also the duration of a sword swing's forward step)
 FOLLOWUP_AIM_ANGLE = 35   #degrees: a stunned monster this close to the aim allows a weapon-swap follow-up
 FOLLOWUP_RANGE = 400      #ground px
 
@@ -198,6 +198,7 @@ class Hero(pygame.sprite.Sprite):
         self.last_dash_vector = 0,0
         self.lunge_vector = 0,0
         self.lunge_timer = 0
+        self.followup_used = False     #one free swap follow-up per combo window or per new stun
 
     #Update functions
     def update(self):
@@ -403,7 +404,7 @@ class Hero(pygame.sprite.Sprite):
         weapon = self.weapons[self.selected_weapon]
         if self.swing is None:
             self.choose_next_swing()
-        speed_mult, damage_bonus, arc, heavy, reach, trail = self.swing
+        speed_mult, damage_bonus, arc, heavy, reach, trail, _ = self.swing
         self.character_attack_index[1] += 0.02 * weapon.attack_speed * speed_mult * t_ctrl.dt
         if trail and self.shader_effect[3] == DASH_TRAIL_EFFECT:
             self.shader_effect[0] = max(1 - self.character_attack_index[1] / 2, 0)  #streak fades over the swing
@@ -424,6 +425,7 @@ class Hero(pygame.sprite.Sprite):
             self.end_swing_visuals()
             if self.combo_step < len(COMBO_STEPS) - 1:
                 self.combo_window_timer = COMBO_WINDOW  #a fresh press now continues the chain
+                self.followup_used = False
                 if self.combo_queued:
                     self.is_attacking = True  #pressed during the follow-through: the next hit starts right away
             else:
@@ -566,6 +568,8 @@ class Hero(pygame.sprite.Sprite):
 
     def start_swing(self, params):
         self.swing = params
+        if params[6] > 0:
+            self.step_forward(params[6])
         if params[5]:
             #streak behind the swing, along the facing direction (sectors run counter-clockwise from east, y up)
             angle = math.radians(self.facing_direction * 45)
@@ -581,6 +585,14 @@ class Hero(pygame.sprite.Sprite):
         self.combo_queued = False
         self.combo_window_timer = 0
         self.start_swing(COMBO_STEPS[self.combo_step])
+
+    def step_forward(self, distance):
+        """A sword swing carries the hero `distance` ground px towards its facing over LUNGE_DURATION (the lunge
+        movement, so walls and monsters stop it)."""
+        angle = math.radians(self.facing_direction * 45)  #sectors run counter-clockwise from east, y up
+        initial_speed = 2 * distance / (LUNGE_DURATION * 60)  #linear decay to 0 covers `distance`
+        self.lunge_vector = math.cos(angle) * initial_speed, math.sin(angle) * initial_speed * GROUND_SQUASH_Y
+        self.lunge_timer = LUNGE_DURATION
 
     def can_dash_attack(self):
         return (self.is_living and self.selected_weapon in MELEE_WEAPONS and self.weapons[self.selected_weapon].is_ready_to_use
@@ -609,7 +621,10 @@ class Hero(pygame.sprite.Sprite):
         return self.lunge_vector[0] * decay, self.lunge_vector[1] * decay
 
     def can_follow_up(self):
-        """A weapon swap fires at once during the combo window, or when a stunned monster is near the aim."""
+        """A weapon swap fires at once during the combo window, or when a stunned monster is near the aim. Not while a
+        ranged attack is in progress: its shot bookkeeping (ammo, cooldown) would be left half done."""
+        if self.followup_used or (self.is_attacking and self.selected_weapon in RANGED_WEAPONS):
+            return False
         return self.combo_window_timer > 0 or self.stunned_monster_in_aim()
 
     def stunned_monster_in_aim(self):
@@ -631,6 +646,7 @@ class Hero(pygame.sprite.Sprite):
         if self.is_attacking and self.selected_weapon in MELEE_WEAPONS:
             self.cancel_melee_attack()
         self.reset_combo()
+        self.followup_used = True  #spent until a new combo window opens or a monster is newly stunned
         self.selected_weapon = weapon_name
         self.weapons[weapon_name].make_ready()
         self.character_attack_index[1] = 1
@@ -643,6 +659,8 @@ class Hero(pygame.sprite.Sprite):
     def reset_dash(self):
         self.end_dash()
         self.dash_ended_freely = False
+        self.swing = None  #a swing cut short by death must not carry its (e.g. heavy) parameters past a resurrect
+        self.followup_used = False
         self.reset_combo()
         self.lunge_timer = 0
         self.iframe_timer = 0

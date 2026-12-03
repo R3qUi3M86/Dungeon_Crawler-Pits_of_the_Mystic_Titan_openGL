@@ -625,6 +625,16 @@ Decisions made during implementation that take precedence over the phase text ab
 - **Dash vs monsters (Phase 4, reverses Phase 1):** a dash stops when it hits a monster, which gives a clear moment to press attack for the lunge. Projectiles still pass through while you're invulnerable.
 - **Dash momentum (Phase 4):** a dash that runs its full length with movement keys held flows into full walking speed (`dash_ended_freely`). A dash stopped by a wall or monster, or followed by a dash-attack, ends in a stop.
 - **Weapon-swap follow-up (Phase 4):** the new `Item.make_ready()` skips the cooldown and refills the shot count. Setting "ready" alone would never fire a weapon that was still on cooldown.
+- **Small extras (Phases 2–3):** a heavy launch into an impassable item (e.g. a pedestal) slams like a wall. The Bishop's missile attack speed went from 3 to 4, alongside the Ettin mace's 6 → 9.
+- **Testing Strategy superseded:** the `PITS_SMOKE_AUTOPLAY` integration test it describes was removed (see "All testing is manual" above). The plain `PITS_SMOKE` run and manual play are the verification.
+- **Implementation review fixes (reviews/impl-review.md):**
+  - Monsters sinking in lava can't be hit and don't collide.
+  - Swap follow-ups are refused during a ranged attack and limited to one per combo window or per new stun.
+  - Pain stops a monster immediately, even mid-path.
+  - Plain weapon switches are blocked mid-dash.
+  - A resurrect clears a cut-short swing; dash and lunge movement only apply while the hero can move.
+  - The squash and seconds-per-frame constants have one source each.
+  - The lava landing only uses lava connected to the touched tile.
 - **Test map (Phase 2):** four more lava pits (rows 17–19/cols 54–58, 26–28/50–53, 28–30/36–39, 33–35/8–11), each with three Ettins on its banks.
 
 ## Progress

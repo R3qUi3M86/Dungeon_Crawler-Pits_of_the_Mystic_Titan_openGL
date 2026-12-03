@@ -20,7 +20,6 @@ class Ai:
         self.pathfinding_prepare_timer_limit = 4
 
         self.attack_decision_timer = 0
-        self.attack_decision_timer_limit = 1
 
         self.los_emision_timer = 0
         self.los_emision_timer_limit = 1

@@ -55,7 +55,7 @@ INTERRUPT_CHANCE_DICT = {ETTIN:50, DARK_BISHOP:70, IRON_LICH:10}
 SELECTED_WEAPON_DICT = {ETTIN:ETTIN_MACE, DARK_BISHOP:BISHOP_MAGIC_MISSILE, IRON_LICH:SPIKE_BALL_SPELL}
 WEAPON_NAMES_DICT = {ETTIN:[ETTIN_MACE], DARK_BISHOP:[BISHOP_MAGIC_MISSILE], IRON_LICH:[SPIKE_BALL_SPELL,WHIRLWIND_SPELL,RED_ORB_SPELL]}
 ABILITIES_DICT = {ETTIN:[None], DARK_BISHOP:[FLYING, TELEPORT_BLUR], IRON_LICH:[FLYING, SUMMON_MONSTER]}
-SPEED_DICT = {ETTIN:1.7, DARK_BISHOP:1.5, IRON_LICH:1.8}
+SPEED_DICT = {ETTIN:2.4, DARK_BISHOP:1.5, IRON_LICH:1.8}  #Ettin 1.7 -> 2.4 (combat-feel): it closes in, the hero (3.5) can still outrun it
 #Knockback physics. Every hero hit pushes a monster a little; heavy hits launch it into walls, other monsters or lava
 KNOCKBACK_RESISTANCE_DICT = {ETTIN:1.0, DARK_BISHOP:1.2, IRON_LICH:0.15}  #multiplier on the distance received
 STUNNABLE_DICT = {ETTIN:True, DARK_BISHOP:True, IRON_LICH:False}
@@ -70,7 +70,6 @@ LAVA_FALL_SPEED = 500          #px/s on top of the minimum, so longer slides tak
 LAVA_FALL_SEARCH = 3           #tiles around the touched lava tile searched for where the body lands
 LAVA_SINK_EFFECT = 5           #shader effect: procedural sink (utilities/shader.py)
 LAVA_SINK_LIGHT = (260, 1.6, (1.0, 0.45, 0.12), 20)  #radius, peak intensity, colour, height of the splash light
-SECONDS_PER_FRAME = 0.01667
 #Telegraphs and recovery: a readable wind-up (Ettin holds its raised club, Bishop's hands glow green, Lich's eyes),
 #a fast strike, then a recovery window where the monster is open
 WINDUP_DICT = {ETTIN:0.6, DARK_BISHOP:0.55, IRON_LICH:0.45}  #s
@@ -759,6 +758,8 @@ class Monster(pygame.sprite.Sprite):
                 self.interrupt_attack()
 
     def take_damage(self, damage, with_feedback=True, heavy=False):
+        if self.is_sinking:
+            return  #already going under in the lava: out of the fight
         if not self.is_summoned:
             if self.is_recovering:
                 damage = int(round(damage * RECOVERY_DAMAGE_MULT))  #punished while open after its strike
@@ -771,6 +772,7 @@ class Monster(pygame.sprite.Sprite):
             
             if self.health > 0:
                 self.is_in_pain = True
+                self.speed_vector = 0,0  #stagger at once: a path-following monster only refreshes its speed every ~25 frames
                 if random.choice(range(4)) == 0:
                     sound_player.play_monster_pain_sound(self.NAME)
             else:
@@ -896,6 +898,8 @@ class Monster(pygame.sprite.Sprite):
     def stun(self, seconds=STUN_DURATION):
         if not self.is_stunnable() or not self.is_living:
             return
+        if not self.is_stunned:
+            entity_manager.hero.followup_used = False  #a new stun earns a new swap follow-up
         self.is_stunned = True
         self.stun_timer = max(self.stun_timer, seconds)
         self.is_recovering = False
@@ -923,6 +927,7 @@ class Monster(pygame.sprite.Sprite):
         self.is_sinking = True
         self.sink_timer = 0
         self.can_collide = False
+        self.can_collide_with_player = False
         self.is_living = False
         self.is_dying = False       #the sink is its own final state: death/overkill animations freeze on the current frame
         self.is_overkilled = False
@@ -944,20 +949,31 @@ class Monster(pygame.sprite.Sprite):
         rows, cols = len(level), len(level[0])
         row0, col0 = touched_tile.tile_index
         direction = self.knockback_vector
-        best, best_score = touched_tile, None
-        for row in range(max(row0 - LAVA_FALL_SEARCH, 1), min(row0 + LAVA_FALL_SEARCH + 1, rows - 1)):
-            for col in range(max(col0 - LAVA_FALL_SEARCH, 1), min(col0 + LAVA_FALL_SEARCH + 1, cols - 1)):
-                tile = level[row][col]
-                if tile.TYPE != LAVA:
+
+        #only lava reachable from the touched tile through lava (4-connected flood fill within the search box), so the
+        #body never slides over a wall or bank into a neighbouring pool
+        connected = {(row0, col0)}
+        frontier = [(row0, col0)]
+        while frontier:
+            row, col = frontier.pop()
+            for next_row, next_col in ((row - 1, col), (row + 1, col), (row, col - 1), (row, col + 1)):
+                if ((next_row, next_col) in connected or abs(next_row - row0) > LAVA_FALL_SEARCH or abs(next_col - col0) > LAVA_FALL_SEARCH
+                        or not (1 <= next_row < rows - 1 and 1 <= next_col < cols - 1) or level[next_row][next_col].TYPE != LAVA):
                     continue
-                dx = tile.map_position[0] - self.map_position[0]
-                dy = (tile.map_position[1] - self.map_position[1]) / GROUND_SQUASH
-                if dx * direction[0] + dy * direction[1] / GROUND_SQUASH < 0:
-                    continue  #behind the body: it would slide back towards the hero
-                interior = all(level[row + r][col + c].TYPE == LAVA for r in (-1, 0, 1) for c in (-1, 0, 1))
-                score = math.hypot(dx, dy) - (1000 if interior else 0)
-                if best_score is None or score < best_score:
-                    best, best_score = tile, score
+                connected.add((next_row, next_col))
+                frontier.append((next_row, next_col))
+
+        best, best_score = touched_tile, None
+        for row, col in connected:
+            tile = level[row][col]
+            dx = tile.map_position[0] - self.map_position[0]
+            dy = (tile.map_position[1] - self.map_position[1]) / GROUND_SQUASH
+            if dx * direction[0] + dy * direction[1] / GROUND_SQUASH < 0:
+                continue  #behind the body: it would slide back towards the hero
+            interior = all(level[row + r][col + c].TYPE == LAVA for r in (-1, 0, 1) for c in (-1, 0, 1))
+            score = math.hypot(dx, dy) - (1000 if interior else 0)
+            if best_score is None or score < best_score:
+                best, best_score = tile, score
         return best
 
     def get_lava_melt_start(self):
@@ -994,7 +1010,7 @@ class Monster(pygame.sprite.Sprite):
     #Misc
     def activate(self):
         self.active = True
-        self.can_collide = True
+        self.can_collide = not self.is_sinking  #a body sinking in lava no longer blocks anything
 
     def deactivate(self):
         self.speed_vector = 0,0

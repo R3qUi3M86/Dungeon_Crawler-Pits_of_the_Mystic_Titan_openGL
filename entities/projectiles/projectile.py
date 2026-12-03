@@ -302,7 +302,7 @@ class Projectile(pygame.sprite.Sprite):
         if not entity_manager.hero.is_dead and not entity_manager.hero.is_overkilled and util.elipses_intersect(self.map_position,entity_manager.hero.map_position,(80,44), entity_manager.hero.size):
             entity_manager.hero.take_damage(self.damage//2)
         for character in entity_manager.far_proximity_character_list:
-            if character is not entity_manager.hero and character is not self.direct_hit_target and not character.is_dead and not character.is_overkilled:
+            if character is not entity_manager.hero and character is not self.direct_hit_target and not character.is_dead and not character.is_overkilled and not character.is_sinking:
                  if util.elipses_intersect(self.map_position,character.map_position,(100,55), character.size):
                     character.take_damage(self.damage//2)
 

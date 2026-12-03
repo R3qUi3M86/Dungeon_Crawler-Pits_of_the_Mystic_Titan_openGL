@@ -49,11 +49,12 @@ pygame.event.set_allowed([pygame.QUIT])
 def get_player_wsad_input():
     keys = pygame.key.get_pressed()
 
-    if entity_manager.hero.is_dashing:
+    hero_can_move = entity_manager.hero.is_living and not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene
+    if hero_can_move and entity_manager.hero.is_dashing:
         #the dash overrides walking; walking resumes from standstill when it ends
         entity_manager.hero.speed_scalar = 0,0
         entity_manager.hero.speed_vector = entity_manager.hero.dash_vector
-    elif entity_manager.hero.lunge_timer > 0:
+    elif hero_can_move and entity_manager.hero.lunge_timer > 0:
         #dash-attack: the dash ends in a short forward slide
         entity_manager.hero.speed_scalar = 0,0
         entity_manager.hero.speed_vector = entity_manager.hero.get_lunge_vector()
@@ -167,7 +168,7 @@ def switch_weapon(weapon_index):
             and hero.ammo[weapon_name] != 0 and hero.is_living and not hero.is_dashing and hero.can_follow_up()):
         hero.follow_up_with(weapon_name)  #swap follow-up: the new weapon fires at once
         return
-    if entity_manager.hero.weapons[weapon_name] and entity_manager.hero.is_attacking == False:
+    if entity_manager.hero.weapons[weapon_name] and entity_manager.hero.is_attacking == False and not hero.is_dashing:
         entity_manager.hero.reset_combo()
         entity_manager.hero.selected_weapon = HERO_WEAPONS[weapon_index]
         if weapon_name in MELEE_WEAPONS:
@@ -181,12 +182,12 @@ def get_dash_direction():
     direction = (keys[pygame.K_d] - keys[pygame.K_a], keys[pygame.K_w] - keys[pygame.K_s])
     if direction == (0, 0):
         aim = pygame.mouse.get_pos()
-        direction = (aim[0] - player_position[0], -(aim[1] - player_position[1]) / 0.55)  #screen y is squashed
+        direction = (aim[0] - player_position[0], -(aim[1] - player_position[1]) / lighting.GROUND_SQUASH)  #screen y is squashed
     return direction
 
 def get_aim_ground_direction():
     aim = pygame.mouse.get_pos()
-    return aim[0] - player_position[0], -(aim[1] - player_position[1]) / 0.55  #screen y points down and is squashed
+    return aim[0] - player_position[0], -(aim[1] - player_position[1]) / lighting.GROUND_SQUASH  #screen y points down and is squashed
 
 def pull():
     if not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
