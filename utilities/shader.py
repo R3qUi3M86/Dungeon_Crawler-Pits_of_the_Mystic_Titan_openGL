@@ -34,6 +34,7 @@ out vec4 effect_params;
 out float v_ground_y;  // upright sprites: world y of the sprite's ground point (feet)
 out float v_upright;   // 1 = upright sprite lit by height above its ground point, 0 = floor-like
 out float v_shadow_height;  // silhouettes: height above the caster's feet in quad space (< 0 = below the feet)
+out float v_flash;  // white hit flash 0..1: characters only (a_color.r); tiles carry colour (1,1,1,1) and must never flash
 
 mat4 BuildTranslation(vec3 delta)
 {
@@ -87,6 +88,7 @@ void main()
     gl_Position = projection * view * vec4(crnt_pos, 1.0);
     v_texture = a_texture_uv;
     v_color = a_color;
+    v_flash = (a_object_type == 1) ? a_color.r : 0.0;
     effect_params = a_effect_params;
     if (a_object_type == 0){
         z_texture = 20*a_tex_index.x + a_tex_index.y;
@@ -120,6 +122,7 @@ in vec4 effect_params;
 in float v_ground_y;
 in float v_upright;
 in float v_shadow_height;
+in float v_flash;
 
 out vec4 out_color;
 
@@ -216,6 +219,41 @@ vec4 dirBlur(sampler2DArray tex, vec2 uv)
     return result;  
 }
 
+// Dash trail (effect 6): the sharp sprite over a fading streak that lies only behind it.
+// effect_params: .x strength 0..1 (fades out over the dash), .z angle in the dirBlur convention (the streak extends
+// towards (sin a, cos a) in uv space). Each pixel keeps the strongest sample found ahead of it along the motion,
+// weighted down with distance, so the streak fades away from the body and nothing smears ahead of the motion.
+const int DASH_TRAIL_SAMPLES = 12;     // copies along the streak
+const float DASH_TRAIL_REACH = 0.14;    // uv, about 36 px of the 256 px quad
+const float DASH_TRAIL_OPACITY = 0.4;
+
+vec4 dashTrail(sampler2DArray tex, vec2 uv)
+{
+    vec4 sharp = texture(tex, vec3(uv, z_texture));
+    float r = radians(effect_params[2]);
+    vec2 direction = vec2(sin(r), cos(r));
+    float reach = DASH_TRAIL_REACH;
+    vec4 trail = vec4(0.0f);
+    for (int i = 1; i <= DASH_TRAIL_SAMPLES; i++)
+    {
+        float t = float(i) / float(DASH_TRAIL_SAMPLES);
+        vec4 texel = texture(tex, vec3(uv - direction * reach * t, z_texture));
+        float weight = texel.a * (1.0f - t * t);  // stays strong near the body, fades towards the tail
+        if (weight > trail.a){
+            trail = vec4(texel.rgb, weight);
+        }
+    }
+    float trailA = trail.a * DASH_TRAIL_OPACITY * effect_params[0];
+    // 2.5D depth order: a streak lying north of the body (up the screen) is farther away and goes under the body;
+    // a streak lying south (dashing north) is nearer the camera and goes over it; diagonals blend between the two
+    float under_a = sharp.a + trailA * (1.0f - sharp.a);
+    vec3 under_rgb = (sharp.rgb * sharp.a + trail.rgb * trailA * (1.0f - sharp.a)) / max(under_a, 0.0001f);
+    float over_a = trailA + sharp.a * (1.0f - trailA);
+    vec3 over_rgb = (trail.rgb * trailA + sharp.rgb * sharp.a * (1.0f - trailA)) / max(over_a, 0.0001f);
+    float inFront = clamp(-direction.y, 0.0f, 1.0f);
+    return mix(vec4(under_rgb, under_a), vec4(over_rgb, over_a), inFront);
+}
+
 // Coloured light with a soft ceiling: ambient + (1 - ambient) * (1 - e^(-k * sum)), never above 1
 vec3 calcDiffuse(){
     if (lightingEnabled == 0){
@@ -276,6 +314,9 @@ void main()
         if (effectNo == 1){
             texel = dirBlur(s_texture, v_texture);
         }
+        else if (effectNo == 6){
+            texel = dashTrail(s_texture, v_texture);
+        }
 
         vec4 alpha_map_texel = texture(s_texture, vec3(v_texture, z_alpha_map));
         if (alpha_map_texel.r < alpha_threshold){
@@ -305,6 +346,8 @@ void main()
             diffuse = min(diffuse + LAVA_UNDERGLOW_COLOR * underglow, vec3(1.0f));
         }
         out_color = texel * vec4(diffuse, 1.0f);
+        // Hit flash (characters only, see v_flash): mix towards white, unaffected by darkness
+        out_color.rgb = mix(out_color.rgb, vec3(1.0f), v_flash);
 
         // Lava surface tiles: lava-coloured pixels (red far above green and blue) glow with the animated pattern,
         // keeping a little of the sprite's own shading; rock and floor pixels stay lit as usual

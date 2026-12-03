@@ -12,6 +12,7 @@ from utilities import monster_ai
 from utilities import cutscene_manager
 from utilities import t_ctrl
 from utilities import collision_manager
+from utilities import feedback
 from utilities.lighting import GROUND_SQUASH
 from utilities.constants import *
 from utilities.level_painter import TILE_SIZE
@@ -634,9 +635,11 @@ class Monster(pygame.sprite.Sprite):
         if self.is_attacking and self.is_in_pain and self.attack_can_be_interrupted and self.attack_interupted():
                 self.interrupt_attack()
 
-    def take_damage(self, damage):
+    def take_damage(self, damage, with_feedback=True):
         if not self.is_summoned:
             self.health -= damage
+            if with_feedback:
+                feedback.monster_hit(self, killed=self.health <= 0)
             
             if self.monster_ai.is_idle:
                 self.monster_ai.is_waking_up = True

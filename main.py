@@ -18,6 +18,8 @@ from utilities import shader
 from utilities import instance_renderer
 from utilities import gui_renderer
 from utilities import lighting
+from utilities import feedback
+from utilities import autoplay
 from sys import exit
 from entities import cursor
 from sounds.sound_player import *
@@ -38,6 +40,8 @@ SMOKE_FRAMES = int(os.environ.get("PITS_SMOKE", "0") or 0)
 smoke_frame_count = 0
 smoke_frame_time_total = 0.0
 smoke_shadow_time_total = 0.0
+#PITS_SMOKE_AUTOPLAY=1 (with PITS_SMOKE): a seeded scripted player exercises dash, attacks and weapon switches
+SMOKE_AUTOPLAY = bool(SMOKE_FRAMES) and os.environ.get("PITS_SMOKE_AUTOPLAY") == "1"
 
 set_volume_for_all_sfx(SFX_VOLUME)
 set_music_volume(MUSIC_VOLUME)
@@ -47,7 +51,11 @@ pygame.event.set_allowed([pygame.QUIT])
 def get_player_wsad_input():
     keys = pygame.key.get_pressed()
 
-    if entity_manager.hero.is_living and not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
+    if entity_manager.hero.is_dashing:
+        #the dash overrides walking; walking resumes from standstill when it ends
+        entity_manager.hero.speed_scalar = 0,0
+        entity_manager.hero.speed_vector = entity_manager.hero.dash_vector
+    elif entity_manager.hero.is_living and not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
         if keys[pygame.K_w] and entity_manager.hero.speed_scalar[Y] < 30.0:
             entity_manager.hero.speed_scalar = entity_manager.hero.speed_scalar[X],entity_manager.hero.speed_scalar[Y]+1 * t_ctrl.dt
 
@@ -113,10 +121,10 @@ def get_player_mouse_input():
     global mouse_input_pause
     global mouse_input_pause_timer
 
-    mouse_pos = pygame.mouse.get_pos()
+    mouse_pos = util.get_aim_screen_pos()
     entity_manager.hero.facing_direction = util.get_facing_direction((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))
     
-    if pygame.mouse.get_pressed()[0] and not mouse_input_pause and not cutscene_manager.playing_cutscene:
+    if pygame.mouse.get_pressed()[0] and not mouse_input_pause and not cutscene_manager.playing_cutscene and not entity_manager.hero.is_dashing:
         if entity_manager.hero.is_living == True:
             entity_manager.hero.is_in_pain = False
             entity_manager.hero.is_attacking = True
@@ -144,6 +152,19 @@ def switch_weapon(weapon_index):
         else:
             entity_manager.hero.character_attack_index[1] = 1
 
+def get_dash_direction():
+    """Ground-space dash direction (x, y up): the held WSAD direction, or towards the aim point when standing still."""
+    keys = pygame.key.get_pressed()
+    direction = (keys[pygame.K_d] - keys[pygame.K_a], keys[pygame.K_w] - keys[pygame.K_s])
+    if direction == (0, 0):
+        aim = util.get_aim_screen_pos()
+        direction = (aim[0] - player_position[0], -(aim[1] - player_position[1]) / 0.55)  #screen y is squashed
+    return direction
+
+def dash():
+    if not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
+        entity_manager.hero.start_dash(get_dash_direction())
+
 def use_consumable():
     if entity_manager.hero.selected_consumable and entity_manager.hero.consumables[entity_manager.hero.selected_consumable].is_ready_to_use and entity_manager.hero.is_living:
         entity_manager.use_consumable_item()
@@ -161,6 +182,7 @@ def resurrect_player():
         entity_manager.hero.is_dead = False
         entity_manager.hero.is_corpse = False
         entity_manager.hero.health = entity_manager.hero.maxhealth
+        entity_manager.hero.reset_dash()
 
 def check_keyboard_events():
     for event in pygame.event.get():
@@ -182,6 +204,8 @@ def check_keyboard_events():
                 entity_manager.use_puzzle()
             elif event.key == pygame.K_SPACE:
                 use_consumable()
+            elif event.key in (pygame.K_LSHIFT, pygame.K_RSHIFT):
+                dash()
             elif event.key == pygame.K_p:
                 resurrect_player()
             elif event.key == pygame.K_l:
@@ -219,7 +243,7 @@ def check_smoke_run(frame_time):
     if smoke_frame_count >= SMOKE_FRAMES:
         avg_frame_ms = smoke_frame_time_total / smoke_frame_count * 1000
         shadow_ms = smoke_shadow_time_total / smoke_frame_count * 1000
-        print(f"SMOKE OK frames={smoke_frame_count} avg_frame_ms={avg_frame_ms:.2f} shadow_ms={shadow_ms:.3f} lights={lighting.count} shadow_ovals={instance_renderer.shadow_inst_arr_len} silhouettes={instance_renderer.silhouette_inst_arr_len}", flush=True)
+        print(f"SMOKE OK frames={smoke_frame_count} avg_frame_ms={avg_frame_ms:.2f} shadow_ms={shadow_ms:.3f} lights={lighting.count} shadow_ovals={instance_renderer.shadow_inst_arr_len} silhouettes={instance_renderer.silhouette_inst_arr_len} dashes={entity_manager.hero.dash_count} hits={feedback.hit_count}", flush=True)
         pygame.quit()
         exit(0)
 
@@ -256,7 +280,8 @@ def check_win_conditions():
 #Visuals drawing and sorting
 def draw_sprites():
     glUseProgram(shader.entity_shader)
-    shader.update_camera(entity_manager.hero.map_position[0],entity_manager.hero.map_position[1])
+    shake_x, shake_y = feedback.camera_offset()
+    shader.update_camera(entity_manager.hero.map_position[0] + shake_x, entity_manager.hero.map_position[1] + shake_y)
 
     if cutscene_manager.playing_cutscene:
         cutscene_manager.play_cutscene(BOSS_ENTRY)
@@ -295,9 +320,10 @@ def start_new_game():
     cutscene_manager.reset_cutscene_flags()
     game_won_delay = 0
     entity_manager.clear_all_lists()
+    feedback.reset()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.test_map if SMOKE_FRAMES else level_painter.levels[0] #smoke run uses the test map showcase; level_painter.levels[0] #level_painter.levels[2]  #
+    level_painter.level_layout = level_painter.test_map # if SMOKE_FRAMES else level_painter.levels[0] #smoke run uses the test map showcase; level_painter.levels[0] #level_painter.levels[2]  #
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
@@ -309,6 +335,7 @@ def start_new_game():
 
 def start_next_level():
     entity_manager.clear_all_lists()
+    feedback.reset()
     currenet_level_index = level_painter.levels.index(level_painter.level_layout)
     next_level_index = currenet_level_index + 1
     level_painter.level_layout = level_painter.levels[next_level_index]
@@ -327,12 +354,15 @@ def main_game_loop():
         #Inputs
         get_player_wsad_input()
         get_player_mouse_input()
+        if SMOKE_AUTOPLAY:
+            autoplay.step(switch_weapon, resurrect_player)
 
         #Updates
         cursor.cursor.update(mode=cursor.MAP_MODE)
         entity_manager.update_all_objects_position_in_far_proximity()
         entity_manager.update_all_objects_in_far_proximity()
         gui_manager.update_gui()
+        feedback.update()
 
         #Events
         check_keyboard_events()

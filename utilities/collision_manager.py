@@ -98,6 +98,10 @@ def projectile_vs_level_collision(projectile_sprite):
 
 def projectile_vs_entity_collision(projectile_sprite):
     for character in projectile_sprite.direct_proximity_characters:
+        #a dashing (invulnerable) hero lets projectiles fly through; guarded here because this check runs from
+        #monster movement, hero movement and the projectile's own update
+        if getattr(character, "is_invulnerable", None) and character.is_invulnerable():
+            continue
         if not character.is_summoned and character.entity_collider_omni.rect.colliderect(projectile_sprite.projectile_collider.rect):
             if util.elipses_intersect(character.map_position, projectile_sprite.map_position, character.size, projectile_sprite.size) and not projectile_sprite.is_disintegrating and not projectile_sprite.has_impacted and not character.is_dead and not character.is_overkilled:
                 projectile_sprite.has_impacted = True

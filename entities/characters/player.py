@@ -10,6 +10,8 @@ from utilities import util
 from utilities.constants import *
 from utilities import entity_manager
 from utilities import collision_manager
+from utilities import feedback
+import math
 from images.characters.fighter_images import *
 from entities.colliders.collider import Collider
 from entities.items.item import Item
@@ -18,6 +20,15 @@ from entities.items.item import Item
 IMAGE_DISPLAY_CORRECTION = 8 + 64
 
 scale_vector = [256, 256, 1, 1]
+
+#Dash (SHIFT): a short burst with invulnerability frames; passes through monsters and projectiles, walls stop it
+DASH_SPEED = 10.5         #px per frame at 60 fps, about 3x run speed (y is squashed by GROUND_SQUASH_Y)
+DASH_DURATION = 0.18      #s: about 115 px of ground covered
+DASH_COOLDOWN = 0.6       #s from dash start until the next dash
+IFRAME_EXTRA = 0.05       #s of invulnerability after the dash ends
+DASH_TRAIL_EFFECT = 6     #shader effect: sharp sprite over a fading streak behind it (utilities/shader.py dashTrail)
+GROUND_SQUASH_Y = 0.55    #same squash as WSAD movement in main.get_player_wsad_input
+SECONDS_PER_FRAME = 0.01667
 
 class Hero(pygame.sprite.Sprite):
     def __init__(self):
@@ -146,9 +157,18 @@ class Hero(pygame.sprite.Sprite):
         self.speed_vector = 0,0
         self.facing_direction = SECTOR_S
 
+        #Dash
+        self.is_dashing = False
+        self.dash_timer = 0
+        self.dash_cooldown_timer = DASH_COOLDOWN
+        self.dash_vector = 0,0
+        self.iframe_timer = 0
+        self.dash_count = 0
+
     #Update functions
     def update(self):
         self.increment_all_items_cooldown()
+        self.update_dash()
         self.update_animation()
         self.translation_vector = [self.map_position[0],self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION,0,1]
         self.model = np.array([self.translation_vector, [0,0,0,0], scale_vector, [0,0,0,0]], np.float32).flatten()
@@ -200,7 +220,8 @@ class Hero(pygame.sprite.Sprite):
 
             self.update_colliders_position()
             collision_manager.character_vs_level_collision(self)
-            collision_manager.player_vs_monster_movement_collision()
+            if not self.is_invulnerable():
+                collision_manager.player_vs_monster_movement_collision()
             collision_manager.player_vs_item_collision()
             for projectile in self.direct_proximity_projectiles:
                 if projectile.launched_by == MONSTER:
@@ -209,6 +230,8 @@ class Hero(pygame.sprite.Sprite):
             if not self.is_living or self.has_collided or (abs(traveled_distance_x) >= abs(frame_travel_x) and abs(traveled_distance_y) >= abs(frame_travel_y)):
                 break
 
+        if self.is_dashing and self.has_collided:
+            self.end_dash()
         self.has_collided = False
 
     def update_colliders_position(self):
@@ -391,10 +414,81 @@ class Hero(pygame.sprite.Sprite):
                 self.character_attack_index[0] = sector
                 self.character_pain_index = sector
 
+    #Dash
+    def can_dash(self):
+        weapon_name = self.selected_weapon
+        ranged_attack_in_progress = self.is_attacking and weapon_name in RANGED_WEAPONS
+        return self.is_living and not self.is_dashing and self.dash_cooldown_timer >= DASH_COOLDOWN and not ranged_attack_in_progress
+
+    def start_dash(self, ground_direction):
+        """Dash along a ground-space direction (x, y up; any length). A melee swing in progress is cancelled;
+        a ranged attack in progress blocks the dash (it is short and its shot bookkeeping would break)."""
+        length = math.hypot(ground_direction[0], ground_direction[1])
+        if length == 0 or not self.can_dash():
+            return False
+
+        if self.is_attacking:
+            self.cancel_melee_attack()
+
+        ux = ground_direction[0] / length
+        uy = ground_direction[1] / length
+        self.dash_vector = ux * DASH_SPEED, uy * DASH_SPEED * GROUND_SQUASH_Y
+        self.is_dashing = True
+        self.dash_timer = 0
+        self.dash_cooldown_timer = 0
+        self.iframe_timer = DASH_DURATION + IFRAME_EXTRA
+        self.is_in_pain = False
+        self.speed_scalar = 0,0
+        self.dash_count += 1
+
+        #trail behind the motion: the shader lays the streak towards (sin a, cos a) in uv space (uv y up = map y up)
+        trail_angle = math.degrees(math.atan2(-self.dash_vector[0], -self.dash_vector[1]))
+        self.shader_effect = [1.0, 0, trail_angle, DASH_TRAIL_EFFECT]
+        return True
+
+    def update_dash(self):
+        step = SECONDS_PER_FRAME * t_ctrl.dt
+        if self.dash_cooldown_timer < DASH_COOLDOWN:
+            self.dash_cooldown_timer += step
+        if self.iframe_timer > 0:
+            self.iframe_timer = max(self.iframe_timer - step, 0)
+        if self.is_dashing:
+            self.dash_timer += step
+            if self.dash_timer >= DASH_DURATION or not self.is_living:
+                self.end_dash()
+            else:
+                self.shader_effect[0] = 1 - (self.dash_timer / DASH_DURATION) ** 3  #trail stays strong, fades out at the end
+
+    def end_dash(self):
+        self.is_dashing = False
+        self.dash_vector = 0,0
+        self.speed_vector = 0,0
+        self.speed_scalar = 0,0
+        self.shader_effect = [0, 0, 0, 0]
+
+    def is_invulnerable(self):
+        return self.iframe_timer > 0
+
+    def reset_dash(self):
+        self.end_dash()
+        self.iframe_timer = 0
+        self.dash_cooldown_timer = DASH_COOLDOWN
+
+    def cancel_melee_attack(self):
+        if self.has_attacked:
+            self.weapons[self.selected_weapon].is_ready_to_use = False
+        self.is_attacking = False
+        self.has_attacked = False
+        self.character_attack_index[1] = 0
+        self.texture_index[2] = 0
+
     #Combat functions
     def take_damage(self, damage):
+        if self.is_invulnerable():
+            return
         self.health -= damage
         self.has_taken_damage = True
+        feedback.hero_hit(self)
 
         if self.health > 0:
             self.is_in_pain = True

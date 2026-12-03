@@ -10,7 +10,7 @@ def attack_monster_with_melee_attack(weapon, damage_modifer):
     damage = weapon.damage + damage_modifer
     hit_monsters = []
     
-    mouse_pos = pygame.mouse.get_pos()
+    mouse_pos = util.get_aim_screen_pos()
     for character_sprite in entity_manager.far_proximity_character_list:
         hero = entity_manager.hero
         
@@ -41,7 +41,7 @@ def attack_monster_with_melee_attack(weapon, damage_modifer):
     entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
 
 def attack_monsters_with_ranged_weapon(weapon, damage_modifer):
-    cursor_location = pygame.mouse.get_pos()
+    cursor_location = util.get_aim_screen_pos()
     angle = util.get_total_angle(player_position, cursor_location)
     launch_projectile(entity_manager.hero.tile_index, entity_manager.hero.map_position, angle, weapon, PLAYER, damage_modifer)
     sound_player.play_ranged_attack_sound(weapon.NAME)

@@ -5,6 +5,15 @@ from utilities import entity_manager
 from utilities import level_painter
 from entities.level.level import WALL, WATER, LAVA
 from settings import *
+import pygame
+
+#Aim point in screen px. None = the mouse; the smoke-run autoplay sets it to aim without moving the OS cursor
+aim_override = None
+
+def get_aim_screen_pos():
+    if aim_override is not None:
+        return aim_override
+    return pygame.mouse.get_pos()
 
 ne_quadrant = False
 nw_quadrant = False

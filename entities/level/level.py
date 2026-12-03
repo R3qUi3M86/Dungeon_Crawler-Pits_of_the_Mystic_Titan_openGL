@@ -35,9 +35,9 @@ test_map = [
 "X                         ~XX                                   X",
 "X                         ~~                                    X",
 "X                                                              XX",
-"X                                                              XX",
-"X                                                               X",
-"X                                                               X",
+"X                                           vvvv               XX",
+"X                                           vvvv                X",
+"X                                           vvvv                X",
 "X                                                               X",
 "X                                                               X",
 "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
@@ -52,7 +52,12 @@ test_map_items = [[(25,19), STALAG_S],[(25,17), STALAG_L], [(25,16), RUBY_PEDEST
                   #Glowing pickups and non-glowing decor near the start
                   [(20,16), NECROLIGHT],[(20,18), NECRO_SMALL_AMMO],[(20,20), QUARTZ_FLASK],[(20,22), QUARTZ_FLASK],
                   [(19,30), VASE],[(19,32), VASE],[(20,31), VASE],[(23,30), SCULPTURE1],[(24,32), CORPSE1]]
-test_map_monsters = [[(21,12),IRON_LICH,SECTOR_W],[(18,12),DARK_BISHOP,SECTOR_W]]#[]#[[(21,12),DARK_BISHOP,SECTOR_W]]#, 
+test_map_monsters = [[(21,12),IRON_LICH,SECTOR_W],[(18,12),DARK_BISHOP,SECTOR_W],
+                     #Combat gauntlet near the right wall: Ettins close to walls and to each other (slams), Bishops behind them
+                     [(6,58),ETTIN,SECTOR_W],[(8,61),ETTIN,SECTOR_W],[(10,57),ETTIN,SECTOR_W],[(11,61),ETTIN,SECTOR_W],
+                     [(5,54),DARK_BISHOP,SECTOR_W],[(12,54),DARK_BISHOP,SECTOR_W],
+                     #Lava pool (rows 33-35, cols 44-47) with Ettins at its banks (lava launches)
+                     [(34,42),ETTIN,SECTOR_E],[(34,49),ETTIN,SECTOR_W],[(32,45),ETTIN,SECTOR_S]]#[]#[[(21,12),DARK_BISHOP,SECTOR_W]]#, 
 
 
 level_01_map = [
