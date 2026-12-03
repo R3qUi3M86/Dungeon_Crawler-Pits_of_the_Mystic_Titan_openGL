@@ -129,3 +129,6 @@ dmypy.json
 .pyre/
 
 *.txt
+
+# Claude Code / 10x tooling (local)
+.claude/
