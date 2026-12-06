@@ -177,17 +177,17 @@ There's one extra varying and one extra `mix` per fragment, and nothing new per 
 
 #### Automated
 
-- [x] 1.1 feedback.py and player.py compile
-- [x] 1.2 No stale FLASH_MS reference remains
-- [x] 1.3 Every hero_hit call passes the damage
+- [x] 1.1 feedback.py and player.py compile — 4372aa5
+- [x] 1.2 No stale FLASH_MS reference remains — 4372aa5
+- [x] 1.3 Every hero_hit call passes the damage — 4372aa5
 
 #### Manual
 
-- [x] 1.4 Light hits give a soft white flash with detail visible
-- [x] 1.5 Heavy hits flash brighter and longer than light hits
-- [x] 1.6 A killing blow flashes brightest and longest
-- [x] 1.7 A light hit after a heavy one doesn't dim the flash
-- [x] 1.8 Hero flashes red, scaled by damage
-- [x] 1.9 Charge glow, shadows, projectiles and tiles unchanged
-- [x] 1.10 Boss cutscene kills still show no flash
-- [x] 1.11 Shader compiles; the game reaches the main menu
+- [x] 1.4 Light hits give a soft white flash with detail visible — 4372aa5
+- [x] 1.5 Heavy hits flash brighter and longer than light hits — 4372aa5
+- [x] 1.6 A killing blow flashes brightest and longest — 4372aa5
+- [x] 1.7 A light hit after a heavy one doesn't dim the flash — 4372aa5
+- [x] 1.8 Hero flashes red, scaled by damage — 4372aa5
+- [x] 1.9 Charge glow, shadows, projectiles and tiles unchanged — 4372aa5
+- [x] 1.10 Boss cutscene kills still show no flash — 4372aa5
+- [x] 1.11 Shader compiles; the game reaches the main menu — 4372aa5
