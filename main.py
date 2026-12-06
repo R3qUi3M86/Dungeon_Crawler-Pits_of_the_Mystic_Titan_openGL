@@ -376,7 +376,7 @@ def start_new_game():
     feedback.reset()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.test_map if SMOKE_FRAMES else level_painter.levels[0] #smoke run uses the test map showcase; level_painter.levels[0] #level_painter.levels[2]  #
+    level_painter.level_layout = level_painter.levels[0] #if SMOKE_FRAMES else level_painter.levels[0] #smoke run uses the test map showcase; level_painter.levels[0] #level_painter.levels[2]  #
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()

@@ -728,7 +728,7 @@ class Hero(pygame.sprite.Sprite):
             return
         self.health -= damage
         self.has_taken_damage = True
-        feedback.hero_hit(self)
+        feedback.hero_hit(self, damage)
         self.reset_combo()
 
         if self.health > 0:

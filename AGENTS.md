@@ -15,7 +15,8 @@ Keep changes small and match the existing style unless asked to refactor.
 Gameplay: WSAD to move, the mouse to aim, LMB to attack, RMB for the weapon's alternative attack (sword: dash;
 crossbow: hold to charge a piercing shot; necrolight: black hole), 1/2/3 to switch weapon, SPACE to use a
 consumable, F to use a puzzle object (e.g. a ruby pedestal), ESC for the menu. Debug keys: TAB toggles
-the wall-hiding mode, P resurrects the player. There are four levels plus a boss (Iron Lich) with an
+the wall-hiding mode, P resurrects the player, L toggles lighting, H toggles shadows, I prints render stats
+to the console. There are four levels plus a boss (Iron Lich) with an
 entry cutscene on level 4.
 
 ## Running it

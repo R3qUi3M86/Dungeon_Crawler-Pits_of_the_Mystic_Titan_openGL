@@ -34,7 +34,8 @@ out vec4 effect_params;
 out float v_ground_y;  // upright sprites: world y of the sprite's ground point (feet)
 out float v_upright;   // 1 = upright sprite lit by height above its ground point, 0 = floor-like
 out float v_shadow_height;  // silhouettes: height above the caster's feet in quad space (< 0 = below the feet)
-out float v_flash;  // white hit flash 0..1: characters only (a_color.r); tiles carry colour (1,1,1,1) and must never flash
+out float v_flash;  // hit flash 0..1: characters only (a_color.r); tiles carry colour (1,1,1,1) and must never flash
+out float v_flash_tint;  // hit flash colour: characters only (a_color.b), 0 = white, 1 = hero red
 out float v_charge;  // crossbow charge glow 0..1: characters only (a_color.g)
 
 mat4 BuildTranslation(vec3 delta)
@@ -91,6 +92,7 @@ void main()
     v_color = a_color;
     v_flash = (a_object_type == 1) ? a_color.r : 0.0;
     v_charge = (a_object_type == 1) ? a_color.g : 0.0;
+    v_flash_tint = (a_object_type == 1) ? a_color.b : 0.0;
     effect_params = a_effect_params;
     if (a_object_type == 0){
         z_texture = 20*a_tex_index.x + a_tex_index.y;
@@ -126,6 +128,7 @@ in float v_upright;
 in float v_shadow_height;
 in float v_flash;
 in float v_charge;
+in float v_flash_tint;
 
 out vec4 out_color;
 
@@ -142,6 +145,7 @@ uniform float time;  // seconds, animates the lava surface
 
 const vec3 CHARGE_GLOW_COLOR = vec3(0.45f, 1.0f, 0.5f);  // emerald bolt green
 const float CHARGE_GLOW_STRENGTH = 0.55f;
+const vec3 HERO_FLASH_COLOR = vec3(0.8f, 0.1f, 0.1f);  // blood red hit flash on the hero
 // Black hole (effect 7): a flat accretion disc seen in perspective, see blackHole()
 const float BLACK_HOLE_RADIUS_UV = 0.9f;          // disc radius at full strength, in quad-centred units (1 = quad edge)
 const float BLACK_HOLE_CORE = 0.3f;               // event horizon (black), as a fraction of the disc radius
@@ -437,8 +441,9 @@ void main()
             diffuse = min(diffuse + LAVA_UNDERGLOW_COLOR * underglow, vec3(1.0f));
         }
         out_color = texel * vec4(diffuse, 1.0f);
-        // Hit flash (characters only, see v_flash): mix towards white, unaffected by darkness
-        out_color.rgb = mix(out_color.rgb, vec3(1.0f), v_flash);
+        // Hit flash (characters only, see v_flash): mix towards white (monsters) or blood red (hero, v_flash_tint),
+        // unaffected by darkness
+        out_color.rgb = mix(out_color.rgb, mix(vec3(1.0f), HERO_FLASH_COLOR, v_flash_tint), v_flash);
         // Crossbow charge glow (characters only, see v_charge): additive green, unaffected by darkness
         out_color.rgb = min(out_color.rgb + CHARGE_GLOW_COLOR * (v_charge * CHARGE_GLOW_STRENGTH), vec3(1.0f));
 
