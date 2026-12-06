@@ -123,7 +123,7 @@ def deactivate_all_monsters():
 def overkill_kill_all_monsters():
     for monster in entity_manager.far_proximity_character_list:
         if not monster.is_dead:
-            monster.take_damage(2*monster.maxhealth)
+            monster.take_damage(2*monster.maxhealth, with_feedback=False)
 
 def destroy_all_projectiles():
     for projectile in entity_manager.far_proximity_projectile_list:

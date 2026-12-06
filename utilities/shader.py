@@ -34,6 +34,9 @@ out vec4 effect_params;
 out float v_ground_y;  // upright sprites: world y of the sprite's ground point (feet)
 out float v_upright;   // 1 = upright sprite lit by height above its ground point, 0 = floor-like
 out float v_shadow_height;  // silhouettes: height above the caster's feet in quad space (< 0 = below the feet)
+out float v_flash;  // hit flash 0..1: characters only (a_color.r); tiles carry colour (1,1,1,1) and must never flash
+out float v_flash_tint;  // hit flash colour: characters only (a_color.b), 0 = white, 1 = hero red
+out float v_charge;  // crossbow charge glow 0..1: characters only (a_color.g)
 
 mat4 BuildTranslation(vec3 delta)
 {
@@ -87,6 +90,9 @@ void main()
     gl_Position = projection * view * vec4(crnt_pos, 1.0);
     v_texture = a_texture_uv;
     v_color = a_color;
+    v_flash = (a_object_type == 1) ? a_color.r : 0.0;
+    v_charge = (a_object_type == 1) ? a_color.g : 0.0;
+    v_flash_tint = (a_object_type == 1) ? a_color.b : 0.0;
     effect_params = a_effect_params;
     if (a_object_type == 0){
         z_texture = 20*a_tex_index.x + a_tex_index.y;
@@ -120,6 +126,9 @@ in vec4 effect_params;
 in float v_ground_y;
 in float v_upright;
 in float v_shadow_height;
+in float v_flash;
+in float v_charge;
+in float v_flash_tint;
 
 out vec4 out_color;
 
@@ -134,10 +143,26 @@ uniform vec4 lightColorIntensity[100];   // r, g, b, intensity
 uniform int lightingEnabled;
 uniform float time;  // seconds, animates the lava surface
 
+const vec3 CHARGE_GLOW_COLOR = vec3(0.45f, 1.0f, 0.5f);  // emerald bolt green
+const float CHARGE_GLOW_STRENGTH = 0.55f;
+const vec3 HERO_FLASH_COLOR = vec3(0.8f, 0.1f, 0.1f);  // blood red hit flash on the hero
+// Black hole (effect 7): a flat accretion disc seen in perspective, see blackHole()
+const float BLACK_HOLE_RADIUS_UV = 0.9f;          // disc radius at full strength, in quad-centred units (1 = quad edge)
+const float BLACK_HOLE_CORE = 0.3f;               // event horizon (black), as a fraction of the disc radius
+const float BLACK_HOLE_SPIN_RATE = 2.2f;          // rad/s at the rim; the inner disc turns faster (differential rotation)
+const float BLACK_HOLE_TWIST = 1.6f;              // how tightly the gas winds into a spiral towards the core
+const vec3 BLACK_HOLE_GAS_COOL = vec3(0.35f, 0.08f, 0.6f);   // violet outskirts
+const vec3 BLACK_HOLE_GAS_WARM = vec3(1.0f, 0.3f, 0.32f);    // necro red
+const vec3 BLACK_HOLE_GAS_HOT = vec3(1.0f, 0.82f, 0.95f);    // white-hot inner edge (fed holes)
+const vec3 BLACK_HOLE_RING = vec3(1.0f, 0.65f, 1.0f);        // photon ring hugging the horizon
 const float GROUND_SQUASH = __GROUND_SQUASH__;  // filled from lighting.GROUND_SQUASH; on-screen foreshortening of floor distances along y
 const vec3 LAVA_UNDERGLOW_COLOR = vec3(1.0, 0.42, 0.12);
 const float LAVA_BANK_ROCK_LUMINANCE = 0.235;  // bank sprites: rock face pixels are darker, floor pixels brighter
 const float LAVA_UNDERGLOW_STRENGTH = 1.4;  // at the lava edge, with lava below the tile and both its neighbours (strength 1)
+const vec3 LAVA_SINK_RIM_COLOR = vec3(1.0, 0.55, 0.15);
+const float LAVA_SINK_RIM_WIDTH = 0.035;  // quad uv, about 9 px
+const float LAVA_SINK_RIPPLE = 0.012;     // quad uv amplitude of the melting surface line, about 3 px
+const float LAVA_SINK_HEAT_HEIGHT = 0.22; // quad uv the melt glow climbs above the surface, about 56 px
 
 // 3D point light. Keep in sync with the light model in utilities/lighting.py
 // (its shadow_casts reproduces this to pick and weight character silhouettes).
@@ -161,6 +186,56 @@ float lavaNoise(vec2 p){
     vec2 u = f * f * (3.0 - 2.0 * f);
     return mix(mix(lavaHash(cell), lavaHash(cell + vec2(1.0, 0.0)), u.x),
                mix(lavaHash(cell + vec2(0.0, 1.0)), lavaHash(cell + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// Black hole (effect 7): event horizon, a turbulent accretion disc winding inwards (the inner gas turns faster), a
+// flickering photon ring, sparks streaming into the core and a faint violet halo. Returns straight-alpha colour.
+// age: seconds since the hole opened (drives the differential rotation: the global time would wind the gas into ever
+// finer stripes over a long session); energy: size factor, briefly raised by a swallowed shot (flare)
+vec4 blackHole(vec2 uv, float strength, float age, float energy){
+    vec2 p = (uv - 0.5f) * 2.0f;
+    p.y /= GROUND_SQUASH;
+    float outer = BLACK_HOLE_RADIUS_UV * strength * (1.0f + 0.03f * sin(time * 7.0f));
+    float r = length(p);
+    if (outer <= 0.001f || r > outer){
+        return vec4(0.0f);
+    }
+    float rn = r / outer;
+    float heat = clamp(energy, 0.0f, 1.75f);
+
+    // swirl: rotate the sample point by an angle that grows towards the core and over time
+    float twist = age * BLACK_HOLE_SPIN_RATE / (rn + 0.35f) + BLACK_HOLE_TWIST / (rn + 0.12f);
+    vec2 q = vec2(cos(twist) * p.x - sin(twist) * p.y, sin(twist) * p.x + cos(twist) * p.y) / max(strength, 0.05f);
+    float gas = 0.6f * lavaNoise(q * 4.0f) + 0.4f * lavaNoise(q * 9.0f + 13.0f);
+    float arms = 0.5f + 0.5f * sin(3.0f * atan(q.y, q.x) + rn * 5.0f);
+    float band = smoothstep(BLACK_HOLE_CORE, BLACK_HOLE_CORE + 0.1f, rn) * (1.0f - smoothstep(0.5f, 1.0f, rn));
+    float density = band * (0.3f + 0.7f * gas) * (0.45f + 0.55f * arms);
+
+    float inner = 1.0f - smoothstep(BLACK_HOLE_CORE, 1.0f, rn);  // 1 at the horizon, 0 at the rim
+    vec3 gasColor = mix(BLACK_HOLE_GAS_COOL, BLACK_HOLE_GAS_WARM, smoothstep(0.1f, 0.6f, inner));
+    gasColor = mix(gasColor, BLACK_HOLE_GAS_HOT, smoothstep(0.7f, 1.0f, inner) * clamp(heat - 0.25f, 0.0f, 1.0f));
+    float glow = (0.55f + 0.45f * min(energy, 3.0f));
+
+    // photon ring: thin, bright, flickering along its length
+    float ringOffset = (rn - BLACK_HOLE_CORE) / 0.035f;
+    float ring = exp(-ringOffset * ringOffset) * (0.75f + 0.25f * sin(time * 23.0f + atan(p.y, p.x) * 7.0f)) * (0.6f + 0.4f * min(energy, 3.0f));
+
+    // sparks: short streaks falling inwards along 28 angular lanes, each lane at its own pace
+    float lanes = 28.0f;
+    float lanePos = (atan(p.y, p.x) + 3.14159265f) / 6.2831853f * lanes;
+    float lane = floor(lanePos);
+    float speed = 0.35f + 0.6f * lavaHash(vec2(lane, 3.7f));
+    float fall = fract(rn * 1.3f + time * speed + lavaHash(vec2(lane, 9.1f)));
+    float spark = (1.0f - smoothstep(0.0f, 0.18f, abs(fract(lanePos) - 0.5f))) * (1.0f - smoothstep(0.0f, 0.07f, fall))
+                  * smoothstep(BLACK_HOLE_CORE, BLACK_HOLE_CORE + 0.15f, rn) * step(0.55f, lavaHash(vec2(lane, floor(time * speed + 0.5f))));
+
+    float halo = (1.0f - smoothstep(0.35f, 1.0f, rn)) * 0.22f;
+    float core = 1.0f - smoothstep(BLACK_HOLE_CORE - 0.03f, BLACK_HOLE_CORE, rn);
+
+    vec3 color = gasColor * density * glow + BLACK_HOLE_RING * ring + BLACK_HOLE_GAS_HOT * spark * glow + BLACK_HOLE_GAS_COOL * halo;
+    color *= 1.0f - core;
+    float alpha = clamp(core + density * 1.2f + ring + spark + halo, 0.0f, 1.0f);
+    return vec4(min(color / max(alpha, 0.2f), vec3(1.0f)), alpha);
 }
 
 float lavaFbm(vec2 p){
@@ -216,6 +291,41 @@ vec4 dirBlur(sampler2DArray tex, vec2 uv)
     return result;  
 }
 
+// Dash trail (effect 6): the sharp sprite over a fading streak that lies only behind it.
+// effect_params: .x strength 0..1 (fades out over the dash), .z angle in the dirBlur convention (the streak extends
+// towards (sin a, cos a) in uv space). Each pixel keeps the strongest sample found ahead of it along the motion,
+// weighted down with distance, so the streak fades away from the body and nothing smears ahead of the motion.
+const int DASH_TRAIL_SAMPLES = 12;     // copies along the streak
+const float DASH_TRAIL_REACH = 0.14;    // uv, about 36 px of the 256 px quad
+const float DASH_TRAIL_OPACITY = 0.4;
+
+vec4 dashTrail(sampler2DArray tex, vec2 uv)
+{
+    vec4 sharp = texture(tex, vec3(uv, z_texture));
+    float r = radians(effect_params[2]);
+    vec2 direction = vec2(sin(r), cos(r));
+    float reach = DASH_TRAIL_REACH;
+    vec4 trail = vec4(0.0f);
+    for (int i = 1; i <= DASH_TRAIL_SAMPLES; i++)
+    {
+        float t = float(i) / float(DASH_TRAIL_SAMPLES);
+        vec4 texel = texture(tex, vec3(uv - direction * reach * t, z_texture));
+        float weight = texel.a * (1.0f - t * t);  // stays strong near the body, fades towards the tail
+        if (weight > trail.a){
+            trail = vec4(texel.rgb, weight);
+        }
+    }
+    float trailA = trail.a * DASH_TRAIL_OPACITY * effect_params[0];
+    // 2.5D depth order: a streak lying north of the body (up the screen) is farther away and goes under the body;
+    // a streak lying south (dashing north) is nearer the camera and goes over it; diagonals blend between the two
+    float under_a = sharp.a + trailA * (1.0f - sharp.a);
+    vec3 under_rgb = (sharp.rgb * sharp.a + trail.rgb * trailA * (1.0f - sharp.a)) / max(under_a, 0.0001f);
+    float over_a = trailA + sharp.a * (1.0f - trailA);
+    vec3 over_rgb = (trail.rgb * trailA + sharp.rgb * sharp.a * (1.0f - trailA)) / max(over_a, 0.0001f);
+    float inFront = clamp(-direction.y, 0.0f, 1.0f);
+    return mix(vec4(under_rgb, under_a), vec4(over_rgb, over_a), inFront);
+}
+
 // Coloured light with a soft ceiling: ambient + (1 - ambient) * (1 - e^(-k * sum)), never above 1
 vec3 calcDiffuse(){
     if (lightingEnabled == 0){
@@ -238,6 +348,18 @@ void main()
 {
     if (switcher == 0){
         float effectNo = effect_params[3];
+
+        // Black hole (effect 7): procedural vortex, never lit. effect_params.x strength 0..1 (the disc opens and
+        // collapses with it), .y age in s, .z energy = the hole's size factor (0.25 unfed, 1 at three shots fed) raised
+        // by a swallowed shot's flare: a fed hole burns hotter and brighter
+        if (effectNo == 7){
+            vec4 hole = blackHole(v_texture, effect_params[0], effect_params[1], effect_params[2]);
+            if (hole.a < 0.01f){
+                discard;
+            }
+            out_color = hole;
+            return;
+        }
 
         // Shadow oval: procedural soft ellipse, solid core then a long feather to the edge, tint in v_color.rgb,
         // opacity in effect_params.x; never lit
@@ -271,10 +393,24 @@ void main()
             return;
         }
 
+        // Lava sink (effect 5): the sprite is moved down by effect_params.x of its quad height while the lava surface
+        // stays where its feet were (feet pivot effect_params.y), so the surface line sits effect_params.x above the
+        // feet in quad space; everything below it is under the lava. effect_params.z (0..1) is the melt: the surface
+        // line ripples and the body glows hot from the surface up
+        float sinkMelt = (effectNo == 5) ? effect_params[2] : 0.0f;
+        float sinkCut = effect_params[1] + effect_params[0]
+                        + sinkMelt * LAVA_SINK_RIPPLE * sin(v_texture.x * 46.0f + time * 7.0f) * sin(v_texture.x * 17.0f - time * 3.0f);
+        if (effectNo == 5 && v_texture.y < sinkCut){
+            discard;
+        }
+
         vec4 texel = texture(s_texture, vec3(v_texture, z_texture));
         
         if (effectNo == 1){
             texel = dirBlur(s_texture, v_texture);
+        }
+        else if (effectNo == 6){
+            texel = dashTrail(s_texture, v_texture);
         }
 
         vec4 alpha_map_texel = texture(s_texture, vec3(v_texture, z_alpha_map));
@@ -305,6 +441,20 @@ void main()
             diffuse = min(diffuse + LAVA_UNDERGLOW_COLOR * underglow, vec3(1.0f));
         }
         out_color = texel * vec4(diffuse, 1.0f);
+        // Hit flash (characters only, see v_flash): mix towards white (monsters) or blood red (hero, v_flash_tint),
+        // unaffected by darkness
+        out_color.rgb = mix(out_color.rgb, mix(vec3(1.0f), HERO_FLASH_COLOR, v_flash_tint), v_flash);
+        // Crossbow charge glow (characters only, see v_charge): additive green, unaffected by darkness
+        out_color.rgb = min(out_color.rgb + CHARGE_GLOW_COLOR * (v_charge * CHARGE_GLOW_STRENGTH), vec3(1.0f));
+
+        // Lava sink: once melting (after the drop), a hot self-lit rim on the surface line and a glow climbing the body
+        if (effectNo == 5){
+            float aboveSurface = v_texture.y - sinkCut;
+            float heat = sinkMelt * (1.0f - smoothstep(0.0f, LAVA_SINK_HEAT_HEIGHT, aboveSurface));
+            out_color.rgb = mix(out_color.rgb, LAVA_SINK_RIM_COLOR * 0.9f, heat * 0.75f);
+            float rim = sinkMelt * (1.0f - smoothstep(0.0f, LAVA_SINK_RIM_WIDTH, aboveSurface));  // no glow during the drop
+            out_color.rgb = mix(out_color.rgb, LAVA_SINK_RIM_COLOR, rim);
+        }
 
         // Lava surface tiles: lava-coloured pixels (red far above green and blue) glow with the animated pattern,
         // keeping a little of the sprite's own shading; rock and floor pixels stay lit as usual

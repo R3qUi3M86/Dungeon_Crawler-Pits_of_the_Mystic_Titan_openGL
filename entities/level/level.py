@@ -19,31 +19,31 @@ test_map = [
 "X                                                               X",
 "X                                                               X",
 "X                      XX                                       X",
-"X                      XXXX                                     X",
-"X                      XXXX                                     X",
-"X                                                               X",
+"X                      XXXX                           vvvvv     X",
+"X                      XXXX                           vvvvv     X",
+"X                                                     vvvvv     X",
 "X                                                               X",
 "X                     XXXXX        ~~                           X",
 "X                     XEEEX        ~~                           X",
 "X                     XEEEX                                     X",
 "X                                                               X",
 "X                          XX                                   X",
-"X                         ~XXXX                                 X",    
-"X                         ~XXXX~                                X",
-"X                         ~~XX~~                                X",
-"X                         ~XXX                                  X",
-"X                         ~XX                                   X",
+"X                         ~XXXX                   vvvv          X",    
+"X                         ~XXXX~                  vvvv          X",
+"X                         ~~XX~~    vvvv          vvvv          X",
+"X                         ~XXX      vvvv                        X",
+"X                         ~XX       vvvv                        X",
 "X                         ~~                                    X",
 "X                                                              XX",
-"X                                                              XX",
-"X                                                               X",
-"X                                                               X",
+"X       vvvv                                vvvv               XX",
+"X       vvvv                                vvvv                X",
+"X       vvvv                                vvvv                X",
 "X                                                               X",
 "X                                                               X",
 "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
 "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"]
 
-test_map_items = [[(25,19), STALAG_S],[(25,17), STALAG_L], [(25,16), RUBY_PEDESTAL_EMPTY], [(23,17), RUBY_PEDESTAL_FULL], [(26,17), CORPSE1], [(26,21), CORPSE2], [(26,20), BANNER], [(24,22), LICH_EYE], [(24,25),EMERALD_CROSSBOW],[(25,25),NECRO_LARGE_AMMO],[(26,25),NECRO_LARGE_AMMO],
+test_map_items = [[(25,19), STALAG_S],[(25,17), STALAG_L], [(25,16), RUBY_PEDESTAL_EMPTY], [(23,17), RUBY_PEDESTAL_FULL], [(26,17), CORPSE1], [(26,21), CORPSE2], [(26,20), BANNER], [(24,22), LICH_EYE], [(24,25),EMERALD_CROSSBOW],[(24,26),EMERALD_CROSSBOW_QUIVER],[(24,27),EMERALD_CROSSBOW_QUIVER],[(24,28),EMERALD_CROSSBOW_QUIVER],[(25,25),NECRO_LARGE_AMMO],[(26,25),NECRO_LARGE_AMMO],
                   #Light/shadow showcase: torch-lined corridor along the top wall and under the wall block
                   [(3,28), WALL_TORCH],[(3,32), WALL_TORCH],[(3,36), WALL_TORCH],[(3,40), WALL_TORCH],[(3,44), WALL_TORCH],
                   [(10,12), WALL_TORCH],[(10,17), WALL_TORCH],
@@ -52,7 +52,17 @@ test_map_items = [[(25,19), STALAG_S],[(25,17), STALAG_L], [(25,16), RUBY_PEDEST
                   #Glowing pickups and non-glowing decor near the start
                   [(20,16), NECROLIGHT],[(20,18), NECRO_SMALL_AMMO],[(20,20), QUARTZ_FLASK],[(20,22), QUARTZ_FLASK],
                   [(19,30), VASE],[(19,32), VASE],[(20,31), VASE],[(23,30), SCULPTURE1],[(24,32), CORPSE1]]
-test_map_monsters = [[(21,12),IRON_LICH,SECTOR_W],[(18,12),DARK_BISHOP,SECTOR_W]]#[]#[[(21,12),DARK_BISHOP,SECTOR_W]]#, 
+test_map_monsters = [[(21,12),IRON_LICH,SECTOR_W],[(18,12),DARK_BISHOP,SECTOR_W],
+                     #Combat gauntlet near the right wall: Ettins close to walls and to each other (slams), Bishops behind them
+                     [(6,58),ETTIN,SECTOR_W],[(8,61),ETTIN,SECTOR_W],[(10,57),ETTIN,SECTOR_W],[(11,61),ETTIN,SECTOR_W],
+                     [(5,54),DARK_BISHOP,SECTOR_W],[(12,54),DARK_BISHOP,SECTOR_W],
+                     #Lava pools with Ettins at their banks (lava launches): rows 33-35, cols 44-47
+                     [(34,42),ETTIN,SECTOR_E],[(34,49),ETTIN,SECTOR_W],[(32,45),ETTIN,SECTOR_S],
+                     #More lava pits with Ettins at their banks (rows 26-28/cols 50-53, 33-35/8-11, 17-19/54-58, 28-30/36-39)
+                     [(27,48),ETTIN,SECTOR_E],[(27,55),ETTIN,SECTOR_W],[(25,52),ETTIN,SECTOR_S],
+                     [(34,6),ETTIN,SECTOR_E],[(34,13),ETTIN,SECTOR_W],[(32,9),ETTIN,SECTOR_S],
+                     [(18,52),ETTIN,SECTOR_E],[(18,60),ETTIN,SECTOR_W],[(16,56),ETTIN,SECTOR_S],
+                     [(29,34),ETTIN,SECTOR_E],[(29,41),ETTIN,SECTOR_W],[(27,37),ETTIN,SECTOR_S]]#[]#[[(21,12),DARK_BISHOP,SECTOR_W]]#, 
 
 
 level_01_map = [

@@ -18,6 +18,7 @@ from utilities import shader
 from utilities import instance_renderer
 from utilities import gui_renderer
 from utilities import lighting
+from utilities import feedback
 from sys import exit
 from entities import cursor
 from sounds.sound_player import *
@@ -27,6 +28,8 @@ pygame.init()
 clock = pygame.time.Clock()
 mouse_input_pause = False
 mouse_input_pause_timer = 0
+lmb_was_down = False
+rmb_was_down = False
 playing_cutscene = False
 wall_drawing_mode = VISIBLE
 game_won_delay = 0
@@ -47,7 +50,28 @@ pygame.event.set_allowed([pygame.QUIT])
 def get_player_wsad_input():
     keys = pygame.key.get_pressed()
 
-    if entity_manager.hero.is_living and not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
+    hero_can_move = entity_manager.hero.is_living and not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene
+    if (entity_manager.hero.knockback_timer > 0 and not collision_manager.moving_to_next_level
+            and not cutscene_manager.playing_cutscene):
+        #pushed by a hit (black hole collapse): overrides dashing and walking until it decays; also throws a hero the
+        #hit just killed, so the body slides during the death animation
+        entity_manager.hero.speed_scalar = 0,0
+        entity_manager.hero.speed_vector = entity_manager.hero.get_knockback_vector()
+    elif hero_can_move and entity_manager.hero.is_dashing:
+        #the dash overrides walking; walking resumes from standstill when it ends
+        entity_manager.hero.speed_scalar = 0,0
+        entity_manager.hero.speed_vector = entity_manager.hero.dash_vector
+    elif hero_can_move and entity_manager.hero.lunge_timer > 0:
+        #dash-attack: the dash ends in a short forward slide
+        entity_manager.hero.speed_scalar = 0,0
+        entity_manager.hero.speed_vector = entity_manager.hero.get_lunge_vector()
+    elif entity_manager.hero.is_living and not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene:
+        if entity_manager.hero.dash_ended_freely:
+            #a dash that ran its full length flows into walking at full speed in the held direction (the speed
+            #clamps below cap diagonals); with no key held the hero stops as usual
+            entity_manager.hero.dash_ended_freely = False
+            entity_manager.hero.speed_scalar = 30.0 * (keys[pygame.K_d] - keys[pygame.K_a]), 30.0 * (keys[pygame.K_w] - keys[pygame.K_s])
+
         if keys[pygame.K_w] and entity_manager.hero.speed_scalar[Y] < 30.0:
             entity_manager.hero.speed_scalar = entity_manager.hero.speed_scalar[X],entity_manager.hero.speed_scalar[Y]+1 * t_ctrl.dt
 
@@ -112,14 +136,34 @@ def get_player_wsad_input():
 def get_player_mouse_input():
     global mouse_input_pause
     global mouse_input_pause_timer
+    global lmb_was_down
+    global rmb_was_down
 
+    hero = entity_manager.hero
     mouse_pos = pygame.mouse.get_pos()
-    entity_manager.hero.facing_direction = util.get_facing_direction((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))
+    hero.facing_direction = util.get_facing_direction((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))
     
-    if pygame.mouse.get_pressed()[0] and not mouse_input_pause and not cutscene_manager.playing_cutscene:
-        if entity_manager.hero.is_living == True:
-            entity_manager.hero.is_in_pain = False
-            entity_manager.hero.is_attacking = True
+    lmb_down = pygame.mouse.get_pressed()[0]
+    fresh_press = lmb_down and not lmb_was_down
+    lmb_was_down = lmb_down
+
+    #crossbow charged shot: fire (or cancel) on RMB release; polled, not an event, so a release is never missed
+    rmb_down = pygame.mouse.get_pressed()[2]
+    if rmb_was_down and not rmb_down and hero.is_charging:
+        if mouse_input_pause or alt_attack_blocked():
+            hero.cancel_charge()
+        else:
+            hero.release_charge()
+    rmb_was_down = rmb_down
+
+    if lmb_down and not mouse_input_pause and not cutscene_manager.playing_cutscene and hero.is_living and not hero.is_charging:
+        if fresh_press and hero.can_dash_attack():
+            hero.start_dash_attack()  #attacking out of a dash lunges
+        elif not hero.is_dashing:
+            hero.is_in_pain = False
+            hero.is_attacking = True
+            if fresh_press:
+                hero.attack_pressed = True  #fresh presses (not holds) continue the sword combo
 
     if mouse_input_pause:
         mouse_input_pause_timer += 1 * t_ctrl.dt
@@ -137,12 +181,46 @@ def toggle_wall_drawing_mode():
 
 def switch_weapon(weapon_index):
     weapon_name = HERO_WEAPONS[weapon_index]
-    if entity_manager.hero.weapons[weapon_name] and entity_manager.hero.is_attacking == False:
+    hero = entity_manager.hero
+    if (hero.weapons[weapon_name] and weapon_name in RANGED_WEAPONS and weapon_name != hero.selected_weapon
+            and hero.ammo[weapon_name] != 0 and hero.is_living and not hero.is_dashing and hero.can_follow_up()):
+        hero.follow_up_with(weapon_name)  #swap follow-up: the new weapon fires at once
+        return
+    if entity_manager.hero.weapons[weapon_name] and entity_manager.hero.is_attacking == False and not hero.is_dashing:
+        entity_manager.hero.reset_combo()
         entity_manager.hero.selected_weapon = HERO_WEAPONS[weapon_index]
         if weapon_name in MELEE_WEAPONS:
             entity_manager.hero.character_attack_index[1] = 0
         else:
             entity_manager.hero.character_attack_index[1] = 1
+
+def get_dash_direction():
+    """Ground-space dash direction (x, y up): the held WSAD direction, or towards the aim point when standing still."""
+    keys = pygame.key.get_pressed()
+    direction = (keys[pygame.K_d] - keys[pygame.K_a], keys[pygame.K_w] - keys[pygame.K_s])
+    if direction == (0, 0):
+        aim = pygame.mouse.get_pos()
+        direction = (aim[0] - player_position[0], -(aim[1] - player_position[1]) / lighting.GROUND_SQUASH)  #screen y is squashed
+    return direction
+
+def alt_attack_blocked():
+    return collision_manager.moving_to_next_level or cutscene_manager.playing_cutscene
+
+def dash():
+    if not alt_attack_blocked():
+        entity_manager.hero.start_dash(get_dash_direction())
+
+def alt_attack():
+    """Right mouse: the selected weapon's alternative attack (sword: dash, crossbow: start charging, necrolight: black hole)."""
+    weapon_name = entity_manager.hero.selected_weapon
+    if weapon_name in MELEE_WEAPONS:
+        dash()
+    elif weapon_name == EMERALD_CROSSBOW:
+        if not alt_attack_blocked():
+            entity_manager.hero.start_charge()  #fired on release, see get_player_mouse_input
+    elif weapon_name == NECROLIGHT:
+        if not alt_attack_blocked():
+            entity_manager.hero.fire_black_hole()
 
 def use_consumable():
     if entity_manager.hero.selected_consumable and entity_manager.hero.consumables[entity_manager.hero.selected_consumable].is_ready_to_use and entity_manager.hero.is_living:
@@ -161,6 +239,7 @@ def resurrect_player():
         entity_manager.hero.is_dead = False
         entity_manager.hero.is_corpse = False
         entity_manager.hero.health = entity_manager.hero.maxhealth
+        entity_manager.hero.reset_dash()
 
 def check_keyboard_events():
     for event in pygame.event.get():
@@ -169,6 +248,9 @@ def check_keyboard_events():
             pygame.quit()
             exit()
         
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3 and not mouse_input_pause and not menu.game_won:
+            alt_attack()
+
         if event.type == pygame.KEYDOWN and not collision_manager.moving_to_next_level and not menu.game_won:
             if event.key == pygame.K_TAB:
                 toggle_wall_drawing_mode()
@@ -191,6 +273,7 @@ def check_keyboard_events():
             elif event.key == pygame.K_i:
                 print_render_stats()
             elif event.key == pygame.K_ESCAPE:
+                entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
                 menu.menu()
                 pause_mouse_input()
                 if settings.starting_new_game:
@@ -256,7 +339,8 @@ def check_win_conditions():
 #Visuals drawing and sorting
 def draw_sprites():
     glUseProgram(shader.entity_shader)
-    shader.update_camera(entity_manager.hero.map_position[0],entity_manager.hero.map_position[1])
+    shake_x, shake_y = feedback.camera_offset()
+    shader.update_camera(entity_manager.hero.map_position[0] + shake_x, entity_manager.hero.map_position[1] + shake_y)
 
     if cutscene_manager.playing_cutscene:
         cutscene_manager.play_cutscene(BOSS_ENTRY)
@@ -295,9 +379,10 @@ def start_new_game():
     cutscene_manager.reset_cutscene_flags()
     game_won_delay = 0
     entity_manager.clear_all_lists()
+    feedback.reset()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.test_map if SMOKE_FRAMES else level_painter.levels[0] #smoke run uses the test map showcase; level_painter.levels[0] #level_painter.levels[2]  #
+    level_painter.level_layout = level_painter.levels[0] #if SMOKE_FRAMES else level_painter.levels[0] #smoke run uses the test map showcase; level_painter.levels[0] #level_painter.levels[2]  #
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
@@ -309,6 +394,7 @@ def start_new_game():
 
 def start_next_level():
     entity_manager.clear_all_lists()
+    feedback.reset()
     currenet_level_index = level_painter.levels.index(level_painter.level_layout)
     next_level_index = currenet_level_index + 1
     level_painter.level_layout = level_painter.levels[next_level_index]
@@ -333,6 +419,7 @@ def main_game_loop():
         entity_manager.update_all_objects_position_in_far_proximity()
         entity_manager.update_all_objects_in_far_proximity()
         gui_manager.update_gui()
+        feedback.update()
 
         #Events
         check_keyboard_events()

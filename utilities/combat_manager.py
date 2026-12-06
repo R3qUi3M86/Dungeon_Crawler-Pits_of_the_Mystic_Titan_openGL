@@ -6,7 +6,8 @@ from utilities import util
 
 melee_hit_angle_margin = 30
 
-def attack_monster_with_melee_attack(weapon, damage_modifer):
+def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_margin=melee_hit_angle_margin, reach=1.0):
+    """Hit every monster within the hero's melee range (scaled by reach) and arc_margin degrees either side of the aim."""
     damage = weapon.damage + damage_modifer
     hit_monsters = []
     
@@ -14,27 +15,31 @@ def attack_monster_with_melee_attack(weapon, damage_modifer):
     for character_sprite in entity_manager.far_proximity_character_list:
         hero = entity_manager.hero
         
-        if not (character_sprite.is_dead or character_sprite.is_overkilled):
+        if not (character_sprite.is_dead or character_sprite.is_overkilled or getattr(character_sprite, "is_sinking", False)):
             enemy_angle = util.get_total_angle(hero.map_position, character_sprite.map_position)
             mouse_angle = util.get_total_angle((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))   
-            left_margin_angle = enemy_angle + melee_hit_angle_margin
-            right_margin_angle = enemy_angle - melee_hit_angle_margin
+            left_margin_angle = enemy_angle + arc_margin
+            right_margin_angle = enemy_angle - arc_margin
 
-            if mouse_angle > 360 - melee_hit_angle_margin and enemy_angle < melee_hit_angle_margin:
+            if mouse_angle > 360 - arc_margin and enemy_angle < arc_margin:
                 left_margin_angle += 360
                 right_margin_angle += 360
-            elif mouse_angle < melee_hit_angle_margin and enemy_angle > 360 - melee_hit_angle_margin:
+            elif mouse_angle < arc_margin and enemy_angle > 360 - arc_margin:
                 left_margin_angle -= 360
                 right_margin_angle -= 360
 
-            if left_margin_angle > mouse_angle > right_margin_angle and util.elipses_intersect(hero.map_position,character_sprite.map_position,hero.melee_range,character_sprite.size):
+            melee_range = hero.melee_range[0] * reach, hero.melee_range[1] * reach
+            if left_margin_angle > mouse_angle > right_margin_angle and util.elipses_intersect(hero.map_position,character_sprite.map_position,melee_range,character_sprite.size):
                 hit_monsters.append(character_sprite)
 
     if hit_monsters:
         sound_player.play_melee_attack_sound(PLAYER, HIT)
         
+        hero = entity_manager.hero
         for monster in hit_monsters:
-            monster.take_damage(damage)
+            monster.take_damage(damage, heavy=heavy)
+            direction = monster.map_position[0] - hero.map_position[0], monster.map_position[1] - hero.map_position[1]
+            monster.apply_knockback(direction, HEAVY_KNOCKBACK_PX if heavy else LIGHT_KNOCKBACK_PX, heavy)
     else:
         sound_player.play_melee_attack_sound(PLAYER, MISS)
 
@@ -46,6 +51,17 @@ def attack_monsters_with_ranged_weapon(weapon, damage_modifer):
     launch_projectile(entity_manager.hero.tile_index, entity_manager.hero.map_position, angle, weapon, PLAYER, damage_modifer)
     sound_player.play_ranged_attack_sound(weapon.NAME)
     entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
+
+def launch_alt_projectile(projectile_name, weapon, damage_mult):
+    """Hero alt attack: launch a named projectile at the cursor, damage (weapon + ranged modifier) x damage_mult."""
+    hero = entity_manager.hero
+    angle = util.get_total_angle(player_position, pygame.mouse.get_pos())
+    damage = (weapon.damage + hero.ranged_damage_modifier) * damage_mult
+    new_projectile = Projectile(hero.tile_index, hero.map_position, damage, angle, projectile_name, PLAYER)
+    entity_manager.put_projectile_in_matrices_and_lists(new_projectile)
+    sound_player.play_ranged_attack_sound(weapon.NAME)
+    entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
+    return new_projectile
 
 def attack_player_with_melee_attack(monster, weapon):
     hero = entity_manager.hero

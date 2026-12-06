@@ -1,4 +1,6 @@
 import pygame
+import pygame.sndarray
+import numpy as np
 import random
 from utilities import level_painter
 from utilities.constants import *
@@ -12,6 +14,16 @@ ambient_sound_timer = 0
 
 pygame.mixer.pre_init(48000, -16, 1, 512)
 pygame.mixer.init()
+
+def load_boosted_sound(path, gain):
+    """Load a recording that is quiet next to the rest and amplify its samples by `gain` (in memory, the file is left
+    alone). Peaks are soft-limited (tanh), so a boost never clips harshly. The Sound volume can't do this: it tops
+    out at 1.0, which the SFX volume alone already reaches from about 0.4 up."""
+    sound = pygame.mixer.Sound(path)
+    samples = pygame.sndarray.array(sound)
+    peak = np.iinfo(samples.dtype).max
+    boosted = np.tanh(samples.astype(np.float32) / peak * gain) * peak
+    return pygame.sndarray.make_sound(boosted.astype(samples.dtype))
 
 ###Music
 the_winnowing_hall = 'sounds/music/The_Winnowing_Hall.mp3'
@@ -96,6 +108,13 @@ spell_chant_sound = pygame.mixer.Sound('sounds/effects/SPELL_CHANT.wav')
 puzzle_solved_sound = pygame.mixer.Sound('sounds/effects/PUZSLV.wav')
 hmm_sound = pygame.mixer.Sound('sounds/effects/FGTHMM.wav')
 
+#Black hole (necrolight alt)
+black_hole_open_sound = load_boosted_sound('sounds/heretic/TELEPT.WAV', 3)
+black_hole_hum_sound = load_boosted_sound('sounds/heretic/WIND.WAV', 6)      #3.4 s (a very quiet recording), played twice (outlasts the 4 s hole, ends by
+                                                                             #itself if the hole vanishes early); faded out on collapse
+black_hole_absorb_sound = load_boosted_sound('sounds/heretic/LOBPOW.WAV', 3)  #already at full scale: louder via soft limiting
+black_hole_collapse_sound = pygame.mixer.Sound('sounds/heretic/SORDEXP.WAV')
+
 #Narrator
 game_too_long_sound = pygame.mixer.Sound('sounds/narrator/GAME1.wav')
 ready_to_die_sound = pygame.mixer.Sound('sounds/narrator/READY1.wav')
@@ -127,6 +146,7 @@ all_sounds = [menu_select, menu_push, menu_new_game,
               bishop_noise1_sound,bishop_noise2_sound,bishop_pain_sound,bishop_death_sound,bishop_overkill_sound,bishop_atkprep_sound,bishop_tele_blur_sound,
               lich_noise1_sound, lich_noise2_sound, lich_pain_sound, lich_death_sound,
               portal_open_sound, spell_chant_sound, puzzle_solved_sound, hmm_sound,
+              black_hole_open_sound, black_hole_hum_sound, black_hole_absorb_sound, black_hole_collapse_sound,
               game_too_long_sound, ready_to_die_sound,
               water_drop1_sound, water_drop2_sound, rocks1_sound, rocks2_sound, lava1_sound, lava2_sound]
 
@@ -198,6 +218,28 @@ def play_menu_push_sound(new_game=False):
         menu_new_game.play()
     else:
         menu_push.play()
+
+def play_black_hole_open_sound():
+    black_hole_open_sound.stop()
+    black_hole_open_sound.play()
+    black_hole_hum_sound.stop()
+    black_hole_hum_sound.play(loops=1)
+
+def play_black_hole_absorb_sound():
+    black_hole_absorb_sound.stop()
+    black_hole_absorb_sound.play()
+
+def stop_black_hole_hum():
+    black_hole_hum_sound.fadeout(250)
+
+def play_black_hole_collapse_sound(fed):
+    stop_black_hole_hum()
+    if fed:
+        black_hole_collapse_sound.stop()
+        black_hole_collapse_sound.play()
+    else:
+        necrolight_hit_sound.stop()  #an unfed hole just fizzles out
+        necrolight_hit_sound.play()
 
 def set_volume_for_all_sfx(volume):
     for sound in all_sounds:

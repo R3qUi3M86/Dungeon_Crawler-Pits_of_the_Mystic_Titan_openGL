@@ -20,6 +20,9 @@ class Pathfinder:
         
         if self.matrix[entity_manager.hero.tile_index[0]][entity_manager.hero.tile_index[1]] == 0:
             new_end_tile_index = self.get_alternative_tile()
+            if new_end_tile_index is None:
+                self.path = []
+                return
             end_grid = self.grid.node(new_end_tile_index[1], new_end_tile_index[0])
         else:
             end_grid = self.grid.node(entity_manager.hero.tile_index[1], entity_manager.hero.tile_index[0])
@@ -40,4 +43,6 @@ class Pathfinder:
             if self.matrix[tile_index[0]][tile_index[1]] == 1:
                 fitered_tile_indices.append(tile_index)
 
+        if not fitered_tile_indices:
+            return None
         return random.choice(fitered_tile_indices)

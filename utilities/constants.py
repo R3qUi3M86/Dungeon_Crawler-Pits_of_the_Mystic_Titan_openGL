@@ -169,6 +169,8 @@ SPIKE_BALL = "spike ball"
 SPIKE_SHARD = "spike shard"
 WHIRLWIND = "whirlwind"
 RED_ORB = "red orb"
+PIERCING_BOLT = "piercing bolt"  #crossbow alt (charged shot): reuses the bolt's art and sounds
+BLACK_HOLE_BALL = "black hole ball"  #necrolight alt: a necro ball that opens into a black hole
 
 PROJECTILE_DICT = {EMERALD_CROSSBOW:CROSSBOW_BOLT,
                    NECROLIGHT:NECRO_BALL, 
@@ -228,4 +230,9 @@ FLYING = "Flying"
 TELEPORT_BLUR = "Teleport Blur"
 SUMMON_MONSTER = "Summon Monster"
 
-
+#Knockback physics (combat-feel): ground px a hit pushes or launches a monster, and the damage of a slam
+LIGHT_KNOCKBACK_PX = 20
+HEAVY_KNOCKBACK_PX = 120
+SLAM_DAMAGE = 3
+STUN_BONUS_MULT = 1.5  #hero projectiles hitting a stunned monster
+SECONDS_PER_FRAME = 0.01667  #t_ctrl.dt is about 1 per frame at 60 fps: timer += SECONDS_PER_FRAME * dt counts seconds
