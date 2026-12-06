@@ -3,7 +3,7 @@ project: Pits of the Mystic Titan (OpenGL port)
 version: 1
 status: draft                    # draft | active | locked
 created: 2026-12-03
-updated: 2026-12-04
+updated: 2026-12-07
 prd_version: —
 main_goal: market-feedback       # "validate the fun fast" — feedback = the developer's own play-testing
 top_blocker: decisions
@@ -212,7 +212,7 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 
 1. **Run structure: how many floors per run, and where do the four handcrafted maps and the boss floor sit?** — Owner: user. Block: S-07 (also shapes S-01's score and S-02's difficulty curve).
 2. **Does anything carry over between runs (unlocks, starting weapons), or is every run a clean start?** — Owner: user. Block: roadmap-wide (decides whether a follow-up milestone is needed; parked for now).
-3. **Should the open `hit-flash-variants` change be finished before this milestone starts?** — Owner: user. Block: none (it touches combat feel, not these slices).
+3. ~~**Should the open `hit-flash-variants` change be finished before this milestone starts?**~~ — **Answered 2026-12-07: yes.** Finished first: archived at `context/archive/2026-12-03-hit-flash-variants/`, merged to `main` in PR #1.
 
 ## Parked
 
