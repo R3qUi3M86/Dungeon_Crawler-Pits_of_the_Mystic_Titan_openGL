@@ -41,6 +41,8 @@ DASH_ATTACK = (1.2, 2, 40, True, 1.3, True, 0)  #attacking out of a dash: a heav
 DASH_ATTACK_GRACE = 0.15  #s after a dash in which a fresh press still lunges
 LUNGE_SPEED = 6.0         #px per frame at the lunge start, decaying to 0
 LUNGE_DURATION = 0.15     #s (also the duration of a sword swing's forward step)
+LIGHT_KNOCKBACK_DURATION = 0.12  #s, hero pushed by a hit (as monsters)
+HEAVY_KNOCKBACK_DURATION = 0.25  #s
 FOLLOWUP_AIM_ANGLE = 35   #degrees: a stunned monster this close to the aim allows a weapon-swap follow-up
 FOLLOWUP_RANGE = 400      #ground px
 
@@ -207,6 +209,10 @@ class Hero(pygame.sprite.Sprite):
         self.lunge_vector = 0,0
         self.lunge_timer = 0
         self.followup_used = False     #one free swap follow-up per combo window or per new stun
+        #Knockback (e.g. a black hole collapse): overrides walking, dashing and lunging while it lasts
+        self.knockback_vector = 0,0
+        self.knockback_timer = 0
+        self.knockback_duration = LIGHT_KNOCKBACK_DURATION
 
     #Update functions
     def update(self):
@@ -272,7 +278,7 @@ class Hero(pygame.sprite.Sprite):
                 if projectile.launched_by == MONSTER:
                     collision_manager.projectile_vs_entity_collision(projectile)
 
-            if not self.is_living or self.has_collided or (abs(traveled_distance_x) >= abs(frame_travel_x) and abs(traveled_distance_y) >= abs(frame_travel_y)):
+            if (not self.is_living and self.knockback_timer <= 0) or self.has_collided or (abs(traveled_distance_x) >= abs(frame_travel_x) and abs(traveled_distance_y) >= abs(frame_travel_y)):
                 break
 
         if self.is_dashing and self.has_collided:
@@ -594,6 +600,8 @@ class Hero(pygame.sprite.Sprite):
         step = SECONDS_PER_FRAME * t_ctrl.dt
         if self.lunge_timer > 0:
             self.lunge_timer = max(self.lunge_timer - step, 0)
+        if self.knockback_timer > 0:
+            self.knockback_timer = max(self.knockback_timer - step, 0)
         if self.attack_pressed and (self.combo_window_timer > 0 or (self.is_attacking and self.has_attacked)):
             self.combo_queued = True  #a press during the swing's follow-through or in the window continues the chain
         if self.combo_window_timer > 0 and not self.is_attacking:
@@ -661,6 +669,31 @@ class Hero(pygame.sprite.Sprite):
         self.combo_window_timer = 0
         self.start_swing(DASH_ATTACK)
 
+    def apply_knockback(self, direction, distance, heavy=False):
+        """Push the hero along a map-space direction (any length) by `distance` ground px, decaying to 0 like a monster
+        knockback. It cuts a dash or lunge short; a heavy push also cancels a melee swing. A hero the hit just killed
+        (dying or overkilled) still flies: the body slides during the death animation."""
+        if self.is_dead:
+            return
+        ground_x = direction[0]
+        ground_y = direction[1] / GROUND_SQUASH_Y
+        length = math.hypot(ground_x, ground_y)
+        if length == 0:
+            return
+        duration = HEAVY_KNOCKBACK_DURATION if heavy else LIGHT_KNOCKBACK_DURATION
+        initial_speed = 2 * distance / (duration * 60)  #linear decay to 0 covers `distance` over `duration`
+        self.knockback_vector = ground_x / length * initial_speed, ground_y / length * initial_speed * GROUND_SQUASH_Y
+        self.knockback_duration = duration
+        self.knockback_timer = duration
+        self.end_dash(collided=True)  #no free flow into walking afterwards
+        self.lunge_timer = 0
+        if heavy and self.is_attacking and self.selected_weapon in MELEE_WEAPONS:
+            self.cancel_melee_attack()
+
+    def get_knockback_vector(self):
+        decay = self.knockback_timer / self.knockback_duration
+        return self.knockback_vector[0] * decay, self.knockback_vector[1] * decay
+
     def get_lunge_vector(self):
         decay = self.lunge_timer / LUNGE_DURATION
         return self.lunge_vector[0] * decay, self.lunge_vector[1] * decay
@@ -709,6 +742,7 @@ class Hero(pygame.sprite.Sprite):
         self.followup_used = False
         self.reset_combo()
         self.lunge_timer = 0
+        self.knockback_timer = 0
         self.iframe_timer = 0
         self.dash_cooldown_timer = DASH_COOLDOWN
 

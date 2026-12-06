@@ -34,15 +34,18 @@ PROJECTILE_IMPACT_LIGHT_DICT = {RED_ORB: (420, 1.7), NECRO_BALL: (380, 1.6), BLA
                                 CROSSBOW_BOLT: (120, 0.95), PIERCING_BOLT: (200, 1.25)}
 IMPACT_FLASH_PEAK = 0.15
 #Black hole (necrolight alt): the ball opens on impact or after BLACK_HOLE_MAX_TRAVEL and pulls monsters towards its core
-#for BLACK_HOLE_DURATION, then collapses with a heavy outward launch in the core. The hole deals no damage of its own:
-#normal necrolight shots fed into it are absorbed, each adding its damage to the collapse and growing the hole (size,
-#pull reach and strength, core). The BLACK_HOLE_* sizes below are the hole fed BLACK_HOLE_FULL_FEEDS shots; unfed it
-#works at BLACK_HOLE_BASE_FACTOR of them, each shot adds an equal step
+#for BLACK_HOLE_DURATION, then collapses with a heavy outward launch in the core. It opens fed with its own ball
+#(BLACK_HOLE_PREFED); normal necrolight shots fed into it are absorbed, each adding its damage to the collapse and growing
+#the hole (size, pull reach and strength, core). The BLACK_HOLE_* sizes below are the hole fed BLACK_HOLE_FULL_FEEDS
+#shots; with no feeds it would work at BLACK_HOLE_BASE_FACTOR of them, each shot adds an equal step
 PROJECTILE_BLACK_HOLE_DICT = {BLACK_HOLE_BALL: True}
 BLACK_HOLE_MAX_TRAVEL = 300     #ground px
 BLACK_HOLE_DURATION = 4.0       #s
 BLACK_HOLE_RADIUS = 550         #ground px: most of the screen
-BLACK_HOLE_CORE = 110           #ground px: the collapse hits everything this close
+BLACK_HOLE_CORE = 110           #ground px: the collapse hits everything this close (full damage + launch)
+BLACK_HOLE_CORE_MIN = 90        #ground px: core floor for a small hole, so it covers the group held around the settle ring
+BLACK_HOLE_FALLOFF_MULT = 2     #x core: outside the core the collapse damage falls off linearly to 0 at this distance
+BLACK_HOLE_HERO_DAMAGE_MULT = 0.5  #the hero takes this share of the collapse damage a monster would take there
 BLACK_HOLE_SETTLE = 30          #ground px: pulled monsters stop here (no jitter at the centre)
 BLACK_HOLE_EASE = 90            #ground px: inside this the pull eases off towards the settle distance
 BLACK_HOLE_PULL_SPEED = 5.0     #ground px per frame (60 fps) before resistance
@@ -54,6 +57,7 @@ BLACK_HOLE_LAUNCH_MULT = 1.5    #x HEAVY_KNOCKBACK_PX for the collapse launch of
 BLACK_HOLE_BASE_FACTOR = 0.25   #unfed hole, as a fraction of the sizes above
 BLACK_HOLE_FULL_FEEDS = 3       #shots fed for factor 1 (the sizes above)
 BLACK_HOLE_MAX_FEEDS = 6        #cap (factor 1.75): keeps the hole on screen
+BLACK_HOLE_PREFED = 1           #feeds the hole opens with (its own ball, paid by the BLACK_HOLE_COST ammo); counts towards the cap
 BLACK_HOLE_ABSORB_MIN = 90      #ground px: shots this close are swallowed even by a small hole, before they reach the
                                 #monsters clumped around its centre
 BLACK_HOLE_GROWTH_RATE = 3.0    #factor per s: how fast the hole swells to its new size after a shot
@@ -376,8 +380,11 @@ class Projectile(pygame.sprite.Sprite):
         self.black_hole_timer = 0
         self.travel_speed = 0,0
         self.delta_travel_speed = 0,0
-        self.black_hole_factor = BLACK_HOLE_BASE_FACTOR
-        self.shader_effect = [0, 0, BLACK_HOLE_BASE_FACTOR, BLACK_HOLE_EFFECT]
+        #it opens already fed with its own shot (BLACK_HOLE_PREFED feeds, the ball's damage): never a dud
+        self.black_hole_feeds = BLACK_HOLE_PREFED
+        self.black_hole_stored_damage = self.damage * BLACK_HOLE_PREFED
+        self.black_hole_factor = self.get_black_hole_target_factor()
+        self.shader_effect = [0, 0, self.black_hole_factor, BLACK_HOLE_EFFECT]
         sound_player.play_black_hole_open_sound()
 
     def absorb_necro_shots(self):
@@ -424,11 +431,22 @@ class Projectile(pygame.sprite.Sprite):
                 vector = 0,0
             monster.apply_black_hole_pull(vector)
 
+    def get_collapse_damage(self, distance, core, falloff_edge):
+        """Collapse damage at a ground distance: the full stored damage in the core, then a linear falloff to 0 at
+        falloff_edge."""
+        if distance <= core:
+            return self.black_hole_stored_damage
+        if distance >= falloff_edge:
+            return 0
+        return int(round(self.black_hole_stored_damage * (falloff_edge - distance) / (falloff_edge - core)))
+
     def collapse_black_hole(self, factor):
         """The hole collapses. Fed: the stored damage and a heavy outward launch for every monster in the core (walls,
-        monsters and lava do the rest), breakables in the core shatter. Unfed it only lets go. Then the usual
-        disintegration with a big flash."""
-        core = BLACK_HOLE_CORE * factor
+        monsters and lava do the rest), breakables in the core shatter. Out to BLACK_HOLE_FALLOFF_MULT x core, monsters
+        take a share of the damage falling off with distance (no launch). The hero takes half of it and a push. Unfed
+        it only lets go. Then the usual disintegration with a big flash."""
+        core = max(BLACK_HOLE_CORE * factor, BLACK_HOLE_CORE_MIN)
+        falloff_edge = core * BLACK_HOLE_FALLOFF_MULT
         fed = self.black_hole_feeds > 0
         #launch strength grows with every shot fed: BLACK_HOLE_FULL_FEEDS shots give the full launch
         launch_px = HEAVY_KNOCKBACK_PX * BLACK_HOLE_LAUNCH_MULT * self.black_hole_feeds / BLACK_HOLE_FULL_FEEDS
@@ -442,12 +460,32 @@ class Projectile(pygame.sprite.Sprite):
             ground_y = (monster.map_position[1] - self.map_position[1]) / GROUND_SQUASH
             distance = math.hypot(ground_x, ground_y)
             if distance > core:
+                #falloff ring: damage only (no launch), full at the core edge down to 0 at falloff_edge
+                damage = self.get_collapse_damage(distance, core, falloff_edge)
+                if damage > 0:
+                    monster.take_damage(damage)
                 continue
             if distance < 1:
                 angle = random.uniform(0, 2 * math.pi)  #dead centre: apply_knockback ignores a zero direction
                 ground_x, ground_y = math.cos(angle), math.sin(angle)
             monster.take_damage(self.black_hole_stored_damage, heavy=True)
             monster.apply_knockback((ground_x, ground_y * GROUND_SQUASH), launch_px, True)
+        hero = entity_manager.hero
+        if fed and hero.is_living and not hero.is_dead and not hero.is_invulnerable():
+            #the hero is not spared (dash i-frames protect): BLACK_HOLE_HERO_DAMAGE_MULT of the damage, launched like a
+            #monster in the core, a light push in the falloff ring
+            ground_x = hero.map_position[0] - self.map_position[0]
+            ground_y = (hero.map_position[1] - self.map_position[1]) / GROUND_SQUASH
+            distance = math.hypot(ground_x, ground_y)
+            if distance < falloff_edge:
+                damage = int(round(self.get_collapse_damage(distance, core, falloff_edge) * BLACK_HOLE_HERO_DAMAGE_MULT))
+                if damage > 0:
+                    hero.take_damage(damage)  #may kill: the push below still throws the body
+                if distance < 1:
+                    angle = random.uniform(0, 2 * math.pi)
+                    ground_x, ground_y = math.cos(angle), math.sin(angle)
+                in_core = distance <= core
+                hero.apply_knockback((ground_x, ground_y * GROUND_SQUASH), launch_px if in_core else LIGHT_KNOCKBACK_PX, in_core)
         if fed:
             for item in entity_manager.far_proximity_item_list:
                 if getattr(item, "is_destructible", False) and not item.is_falling_apart and not item.is_destroyed:

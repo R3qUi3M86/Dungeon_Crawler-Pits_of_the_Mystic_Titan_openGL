@@ -51,7 +51,13 @@ def get_player_wsad_input():
     keys = pygame.key.get_pressed()
 
     hero_can_move = entity_manager.hero.is_living and not collision_manager.moving_to_next_level and not cutscene_manager.playing_cutscene
-    if hero_can_move and entity_manager.hero.is_dashing:
+    if (entity_manager.hero.knockback_timer > 0 and not collision_manager.moving_to_next_level
+            and not cutscene_manager.playing_cutscene):
+        #pushed by a hit (black hole collapse): overrides dashing and walking until it decays; also throws a hero the
+        #hit just killed, so the body slides during the death animation
+        entity_manager.hero.speed_scalar = 0,0
+        entity_manager.hero.speed_vector = entity_manager.hero.get_knockback_vector()
+    elif hero_can_move and entity_manager.hero.is_dashing:
         #the dash overrides walking; walking resumes from standstill when it ends
         entity_manager.hero.speed_scalar = 0,0
         entity_manager.hero.speed_vector = entity_manager.hero.dash_vector
