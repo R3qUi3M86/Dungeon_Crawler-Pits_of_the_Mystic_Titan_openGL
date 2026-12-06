@@ -1,7 +1,7 @@
 ---
 change_id: hit-flash-variants
 title: Hit flash variants - softer, longer, red for the hero, scaled by hit strength
-status: implemented
+status: impl_reviewed
 created: 2026-12-03
 updated: 2026-12-07
 archived_at: null

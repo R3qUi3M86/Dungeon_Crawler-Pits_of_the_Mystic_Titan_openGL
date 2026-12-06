@@ -13,11 +13,12 @@ Today every hit makes the target flash solid white for 120 ms. It's easy to miss
 ## Desired End State
 
 - Monsters flash white:
-  - Light hits: soft (0.5 peak, 180 ms).
-  - Heavy hits: stronger (0.75, 260 ms).
-  - Kills: strongest (0.9, 300 ms).
+  - Light hits: soft (0.35 peak, 150 ms).
+  - Heavy hits: stronger (0.85, 320 ms).
+  - Kills: strongest (0.95, 380 ms).
+  - Each tier holds at its peak for as long as its hit-stop (50 / 90 / 110 ms); see the plan's post-playtest addendum.
 - The hero flashes blood red. A hit worth 25% or more of max health gives the strongest flash (0.9, 320 ms); smaller hits scale down to 0.4 and 220 ms.
-- Flashes hold at their peak for 40 ms, then ease out.
+- The hero's flash holds at its peak for 40 ms; every flash then eases out.
 - A weaker hit never cuts a stronger flash short.
 
 ## Key Decisions Made

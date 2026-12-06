@@ -169,6 +169,20 @@ There's one extra varying and one extra `mix` per fragment, and nothing new per 
 - Colour channel conventions: `context/archive/2026-12-03-combat-changes/plan.md`
 - `utilities/feedback.py:39-76`, `utilities/shader.py:92,441`, `entities/characters/player.py:731`
 
+## Addendum: Post-Playtest Tuning (2026-12-07)
+
+After the first playtest, heavy and light hits were too hard to tell apart, so the monster tiers were changed:
+
+| Hit | Peak | Hold at peak | Total length |
+| --- | --- | --- | --- |
+| Light | 0.35 | 50 ms (`HITSTOP_HIT_MS`) | 150 ms |
+| Heavy | 0.85 | 90 ms (`HITSTOP_HEAVY_MS`) | 320 ms |
+| Kill | 0.95 | 110 ms (`HITSTOP_KILL_MS`) | 380 ms |
+
+- `flash()` takes a `hold_ms` argument (default `FLASH_HOLD_MS = 40`, still used by the hero), and `flashes` entries carry it as a fifth field.
+- Each monster tier holds at its peak for as long as its hit-stop, so a heavy flash stays fully lit through the whole freeze while a light one is already fading.
+- From the implementation review (F3): player projectiles hitting a monster now pass `heavy=projectile_sprite.is_heavy` (`utilities/collision_manager.py`), so necro balls and charged piercing bolts get the heavy flash, hit-stop and shake, matching their heavy knockback.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.

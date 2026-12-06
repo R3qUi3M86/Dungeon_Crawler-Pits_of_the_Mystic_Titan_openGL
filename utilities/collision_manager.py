@@ -154,9 +154,11 @@ def projectile_vs_entity_collision(projectile_sprite):
                 projectile_sprite.direct_hit_target = character
                 if projectile_sprite.opens_black_hole:
                     continue  #the black hole ball only opens on a monster: no damage, no push (its damage comes from fed shots)
-                character.take_damage(damage)
                 if character.TYPE == MONSTER and projectile_sprite.launched_by == PLAYER:
+                    character.take_damage(damage, heavy=projectile_sprite.is_heavy)  #heavy shots: heavy flash, hit-stop and shake
                     character.apply_knockback(projectile_sprite.travel_speed, projectile_knockback_px(projectile_sprite), projectile_sprite.is_heavy)
+                else:
+                    character.take_damage(damage)  #the hero (take_damage has no heavy) or a monster hit by a monster's shot
 
     if projectile_sprite.NAME is not WHIRLWIND:
         for item in projectile_sprite.direct_proximity_coolidable_items:
