@@ -257,6 +257,14 @@ class Hero(pygame.sprite.Sprite):
         reach = self.stats.get("melee_reach")
         self.melee_range = self.x_melee_range * reach, self.y_melee_range * reach
 
+        #owned hero weapons (a weapon picked up later gets its values on pickup: entity_manager.give_item_to_player)
+        for weapon_name in HERO_WEAPONS:
+            weapon = self.weapons[weapon_name]
+            if weapon:
+                weapon.damage = self.stats.get_weapon(weapon_name, "damage")
+                weapon.attack_speed = self.stats.get_weapon(weapon_name, "attack_speed")
+                weapon.use_cooldown_limit = self.stats.get_weapon(weapon_name, "cooldown")
+
     #Update functions
     def update(self):
         self.increment_all_items_cooldown()

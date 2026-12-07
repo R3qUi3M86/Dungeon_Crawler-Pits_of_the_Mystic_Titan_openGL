@@ -297,30 +297,30 @@ None: no saved data. Old constants remain as the base values, so reverting is a 
 
 #### Automated
 
-- [x] 1.1 All touched files compile
-- [x] 1.2 Headless stats-rules check passes
+- [x] 1.1 All touched files compile — 5f50fe5
+- [x] 1.2 Headless stats-rules check passes — 5f50fe5
 
 #### Manual
 
-- [x] 1.3 Without K, a new game plays exactly as before
-- [x] 1.4 K ON: full heal to 45 max, faster walk, longer sword reach; console prints values
-- [x] 1.5 K OFF: max HP back to 25 with clamp; speed and reach normal
-- [x] 1.6 Modifiers persist to the next level and reset on a new game
-- [x] 1.7 K while dead does not revive the hero
+- [x] 1.3 Without K, a new game plays exactly as before — 5f50fe5
+- [x] 1.4 K ON: full heal to 45 max, faster walk, longer sword reach; console prints values — 5f50fe5
+- [x] 1.5 K OFF: max HP back to 25 with clamp; speed and reach normal — 5f50fe5
+- [x] 1.6 Modifiers persist to the next level and reset on a new game — 5f50fe5
+- [x] 1.7 K while dead does not revive the hero — 5f50fe5
 
 ### Phase 2: Hero weapon stats
 
 #### Automated
 
-- [ ] 2.1 Touched files compile
+- [x] 2.1 Touched files compile
 
 #### Manual
 
-- [ ] 2.2 Without K, all three weapons feel as before (except the documented 4 → 4.5 case)
-- [ ] 2.3 Monsters hit as hard and as often as before
-- [ ] 2.4 K ON: crossbow double damage, faster necrolight, faster sword
-- [ ] 2.5 K ON before picking up the crossbow applies on pickup
-- [ ] 2.6 K OFF: weapons back to normal
+- [x] 2.2 Without K, all three weapons feel as before (except the documented 4 → 4.5 case)
+- [x] 2.3 Monsters hit as hard and as often as before
+- [x] 2.4 K ON: crossbow double damage, faster necrolight, faster sword
+- [x] 2.5 K ON before picking up the crossbow applies on pickup
+- [x] 2.6 K OFF: weapons back to normal
 
 ### Phase 3: Alt-attack stats
 

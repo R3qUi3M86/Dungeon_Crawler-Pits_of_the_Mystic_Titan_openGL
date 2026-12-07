@@ -1044,6 +1044,7 @@ def give_item_to_player(item, notify=True):
             hero.ammo[item.NAME] = 200
         if not hero.weapons[item.NAME]:
             hero.weapons[item.NAME] = item
+            hero.apply_stats()  #run-stat modifiers taken before the pickup apply to the new weapon
     
     elif item.is_ammo:
         hero.ammo[item.ammo_type] += item.ammo

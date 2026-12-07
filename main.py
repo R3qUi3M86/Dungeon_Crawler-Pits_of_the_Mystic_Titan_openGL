@@ -298,7 +298,10 @@ def print_render_stats():
 TEST_BUILD_SOURCE = "debug:test-build"
 TEST_BUILD = [("max_health", 20, 0),
               ("move_speed", 0, 0.4),
-              ("melee_reach", 0, 0.5)]
+              ("melee_reach", 0, 0.5),
+              ((EMERALD_CROSSBOW, "damage"), 0, 1.0),
+              ((NECROLIGHT, "cooldown"), 0, -0.5),
+              ((SWORD, "attack_speed"), 0, 0.3)]
 
 def toggle_test_build():
     stats = entity_manager.hero.stats
@@ -411,7 +414,7 @@ def start_new_game():
     feedback.reset()
     entity_manager.create_new_player()
     play_music(0)
-    level_painter.level_layout = level_painter.levels[0] #if SMOKE_FRAMES else level_painter.levels[0] #smoke run uses the test map showcase; level_painter.levels[0] #level_painter.levels[2]  #
+    level_painter.level_layout = level_painter.test_map #if SMOKE_FRAMES else level_painter.levels[0] #smoke run uses the test map showcase
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()

@@ -150,7 +150,7 @@ def projectile_vs_entity_collision(projectile_sprite):
                     projectile_sprite.has_impacted = True
                 damage = projectile_sprite.damage
                 if getattr(character, "is_stunned", False) and projectile_sprite.launched_by == PLAYER:
-                    damage = int(round(damage * STUN_BONUS_MULT))  #shots on a stunned monster: the swap follow-up pays off
+                    damage = damage * STUN_BONUS_MULT  #shots on a stunned monster: the swap follow-up pays off
                 projectile_sprite.direct_hit_target = character
                 if projectile_sprite.opens_black_hole:
                     continue  #the black hole ball only opens on a monster: no damage, no push (its damage comes from fed shots)

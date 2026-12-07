@@ -770,7 +770,7 @@ class Monster(pygame.sprite.Sprite):
             return  #already going under in the lava: out of the fight
         if not self.is_summoned:
             if self.is_recovering:
-                damage = int(round(damage * RECOVERY_DAMAGE_MULT))  #punished while open after its strike
+                damage = damage * RECOVERY_DAMAGE_MULT  #punished while open after its strike
             self.health -= damage
             if with_feedback:
                 feedback.monster_hit(self, killed=self.health <= 0, heavy=heavy)
