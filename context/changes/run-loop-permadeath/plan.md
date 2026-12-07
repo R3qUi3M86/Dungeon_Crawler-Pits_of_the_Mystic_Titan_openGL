@@ -377,11 +377,11 @@ Text textures are re-rendered only when a string changes (screen open), not per 
 
 #### Automated
 
-- [x] 4.1 Touched files compile
+- [x] 4.1 Touched files compile — aed7854
 
 #### Manual
 
-- [x] 4.2 Each start map loads correctly (music, boss cutscene, test map)
-- [x] 4.3 Practice runs are not saved
-- [x] 4.4 New run and map select remember the chosen start
-- [x] 4.5 Back / ESC and the top-5 display work
+- [x] 4.2 Each start map loads correctly (music, boss cutscene, test map) — aed7854
+- [x] 4.3 Practice runs are not saved — aed7854
+- [x] 4.4 New run and map select remember the chosen start — aed7854
+- [x] 4.5 Back / ESC and the top-5 display work — aed7854
