@@ -609,11 +609,53 @@ void DiscardTransparent(vec4 texel){
     }
 }
 
+vec4 Over(vec4 dst, vec3 src_rgb, float src_a){ //straight-alpha 'src over dst'
+    float out_a = src_a + dst.a * (1.0 - src_a);
+    if (out_a <= 0.0){
+        return vec4(0.0);
+    }
+    vec3 rgb = (src_rgb * src_a + dst.rgb * dst.a * (1.0 - src_a)) / out_a;
+    return vec4(rgb, out_a);
+}
+
+//Runic menu text (effect 3), styled like the pre-made menu text images. The texture comes from utilities/runic_glyphs.py:
+//A = glyph, R = blurred glyph (height map: rounded, tube-like strokes), G = soft drop shadow. Lit from the top-left.
+//highlight (0..1, linear in time) = hover glow: eased (slow start), spreading from the middle of the text outward,
+//from the idle palette to flat bright cyan. palette: 0 = button (slate), 1 = title (teal-steel). uv.y = 1 is the top.
+vec4 RunicText(float highlight, float palette){
+    vec2 px = 1.0 / vec2(textureSize(s_texture, 0).xy);
+    vec4 maps = texture(s_texture, vec3(v_texture, z_texture0));
+    float gx = texture(s_texture, vec3(v_texture + vec2(px.x, 0.0), z_texture0)).r - texture(s_texture, vec3(v_texture - vec2(px.x, 0.0), z_texture0)).r;
+    float gy = texture(s_texture, vec3(v_texture + vec2(0.0, px.y), z_texture0)).r - texture(s_texture, vec3(v_texture - vec2(0.0, px.y), z_texture0)).r;
+
+    float facing = (gx - gy) * 0.7071;  //slope facing the top-left light: > 0 lit edge, < 0 shaded edge
+    float lit = 1.0 + clamp(facing * 2.0, -0.18, 0.40);  //bounded bevel (measured: shaded edge ~0.8x, lit edge ~1.35x)
+    float vertical = mix(0.90, 1.06, smoothstep(0.2, 0.85, v_texture.y));
+    float edge = mix(0.96, 1.0, smoothstep(0.1, 0.45, maps.r));
+
+    float from_middle = abs(v_texture.x - 0.5) * 2.0;
+    float glow = pow(clamp(highlight * 1.25 - from_middle * 0.25, 0.0, 1.0), 3.0);
+    vec3 idle = palette > 0.5 ? vec3(96.0, 126.0, 140.0) / 255.0 : vec3(80.0, 89.0, 105.0) / 255.0;
+    vec3 base = mix(idle, vec3(134.0, 208.0, 214.0) / 255.0, glow);
+    float shading = 1.0 + (lit - 1.0) * mix(1.0, 0.5, glow);  //the lit glow is flatter
+    edge = edge + (1.0 - edge) * glow * 0.5;
+    vec3 fill = clamp(base * shading * vertical * edge, 0.0, 1.0);
+
+    vec4 col = vec4(0.0, 0.0, 0.0, maps.g);
+    col = Over(col, fill, maps.a);
+    col.a *= v_color.a;
+    return col;
+}
+
 void main()
 {
     float effectNo = effect_params[0];
     vec4 texel = texture(s_texture, vec3(v_texture, z_texture0));
     texel = SetAlpha(texel);
+
+    if (effectNo == 3){
+        texel = RunicText(effect_params[1], effect_params[2]);
+    }
     
     if (effectNo == 1){
         texel = OverlayTexture(texel, GetTexture(z_texture1));

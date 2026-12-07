@@ -331,31 +331,31 @@ Text textures are re-rendered only when a string changes (screen open), not per 
 
 #### Automated
 
-- [x] 1.1 Touched files compile
-- [x] 1.2 Headless score / top-5 / ranked-rule check passes
-- [x] 1.3 No nested main_game_loop() call remains
+- [x] 1.1 Touched files compile — 9d69f1b
+- [x] 1.2 Headless score / top-5 / ranked-rule check passes — 9d69f1b
+- [x] 1.3 No nested main_game_loop() call remains — 9d69f1b
 
 #### Manual
 
-- [x] 1.4 New Game starts on Floor 1
-- [x] 1.5 Floors 1→4 load in place with a working HUD and boss bar
-- [x] 1.6 Death lingers, fades, prints the summary and returns to the main menu
-- [x] 1.7 Repeated deaths: no slowdown; top-5 saved and kept across relaunch
-- [x] 1.8 P during the linger cancels the death
-- [x] 1.9 Leave Game saves nothing
-- [x] 1.10 Win ends in a summary with the +5000 bonus
+- [x] 1.4 New Game starts on Floor 1 — 9d69f1b
+- [x] 1.5 Floors 1→4 load in place with a working HUD and boss bar — 9d69f1b
+- [x] 1.6 Death lingers, fades, prints the summary and returns to the main menu — 9d69f1b
+- [x] 1.7 Repeated deaths: no slowdown; top-5 saved and kept across relaunch — 9d69f1b
+- [x] 1.8 P during the linger cancels the death — 9d69f1b
+- [x] 1.9 Leave Game saves nothing — 9d69f1b
+- [x] 1.10 Win ends in a summary with the +5000 bonus — 9d69f1b
 
 ### Phase 2: Runic text rendering
 
 #### Automated
 
-- [ ] 2.1 Touched files compile
+- [x] 2.1 Touched files compile
 
 #### Manual
 
-- [ ] 2.2 Shader compiles; existing menus, cursor and fade unchanged
-- [ ] 2.3 Sample text matches the runic image style; sample button hover works
-- [ ] 2.4 In-game HUD unchanged
+- [x] 2.2 Shader compiles; existing menus, cursor and fade unchanged
+- [x] 2.3 Sample text matches the runic image style; sample button hover works
+- [x] 2.4 In-game HUD unchanged
 
 ### Phase 3: Results screen
 

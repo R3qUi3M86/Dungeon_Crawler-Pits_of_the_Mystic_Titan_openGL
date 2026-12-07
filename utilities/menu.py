@@ -10,6 +10,7 @@ from sounds import sound_player
 from utilities import fade_overlay
 from utilities import shader
 from utilities.opengl_menu_wraper import GL_wraper
+from utilities.runic_text import RunicText, RunicButton
 
 pygame.init()
 clock = pygame.time.Clock()
@@ -171,6 +172,10 @@ music_slider_pip_w = slider_pip
 music_slider_pip_rect = slider_pip.get_rect()
 music_slider_pip_rect.center = music_slider_bar_rect.center
 
+#TEMP (run-loop-permadeath phase 2): runic text samples on the main menu to judge the look; removed in phase 3
+sample_text: RunicText = None
+sample_button: RunicButton = None
+
 #GL object wraping
 def GL_wrap_menu_objects():
     global menu_bg_w
@@ -201,6 +206,11 @@ def GL_wrap_menu_objects():
     global music_slider_pip_w
 
     global BUTTON_GL_W
+    global sample_text
+    global sample_button
+
+    sample_text = RunicText("Game Paused", 61, (-380, 620))
+    sample_button = RunicButton("New Game", 62, (380, 620))
 
     menu_bg_w = GL_wraper(menu_bg_img_rect, menu_background_texel, None)
     game_title_text_w = GL_wraper(title_rect, game_title_text_texel, None)
@@ -279,6 +289,8 @@ def draw_main_menu_buttons():
     new_game_button_w.draw_object(1000)
     settings_button_w.draw_object(1000)
     quit_button_w.draw_object(1000)
+    sample_text.draw(1000)  #TEMP phase 2 sample
+    sample_button.draw(1000)  #TEMP phase 2 sample
 
 def draw_settings_menu_elements():
     sound_volume_text_w.draw_object(1000)
@@ -736,6 +748,7 @@ def menu():
         #Buttons animation
         if not fade_overlay.fading_out:
             if main_menu:
+                sample_button.update(m_x, m_y)  #TEMP phase 2 sample (hover only)
                 if new_game_rect.collidepoint(m_x, m_y):
                     if BUTTON_ANIM_INDICES[NEW_GAME_BUTTON] == 0:
                         sound_player.play_menu_select_sound()
