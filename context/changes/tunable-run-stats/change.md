@@ -1,9 +1,9 @@
 ---
 change_id: tunable-run-stats
 title: Tunable run stats - hero and weapon numbers in one place that in-run upgrades can modify
-status: planned
+status: implementing
 created: 2026-12-04
-updated: 2026-12-04
+updated: 2026-12-07
 archived_at: null
 ---
 

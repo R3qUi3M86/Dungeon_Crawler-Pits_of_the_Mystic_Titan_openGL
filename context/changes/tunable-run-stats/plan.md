@@ -297,16 +297,16 @@ None: no saved data. Old constants remain as the base values, so reverting is a 
 
 #### Automated
 
-- [ ] 1.1 All touched files compile
-- [ ] 1.2 Headless stats-rules check passes
+- [x] 1.1 All touched files compile
+- [x] 1.2 Headless stats-rules check passes
 
 #### Manual
 
-- [ ] 1.3 Without K, a new game plays exactly as before
-- [ ] 1.4 K ON: full heal to 45 max, faster walk, longer sword reach; console prints values
-- [ ] 1.5 K OFF: max HP back to 25 with clamp; speed and reach normal
-- [ ] 1.6 Modifiers persist to the next level and reset on a new game
-- [ ] 1.7 K while dead does not revive the hero
+- [x] 1.3 Without K, a new game plays exactly as before
+- [x] 1.4 K ON: full heal to 45 max, faster walk, longer sword reach; console prints values
+- [x] 1.5 K OFF: max HP back to 25 with clamp; speed and reach normal
+- [x] 1.6 Modifiers persist to the next level and reset on a new game
+- [x] 1.7 K while dead does not revive the hero
 
 ### Phase 2: Hero weapon stats
 

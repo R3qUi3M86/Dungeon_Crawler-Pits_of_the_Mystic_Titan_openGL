@@ -47,7 +47,7 @@ Pits of the Mystic Titan is a top-down action dungeon crawler whose combat recen
 
 | ID   | Change ID              | Outcome (user can …)                                                        | Prerequisites | PRD refs     | Status   |
 | ---- | ---------------------- | --------------------------------------------------------------------------- | ------------- | ------------ | -------- |
-| F-01 | tunable-run-stats      | (foundation) player and weapon stats live in one place that modifiers can change | —             | MS-03        | planning |
+| F-01 | tunable-run-stats      | (foundation) player and weapon stats live in one place that modifiers can change | —             | MS-03        | in-progress |
 | S-01 | run-loop-permadeath    | die, see a game-over screen with the run's score, and start a fresh run      | —             | MS-01        | ready    |
 | S-02 | randomized-spawns-loot | start a run and find monsters and loot placed differently on the four maps  | —             | MS-02        | ready    |
 | S-03 | floor-upgrade-choice   | pick 1 of 3 upgrades after each floor and feel it change their weapons       | F-01          | MS-03, MS-04 | proposed |
@@ -97,7 +97,7 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 - **Unknowns:**
   - Which numbers should upgrades be able to touch? Only the ones the first upgrade pool needs, or every weapon number? — Owner: user. Block: no (default: only what S-03's first upgrades need).
 - **Risk:** Sequenced first in its stream because S-03 can't be planned on top of scattered magic numbers. Scope is capped: monster stats are not included (S-05 handles its own), and nothing in play should change. The risk is turning a minimal refactor into a full rewrite.
-- **Status:** planning
+- **Status:** in-progress
 
 ## Slices
 

@@ -1083,7 +1083,7 @@ def use_puzzle():
         if usable_object.NAME is RUBY_PEDESTAL_EMPTY:
             puzzle_object = usable_object
     
-    if puzzle_object and util.elipses_intersect(hero.map_position,puzzle_object.map_position, hero.melee_range, puzzle_object.size):
+    if puzzle_object and util.elipses_intersect(hero.map_position,puzzle_object.map_position, (hero.x_melee_range, hero.y_melee_range), puzzle_object.size):
         puzzle_key = None
         for item in hero.items:
             if item.NAME is LICH_EYE:
@@ -1098,7 +1098,7 @@ def use_puzzle():
 
 def apply_consumable_effect(item):
     if item.NAME is QUARTZ_FLASK:
-        hero.health += hero.maxhealth//4
+        hero.health += math.floor(hero.maxhealth * hero.stats.get("flask_heal"))
         if hero.health > hero.maxhealth:
             hero.health = hero.maxhealth
 

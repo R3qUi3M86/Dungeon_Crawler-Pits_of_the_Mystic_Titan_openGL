@@ -272,6 +272,8 @@ def check_keyboard_events():
                 toggle_shadows()
             elif event.key == pygame.K_i:
                 print_render_stats()
+            elif event.key == pygame.K_k:
+                toggle_test_build()
             elif event.key == pygame.K_ESCAPE:
                 entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
                 menu.menu()
@@ -290,6 +292,33 @@ def toggle_shadows():
 
 def print_render_stats():
     print(f"[debug] lights={lighting.count} shadow_ovals={instance_renderer.shadow_inst_arr_len} silhouettes={instance_renderer.silhouette_inst_arr_len}")
+
+#K debug test build: hard-coded run-stat modifiers (hero stat or (weapon, stat), flat, percent) under one source,
+#a stand-in for real upgrades; a new game starts without it (fresh hero)
+TEST_BUILD_SOURCE = "debug:test-build"
+TEST_BUILD = [("max_health", 20, 0),
+              ("move_speed", 0, 0.4),
+              ("melee_reach", 0, 0.5)]
+
+def toggle_test_build():
+    stats = entity_manager.hero.stats
+    if stats.has_source(TEST_BUILD_SOURCE):
+        stats.remove_source(TEST_BUILD_SOURCE)
+        state = "OFF"
+    else:
+        for stat, flat, percent in TEST_BUILD:
+            if isinstance(stat, tuple):
+                stats.add_modifier(TEST_BUILD_SOURCE, stat[1], weapon=stat[0], flat=flat, percent=percent)
+            else:
+                stats.add_modifier(TEST_BUILD_SOURCE, stat, flat=flat, percent=percent)
+        state = "ON"
+    values = []
+    for stat, _, _ in TEST_BUILD:
+        if isinstance(stat, tuple):
+            values.append(f"{stat[0]}.{stat[1]}={stats.get_weapon(stat[0], stat[1]):g}")
+        else:
+            values.append(f"{stat}={stats.get(stat):g}")
+    print(f"[debug] test build {state}: " + " ".join(values))
 
 def check_smoke_run(frame_time):
     global smoke_frame_count

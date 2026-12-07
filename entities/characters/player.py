@@ -15,7 +15,9 @@ from utilities import feedback
 import math
 from images.characters.fighter_images import *
 from entities.colliders.collider import Collider
-from entities.items.item import Item
+from entities.items.item import Item, WEAPON_DAMAGE_DICT, WEAPON_ATTACK_SPEED_DICT, WEAPON_ATTACK_COOLDOWN_DICT
+from entities.projectiles import projectile as projectile_tuning
+from utilities.run_stats import RunStats
 
 
 IMAGE_DISPLAY_CORRECTION = 8 + 64
@@ -55,6 +57,14 @@ CHARGE_READY_PULSE = 0.25 #glow pulse depth once fully charged
 
 #Black hole (right mouse, necrolight): a short-range ball that opens into a black hole (entities/projectiles/projectile.py)
 BLACK_HOLE_COST = 3       #necro ammo; one hole at a time
+
+#Run stats (utilities/run_stats.py): base values of the numbers in-run modifiers (upgrades, the K debug test build) change
+HERO_BASE_MAX_HEALTH = 25
+HERO_BASE_SPEED = 3.5
+HERO_BASE_MELEE_DAMAGE_BONUS = 2
+HERO_BASE_RANGED_DAMAGE_BONUS = 1
+HERO_BASE_MELEE_RANGE = 75, 42  #+30% (combat-feel): hit 2 and the finisher still reach an Ettin pushed back by hit 1
+FLASK_HEAL = 0.25         #fraction of max HP healed by a quartz flask (floored)
 
 class Hero(pygame.sprite.Sprite):
     def __init__(self):
@@ -151,15 +161,18 @@ class Hero(pygame.sprite.Sprite):
         self.is_summoned = False
 
         ###Character properties###
+        #Run stats: maxhealth, speed, the damage modifiers and melee_range below are kept in sync with them (apply_stats)
+        self.stats = self.create_run_stats()
+
         #General
-        self.maxhealth = 25
+        self.maxhealth = HERO_BASE_MAX_HEALTH
         self.health = self.maxhealth
 
         #Combat
-        self.melee_damage_modifier = 2
-        self.ranged_damage_modifier = 1
-        self.x_melee_range = 75  #+30% (combat-feel): hit 2 and the finisher still reach an Ettin pushed back by hit 1
-        self.y_melee_range = 42
+        self.melee_damage_modifier = HERO_BASE_MELEE_DAMAGE_BONUS
+        self.ranged_damage_modifier = HERO_BASE_RANGED_DAMAGE_BONUS
+        self.x_melee_range = HERO_BASE_MELEE_RANGE[0]  #base range (the puzzle-use range); melee_range applies melee_reach
+        self.y_melee_range = HERO_BASE_MELEE_RANGE[1]
         self.melee_range = self.x_melee_range, self.y_melee_range
         self.x_size = 20
         self.y_size = 11
@@ -178,7 +191,7 @@ class Hero(pygame.sprite.Sprite):
         self.currency = {GOLD_COINS:0}
         
         #Movement
-        self.speed = 3.5
+        self.speed = HERO_BASE_SPEED
         self.speed_scalar = 0,0
         self.speed_vector = 0,0
         self.facing_direction = SECTOR_S
@@ -213,6 +226,36 @@ class Hero(pygame.sprite.Sprite):
         self.knockback_vector = 0,0
         self.knockback_timer = 0
         self.knockback_duration = LIGHT_KNOCKBACK_DURATION
+
+    #Run stats
+    def create_run_stats(self):
+        hero_base = {"max_health": HERO_BASE_MAX_HEALTH, "move_speed": HERO_BASE_SPEED,
+                     "melee_damage_bonus": HERO_BASE_MELEE_DAMAGE_BONUS, "ranged_damage_bonus": HERO_BASE_RANGED_DAMAGE_BONUS,
+                     "melee_reach": 1.0, "flask_heal": FLASK_HEAL,
+                     "dash_cooldown": DASH_COOLDOWN, "dash_duration": DASH_DURATION,
+                     "charge_time": CHARGE_TIME, "pierce_cost": PIERCE_SHOT_COST, "pierce_damage_mult": PIERCE_DAMAGE_MULT,
+                     "black_hole_cost": BLACK_HOLE_COST, "black_hole_duration": projectile_tuning.BLACK_HOLE_DURATION,
+                     "black_hole_radius": projectile_tuning.BLACK_HOLE_RADIUS}
+        weapon_base = {name: {"damage": WEAPON_DAMAGE_DICT[name], "attack_speed": WEAPON_ATTACK_SPEED_DICT[name],
+                              "cooldown": WEAPON_ATTACK_COOLDOWN_DICT[name]} for name in HERO_WEAPONS}
+        return RunStats(hero_base, weapon_base, on_change=self.apply_stats)
+
+    def apply_stats(self):
+        """Write the resolved run stats onto the attributes the game reads. Raising max HP fully heals a living hero,
+        lowering it clamps the health; a dead hero's health is left alone (a stat change never revives)."""
+        old_maxhealth = self.maxhealth
+        self.maxhealth = self.stats.get("max_health")
+        if self.is_living:
+            if self.maxhealth > old_maxhealth:
+                self.health = self.maxhealth
+            elif self.health > self.maxhealth:
+                self.health = self.maxhealth
+
+        self.speed = self.stats.get("move_speed")
+        self.melee_damage_modifier = self.stats.get("melee_damage_bonus")
+        self.ranged_damage_modifier = self.stats.get("ranged_damage_bonus")
+        reach = self.stats.get("melee_reach")
+        self.melee_range = self.x_melee_range * reach, self.y_melee_range * reach
 
     #Update functions
     def update(self):
