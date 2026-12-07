@@ -361,27 +361,27 @@ Text textures are re-rendered only when a string changes (screen open), not per 
 
 #### Automated
 
-- [x] 3.1 Touched files compile
-- [x] 3.2 Old scores_menu path removed
+- [x] 3.1 Touched files compile — a9c67fa
+- [x] 3.2 Old scores_menu path removed — a9c67fa
 
 #### Manual
 
-- [x] 3.3 Death results screen shows correct numbers
-- [x] 3.4 Top-5 highlight / "Not in top 5" shown correctly
-- [x] 3.5 New run, Main menu and ESC behave as specified
-- [x] 3.6 Win shows the victory image and bonus
-- [x] 3.7 Button hover and keyboard navigation work
-- [x] 3.8 Win → New run plays normally and ESC shows the pause menu
+- [x] 3.3 Death results screen shows correct numbers — a9c67fa
+- [x] 3.4 Top-5 highlight / "Not in top 5" shown correctly — a9c67fa
+- [x] 3.5 New run, Main menu and ESC behave as specified — a9c67fa
+- [x] 3.6 Win shows the victory image and bonus — a9c67fa
+- [x] 3.7 Button hover and keyboard navigation work — a9c67fa
+- [x] 3.8 Win → New run plays normally and ESC shows the pause menu — a9c67fa
 
 ### Phase 4: Map-select screen
 
 #### Automated
 
-- [ ] 4.1 Touched files compile
+- [x] 4.1 Touched files compile
 
 #### Manual
 
-- [ ] 4.2 Each start map loads correctly (music, boss cutscene, test map)
-- [ ] 4.3 Practice runs are not saved
-- [ ] 4.4 New run and map select remember the chosen start
-- [ ] 4.5 Back / ESC and the top-5 display work
+- [x] 4.2 Each start map loads correctly (music, boss cutscene, test map)
+- [x] 4.3 Practice runs are not saved
+- [x] 4.4 New run and map select remember the chosen start
+- [x] 4.5 Back / ESC and the top-5 display work

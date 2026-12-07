@@ -11,6 +11,8 @@ from utilities import fade_overlay
 from utilities import shader
 from utilities.opengl_menu_wraper import GL_wraper
 from utilities.runic_text import RunicText, RunicButton
+from utilities import run_state
+from utilities import high_scores
 
 pygame.init()
 clock = pygame.time.Clock()
@@ -23,6 +25,7 @@ settings_menu = False
 pause_menu = False
 yes_or_no_menu = False
 results_menu = False
+map_select_menu = False
 selected_button = None
 
 in_game = False
@@ -187,6 +190,13 @@ results_stat_count = 0
 results_table_count = 0
 results_table_rank = None   #1-based row of this run in the table, or None
 
+#Map-select screen (main menu -> New Game): left column = start maps, right column = the best runs
+MAP_LABELS = {0: "Floor 1", 1: "Floor 2", 2: "Floor 3", 3: "Floor 4", run_state.TEST_MAP: "Test map"}
+map_texts = None            #dict of RunicText, see build_map_select_texts
+map_buttons = []            #one RunicButton per run_state.START_MAPS entry, same order
+map_selected = None         #keyboard-selected index into map_buttons
+map_table_count = 0
+
 #GL object wraping
 def GL_wrap_menu_objects():
     global menu_bg_w
@@ -289,6 +299,9 @@ def draw_menu_elements():
     elif results_menu:
         draw_results_screen()
 
+    elif map_select_menu:
+        draw_map_select_screen()
+
 def draw_main_menu_buttons():
     new_game_button_w.draw_object(1000)
     settings_button_w.draw_object(1000)
@@ -347,10 +360,33 @@ def draw_results_screen():
     for button in results_buttons:
         button.draw(1000)
 
+def draw_map_select_screen():
+    map_texts["title"].draw(1000)
+    map_texts["hint"].draw(1000)
+    for button in map_buttons:
+        button.draw(1000)
+    map_texts["best_title"].draw(1000)
+    for line in map_texts["table"][:map_table_count]:
+        line.draw(1000)
+    back_button_w.draw_object(1000)
+
 #Results screen
 def format_time(seconds):
     minutes, seconds = divmod(int(seconds), 60)
     return f"{minutes}:{seconds:02d}"
+
+def format_table_row(row_index, entry):
+    where = "Victory" if entry.get("won") else entry.get("floor_reached", "")
+    return f"{row_index + 1}.  {entry['score']}   {where}   {format_time(entry.get('time_s', 0))}"
+
+def fill_table(lines, table):
+    """Write the saved best runs into the given RunicTexts; returns how many lines to draw."""
+    if not table:
+        lines[0].set_text("No runs yet")
+        return 1
+    for row_index, (line, entry) in enumerate(zip(lines, table)):
+        line.set_text(format_table_row(row_index, entry))
+    return min(len(table), len(lines))
 
 def build_results_texts():
     global results_texts
@@ -389,10 +425,7 @@ def show_results(summary, rank, ranked, table):
         line.set_text(text)
     results_stat_count = len(stats)
 
-    for row_index, (line, entry) in enumerate(zip(results_texts["table"], table)):
-        where = "Victory" if entry.get("won") else entry.get("floor_reached", "")
-        line.set_text(f"{row_index + 1}.  {entry['score']}   {where}   {format_time(entry.get('time_s', 0))}")
-    results_table_count = min(len(table), len(results_texts["table"]))
+    results_table_count = fill_table(results_texts["table"], table)
     results_table_rank = rank
 
     if not ranked:
@@ -402,9 +435,6 @@ def show_results(summary, rank, ranked, table):
     else:
         status = ""
     results_texts["status"].set_text(status)
-    if not table:
-        results_texts["table"][0].set_text("No runs yet")
-        results_table_count = 1
 
     results_selected = None
     selected_button = None
@@ -414,6 +444,48 @@ def show_results(summary, rank, ranked, table):
     main_menu = pause_menu = settings_menu = yes_or_no_menu = False
     in_game = False
     results_menu = True
+
+#Map-select screen
+def build_map_select_texts():
+    global map_texts
+    global map_buttons
+
+    map_texts = {"title": RunicText("Choose your descent", 66, (RESULTS_LEFT_X, 110)),
+                 "hint": RunicText("Only Floor 1 runs are ranked", 32, (RESULTS_LEFT_X, 620)),
+                 "best_title": RunicText("Best runs", 52, (RESULTS_RIGHT_X, 110)),
+                 "table": [RunicText("", 36, (RESULTS_RIGHT_X, 175 + i*42)) for i in range(5)]}
+    map_buttons = [RunicButton(MAP_LABELS[start], 56, (RESULTS_LEFT_X, 210 + i*80)) for i, start in enumerate(run_state.START_MAPS)]
+
+def open_map_select():
+    """Main menu -> New Game: show the start maps (the current choice keyboard-selected) next to the best runs."""
+    global main_menu, map_select_menu, map_table_count, selected_button
+
+    if map_texts is None:
+        build_map_select_texts()
+    map_table_count = fill_table(map_texts["table"], high_scores.load())
+    for button in map_buttons:
+        button.highlight = 0.0
+    select_map_button(run_state.START_MAPS.index(run_state.selected_start))
+    selected_button = None
+    main_menu = False
+    map_select_menu = True
+
+def select_map_button(index):
+    global map_selected
+    map_selected = index % len(map_buttons)
+    for i, button in enumerate(map_buttons):
+        button.selected = i == map_selected
+
+def clear_map_selection():
+    global map_selected
+    map_selected = None
+    for button in map_buttons:
+        button.selected = False
+
+def use_map_button(index):
+    """Start a run on the chosen map; the choice is remembered for New run and the next visit."""
+    run_state.selected_start = run_state.START_MAPS[index]
+    start_new_run()
 
 def select_results_button(index):
     global results_selected
@@ -652,6 +724,9 @@ def cycle_options_up():
     elif results_menu:
         select_results_button(0 if results_selected is None else results_selected + 1)
 
+    elif map_select_menu:
+        select_map_button(0 if map_selected is None else map_selected + 1)
+
 def cycle_options_down():
     global selected_button
 
@@ -686,6 +761,9 @@ def cycle_options_down():
     elif results_menu:
         select_results_button(0 if results_selected is None else results_selected - 1)
 
+    elif map_select_menu:
+        select_map_button(0 if map_selected is None else map_selected - 1)
+
 def increment_option(m_x,m_y):
     if selected_button == EFFECTS_BUTTON or effects_rect.collidepoint(m_x,m_y):
         sound_player.increment_effects_volume()
@@ -714,8 +792,26 @@ def go_back_or_quit_prompt():
     elif results_menu:
         use_results_button(1)
 
+    elif map_select_menu:
+        enter_selected_option(BACK_BUTTON)
+
+def start_new_run():
+    """Fade out of the menu into a new run (the start map is run_state.selected_start)."""
+    global game_won
+    global entering_game
+    global in_game
+
+    sound_player.play_menu_push_sound(new_game=True)
+    sound_player.fadeout_music()
+    settings.starting_new_game = True
+    fade_overlay.fading_out = True
+    game_won = False
+    entering_game = True
+    in_game = True
+
 def enter_selected_option(used_button):
     global main_menu
+    global map_select_menu
     global pause_menu
     global settings_menu
     global yes_or_no_menu
@@ -725,10 +821,12 @@ def enter_selected_option(used_button):
     global game_won
     global selected_button
 
-    if used_button == NEW_GAME_BUTTON:
-        sound_player.play_menu_push_sound(new_game=True)
-    else:
-        sound_player.play_menu_push_sound()
+    if used_button == NEW_GAME_BUTTON and not main_menu:
+        start_new_run()  #results screen New run: straight into a run on the remembered start map
+        selected_button = None
+        return
+
+    sound_player.play_menu_push_sound()
 
     if used_button == SETTINGS_BUTTON:
         main_menu = False
@@ -741,15 +839,11 @@ def enter_selected_option(used_button):
         yes_or_no_menu = True
     
     elif used_button == NEW_GAME_BUTTON:
-        sound_player.fadeout_music()
-        settings.starting_new_game = True
-        fade_overlay.fading_out = True
-        game_won = False
-        entering_game = True
-        in_game = True
+        open_map_select()
     
     elif used_button == BACK_BUTTON:
         settings_menu = False
+        map_select_menu = False
         game_won = False
         
         if not in_game:
@@ -795,6 +889,7 @@ def menu():
     global main_menu
     global yes_or_no_menu
     global results_menu
+    global map_select_menu
 
     while True:
         m_x, m_y = pygame.mouse.get_pos()
@@ -810,6 +905,7 @@ def menu():
             pause_menu = True
             main_menu = False
             results_menu = False
+            map_select_menu = False
             break
 
         if going_to_main_menu and fade_overlay.fading_out == False:
@@ -840,6 +936,9 @@ def menu():
                         if results_menu:
                             if results_selected is not None:
                                 use_results_button(results_selected)
+                        elif map_select_menu:
+                            if map_selected is not None:
+                                use_map_button(map_selected)
                         elif selected_button:
                             enter_selected_option(selected_button)
                 
@@ -961,6 +1060,22 @@ def menu():
                     if button.update(m_x, m_y) and click:
                         use_results_button(index)
                         break
+
+            elif map_select_menu:
+                if any(button.is_hovered(m_x, m_y) for button in map_buttons):
+                    clear_map_selection()  #the mouse takes over from the keyboard, like the image menus
+                for index, button in enumerate(map_buttons):
+                    if button.update(m_x, m_y) and click:
+                        use_map_button(index)
+                        break
+
+                if back_rect.collidepoint(m_x, m_y):
+                    if BUTTON_ANIM_INDICES[BACK_BUTTON] == 0:
+                        sound_player.play_menu_select_sound()
+                    animate_button(BACK_BUTTON, ASCENDING)
+                    selected_button = None
+                    if click:
+                        enter_selected_option(BACK_BUTTON)
 
             if dragging_sfx_pip or dragging_music_pip:
                 zero_volume_pos = sfx_slider_bar_rect.center[0]-665/2
