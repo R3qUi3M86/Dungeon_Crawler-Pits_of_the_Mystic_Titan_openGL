@@ -326,12 +326,12 @@ None: no saved data. Old constants remain as the base values, so reverting is a 
 
 #### Automated
 
-- [x] 3.1 Touched files compile
-- [x] 3.2 No gameplay reads of the moved constants remain
+- [x] 3.1 Touched files compile — 51388b6
+- [x] 3.2 No gameplay reads of the moved constants remain — 51388b6
 
 #### Manual
 
-- [x] 3.3 Without K, dash, charged shot and black hole feel as before
-- [x] 3.4 K ON: faster dashes, half charge time at 2 bolts, longer and wider black hole
-- [x] 3.5 K OFF mid-black-hole: hole collapses normally
-- [x] 3.6 Full regression with all three weapons, K off
+- [x] 3.3 Without K, dash, charged shot and black hole feel as before — 51388b6
+- [x] 3.4 K ON: faster dashes, half charge time at 2 bolts, longer and wider black hole — 51388b6
+- [x] 3.5 K OFF mid-black-hole: hole collapses normally — 51388b6
+- [x] 3.6 Full regression with all three weapons, K off — 51388b6
