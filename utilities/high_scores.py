@@ -17,6 +17,9 @@ def compute_score(floors_cleared, kills, gold, won):
     kill_points = sum(KILL_WEIGHTS.get(name, DEFAULT_KILL_WEIGHT) * count for name, count in kills.items())
     return floors_cleared * FLOOR_POINTS + kill_points + gold + (WIN_BONUS if won else 0)
 
+def is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
 def load(path=SCORES_PATH):
     """The saved table, best first. A missing file is an empty table; an unreadable one too, with a warning."""
     if not os.path.exists(path):
@@ -24,9 +27,13 @@ def load(path=SCORES_PATH):
     try:
         with open(path, "r", encoding="utf-8") as file:
             entries = json.load(file)
-        if not isinstance(entries, list) or not all(isinstance(e, dict) and isinstance(e.get("score"), (int, float)) for e in entries):
+        if not isinstance(entries, list):
             raise ValueError("unexpected shape")
-        return entries[:TOP_N]
+        valid = [e for e in entries if isinstance(e, dict) and is_number(e.get("score")) and is_number(e.get("time_s", 0))]
+        if len(valid) < len(entries):
+            print(f"[scores] skipped {len(entries) - len(valid)} malformed entries in {path}", flush=True)
+        valid.sort(key=lambda e: e["score"], reverse=True)  #stable: equal scores keep their order
+        return valid[:TOP_N]
     except (OSError, ValueError) as error:
         print(f"[scores] could not read {path} ({error}); starting with an empty table", flush=True)
         return []
@@ -49,4 +56,5 @@ def submit(summary, path=SCORES_PATH):
             json.dump(entries, file, indent=2)
     except OSError as error:
         print(f"[scores] could not write {path} ({error})", flush=True)
+        return None  #not saved: the results screen must not show a rank
     return index + 1

@@ -45,6 +45,7 @@ class GL_wraper():
         glBindVertexArray(self.VAO)
         glBindTexture(GL_TEXTURE_2D_ARRAY, self.get_current_texture())
 
+        glBindBuffer(GL_ARRAY_BUFFER, self.VBO[1])  #own instance buffer, not whatever another renderer left bound
         glBufferData(GL_ARRAY_BUFFER, buffer_data.nbytes, buffer_data, GL_DYNAMIC_DRAW)
         
         glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 64, ctypes.c_void_p(0))

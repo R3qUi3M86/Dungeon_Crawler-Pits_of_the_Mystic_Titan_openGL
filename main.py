@@ -287,6 +287,7 @@ def check_keyboard_events():
                 entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
                 menu.menu()
                 pause_mouse_input()
+                t_ctrl.last_time = pygame.time.get_ticks()  #the pause must not become one huge frame (dt) on resume
                 if settings.starting_new_game:
                     request_restart()
 

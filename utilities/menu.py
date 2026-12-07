@@ -360,11 +360,16 @@ def draw_results_screen():
     for button in results_buttons:
         button.draw(1000)
 
+CURRENT_MAP_GLOW = 0.65    #the remembered start map always glows a little, whatever the mouse or keyboard selects
+
 def draw_map_select_screen():
     map_texts["title"].draw(1000)
     map_texts["hint"].draw(1000)
-    for button in map_buttons:
-        button.draw(1000)
+    for start, button in zip(run_state.START_MAPS, map_buttons):
+        if start == run_state.selected_start:
+            RunicText.draw(button, 1000, max(button.highlight, CURRENT_MAP_GLOW))
+        else:
+            button.draw(1000)
     map_texts["best_title"].draw(1000)
     for line in map_texts["table"][:map_table_count]:
         line.draw(1000)
@@ -492,6 +497,12 @@ def select_results_button(index):
     results_selected = index % len(results_buttons)
     for i, button in enumerate(results_buttons):
         button.selected = i == results_selected
+
+def clear_results_selection():
+    global results_selected
+    results_selected = None
+    for button in results_buttons:
+        button.selected = False
 
 def use_results_button(index):
     """0 = New run (same start map, straight into the game), 1 = Main menu."""
@@ -724,8 +735,8 @@ def cycle_options_up():
     elif results_menu:
         select_results_button(0 if results_selected is None else results_selected + 1)
 
-    elif map_select_menu:
-        select_map_button(0 if map_selected is None else map_selected + 1)
+    elif map_select_menu:  #map buttons run top-to-bottom (the image menus' lists run bottom-to-top)
+        select_map_button(0 if map_selected is None else map_selected - 1)
 
 def cycle_options_down():
     global selected_button
@@ -762,7 +773,7 @@ def cycle_options_down():
         select_results_button(0 if results_selected is None else results_selected - 1)
 
     elif map_select_menu:
-        select_map_button(0 if map_selected is None else map_selected - 1)
+        select_map_button(0 if map_selected is None else map_selected + 1)
 
 def increment_option(m_x,m_y):
     if selected_button == EFFECTS_BUTTON or effects_rect.collidepoint(m_x,m_y):
@@ -1056,6 +1067,8 @@ def menu():
                         enter_selected_option(NO_BUTTON)
 
             elif results_menu:
+                if any(button.is_hovered(m_x, m_y) for button in results_buttons):
+                    clear_results_selection()  #the mouse takes over from the keyboard, like the image menus
                 for index, button in enumerate(results_buttons):
                     if button.update(m_x, m_y) and click:
                         use_results_button(index)
