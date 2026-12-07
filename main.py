@@ -386,7 +386,7 @@ def check_hero_death():
         end_run(run_state.DEATH)
 
 def end_run(outcome):
-    """Close the run, save it if ranked, show where it ended and request the next run."""
+    """Close the run, save it if ranked, show the results screen and request the next run."""
     summary = run_state.end_run(outcome, entity_manager.hero.currency[GOLD_COINS])
     rank = high_scores.submit(summary) if run_state.is_ranked() else None
     kills = ", ".join(f"{name} {count}" for name, count in summary["kills"].items()) or "none"
@@ -396,9 +396,7 @@ def end_run(outcome):
           f"kills {summary['kills_total']} ({kills}) | gold {summary['gold']} | time {minutes}:{seconds:02d} | {saved}", flush=True)
 
     play_music(-1)
-    menu.pause_menu = False
-    menu.in_game = False
-    menu.main_menu = True
+    menu.show_results(summary, rank, run_state.is_ranked(), high_scores.load())
     menu.menu()
     pause_mouse_input()
     request_restart()

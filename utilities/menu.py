@@ -22,7 +22,7 @@ main_menu = True
 settings_menu = False
 pause_menu = False
 yes_or_no_menu = False
-scores_menu = False
+results_menu = False
 selected_button = None
 
 in_game = False
@@ -63,9 +63,11 @@ quit_question_text_w: GL_wraper = None
 quit_question_rect = quit_question_text.get_rect()
 quit_question_rect.center = (0, 280)
 
-scores_text_w: GL_wraper = None
-scores_rect = scores_text.get_rect()
-scores_rect.center = (0, screen_height//2)
+#Victory text (images/menu/scores.png), scaled into the results screen's left column
+victory_text_w: GL_wraper = None
+VICTORY_SCALE = 0.75
+victory_rect = pygame.Rect(0, 0, int(scores_text.get_width()*VICTORY_SCALE), int(scores_text.get_height()*VICTORY_SCALE))
+victory_rect.center = (-320, 300)
 
 #Button images and rects
 new_game_button_w: GL_wraper = None
@@ -172,9 +174,18 @@ music_slider_pip_w = slider_pip
 music_slider_pip_rect = slider_pip.get_rect()
 music_slider_pip_rect.center = music_slider_bar_rect.center
 
-#TEMP (run-loop-permadeath phase 2): runic text samples on the main menu to judge the look; removed in phase 3
-sample_text: RunicText = None
-sample_button: RunicButton = None
+#Results screen (end of a run): left column = headline + buttons, right column = this run + the best runs.
+#Text objects are built once (build_results_texts) and updated with set_text() for every run.
+RESULTS_LEFT_X = -320
+RESULTS_RIGHT_X = 320
+RESULTS_STAT_LINES = 6
+results_won = False
+results_texts = None        #dict of RunicText, see build_results_texts
+results_buttons = []        #[New run, Main menu]
+results_selected = None     #keyboard-selected index into results_buttons
+results_stat_count = 0
+results_table_count = 0
+results_table_rank = None   #1-based row of this run in the table, or None
 
 #GL object wraping
 def GL_wrap_menu_objects():
@@ -185,7 +196,7 @@ def GL_wrap_menu_objects():
     global sound_volume_text_w
     global leave_question_text_w
     global quit_question_text_w
-    global scores_text_w
+    global victory_text_w
 
     global new_game_button_w
     global settings_button_w
@@ -206,12 +217,6 @@ def GL_wrap_menu_objects():
     global music_slider_pip_w
 
     global BUTTON_GL_W
-    global sample_text
-    global sample_button
-
-    sample_text = RunicText("Game Paused", 61, (-380, 620))
-    sample_button = RunicButton("New Game", 62, (380, 620))
-
     menu_bg_w = GL_wraper(menu_bg_img_rect, menu_background_texel, None)
     game_title_text_w = GL_wraper(title_rect, game_title_text_texel, None)
     game_paused_text_w = GL_wraper(game_paused_rect, game_paused_text_texel, None)
@@ -219,7 +224,7 @@ def GL_wrap_menu_objects():
     sound_volume_text_w = GL_wraper(sound_volume_rect, sound_volume_text_texel, None)
     leave_question_text_w = GL_wraper(leave_question_rect, leave_question_text_texel, None)
     quit_question_text_w = GL_wraper(quit_question_rect, quit_question_text_texel, None)
-    scores_text_w = GL_wraper(scores_rect, scores_text_texel, None)
+    victory_text_w = GL_wraper(victory_rect, scores_text_texel, None)
 
     new_game_button_w = GL_wraper(new_game_rect, new_game_button_texels, 0)
     settings_button_w = GL_wraper(settings_rect, settings_button_texels, 0)
@@ -281,16 +286,13 @@ def draw_menu_elements():
         game_paused_text_w.draw_object(1000)
         draw_pause_menu_buttons()
 
-    elif scores_menu:
-        scores_text_w.draw_object(1000)
-        draw_scores_menu_buttons()
+    elif results_menu:
+        draw_results_screen()
 
 def draw_main_menu_buttons():
     new_game_button_w.draw_object(1000)
     settings_button_w.draw_object(1000)
     quit_button_w.draw_object(1000)
-    sample_text.draw(1000)  #TEMP phase 2 sample
-    sample_button.draw(1000)  #TEMP phase 2 sample
 
 def draw_settings_menu_elements():
     sound_volume_text_w.draw_object(1000)
@@ -329,8 +331,107 @@ def draw_pause_menu_buttons():
     settings_button_w.draw_object(1000)
     leave_game_button_w.draw_object(1000)
 
-def draw_scores_menu_buttons():
-    back_button_w.draw_object(1000)
+def draw_results_screen():
+    if results_won:
+        victory_text_w.draw_object(1000)
+    else:
+        results_texts["headline"].draw(1000)
+        results_texts["fell_on"].draw(1000)
+    results_texts["score"].draw(1000)
+    for line in results_texts["stats"][:results_stat_count]:
+        line.draw(1000)
+    results_texts["best_title"].draw(1000)
+    for row_index, line in enumerate(results_texts["table"][:results_table_count]):
+        line.draw(1000, highlight=1.0 if results_table_rank == row_index + 1 else 0.0)
+    results_texts["status"].draw(1000)
+    for button in results_buttons:
+        button.draw(1000)
+
+#Results screen
+def format_time(seconds):
+    minutes, seconds = divmod(int(seconds), 60)
+    return f"{minutes}:{seconds:02d}"
+
+def build_results_texts():
+    global results_texts
+    global results_buttons
+
+    results_texts = {"headline": RunicText("You have fallen", 78, (RESULTS_LEFT_X, 250)),
+                     "fell_on": RunicText("", 52, (RESULTS_LEFT_X, 340)),
+                     "score": RunicText("", 66, (RESULTS_RIGHT_X, 70)),
+                     "stats": [RunicText("", 38, (RESULTS_RIGHT_X, 140 + i*40)) for i in range(RESULTS_STAT_LINES)],
+                     "best_title": RunicText("Best runs", 52, (RESULTS_RIGHT_X, 405)),
+                     "table": [RunicText("", 36, (RESULTS_RIGHT_X, 455 + i*38)) for i in range(5)],
+                     "status": RunicText("", 36, (RESULTS_RIGHT_X, 650))}
+    results_buttons = [RunicButton("New run", 62, (RESULTS_LEFT_X - 130, 620)),
+                       RunicButton("Main menu", 62, (RESULTS_LEFT_X + 140, 620))]
+
+def show_results(summary, rank, ranked, table):
+    """Switch the menu to the results screen for a finished run. summary: run_state.end_run(); rank: 1-based place in
+    the saved table or None; ranked: the run could be saved (started on Floor 1); table: high_scores.load()."""
+    global results_menu, main_menu, pause_menu, settings_menu, yes_or_no_menu, in_game
+    global results_won, results_stat_count, results_table_count, results_table_rank, results_selected, selected_button
+
+    if results_texts is None:
+        build_results_texts()
+
+    results_won = summary["won"]
+    results_texts["fell_on"].set_text(f"on {summary['floor_reached']}")
+    results_texts["score"].set_text(f"Score  {summary['score']}")
+    stats = [f"Floor reached  {summary['floor_reached']}",
+             f"Floors cleared  {summary['floors_cleared']}",
+             f"Kills  {summary['kills_total']}",
+             f"Gold  {summary['gold']}",
+             f"Time  {format_time(summary['time_s'])}"]
+    if results_won:
+        stats.append("Victory  +5000")
+    for line, text in zip(results_texts["stats"], stats):
+        line.set_text(text)
+    results_stat_count = len(stats)
+
+    for row_index, (line, entry) in enumerate(zip(results_texts["table"], table)):
+        where = "Victory" if entry.get("won") else entry.get("floor_reached", "")
+        line.set_text(f"{row_index + 1}.  {entry['score']}   {where}   {format_time(entry.get('time_s', 0))}")
+    results_table_count = min(len(table), len(results_texts["table"]))
+    results_table_rank = rank
+
+    if not ranked:
+        status = "Practice run - not saved"
+    elif rank is None:
+        status = "Not in top 5"
+    else:
+        status = ""
+    results_texts["status"].set_text(status)
+    if not table:
+        results_texts["table"][0].set_text("No runs yet")
+        results_table_count = 1
+
+    results_selected = None
+    selected_button = None
+    for button in results_buttons:
+        button.selected = False
+        button.highlight = 0.0
+    main_menu = pause_menu = settings_menu = yes_or_no_menu = False
+    in_game = False
+    results_menu = True
+
+def select_results_button(index):
+    global results_selected
+    results_selected = index % len(results_buttons)
+    for i, button in enumerate(results_buttons):
+        button.selected = i == results_selected
+
+def use_results_button(index):
+    """0 = New run (same start map, straight into the game), 1 = Main menu."""
+    global results_menu
+    global main_menu
+
+    if index == 0:
+        enter_selected_option(NEW_GAME_BUTTON)  #fades into a new run; resets game_won
+    else:
+        sound_player.play_menu_push_sound()
+        results_menu = False
+        main_menu = True
 
 def animate_button(button_name, direction):
     index = BUTTON_ANIM_INDICES[button_name]
@@ -548,6 +649,9 @@ def cycle_options_up():
             else:
                 selected_button = YES_NO_MENU_BUTTONS[0]
 
+    elif results_menu:
+        select_results_button(0 if results_selected is None else results_selected + 1)
+
 def cycle_options_down():
     global selected_button
 
@@ -579,6 +683,9 @@ def cycle_options_down():
             index = YES_NO_MENU_BUTTONS.index(selected_button)
             selected_button = YES_NO_MENU_BUTTONS[index-1]
 
+    elif results_menu:
+        select_results_button(0 if results_selected is None else results_selected - 1)
+
 def increment_option(m_x,m_y):
     if selected_button == EFFECTS_BUTTON or effects_rect.collidepoint(m_x,m_y):
         sound_player.increment_effects_volume()
@@ -604,12 +711,14 @@ def go_back_or_quit_prompt():
     elif yes_or_no_menu:
         enter_selected_option(NO_BUTTON)
 
+    elif results_menu:
+        use_results_button(1)
+
 def enter_selected_option(used_button):
     global main_menu
     global pause_menu
     global settings_menu
     global yes_or_no_menu
-    global scores_menu
     global in_game
     global entering_game
     global going_to_main_menu
@@ -641,7 +750,6 @@ def enter_selected_option(used_button):
     
     elif used_button == BACK_BUTTON:
         settings_menu = False
-        scores_menu = False
         game_won = False
         
         if not in_game:
@@ -686,6 +794,7 @@ def menu():
     global pause_menu
     global main_menu
     global yes_or_no_menu
+    global results_menu
 
     while True:
         m_x, m_y = pygame.mouse.get_pos()
@@ -700,6 +809,7 @@ def menu():
             entering_game = False
             pause_menu = True
             main_menu = False
+            results_menu = False
             break
 
         if going_to_main_menu and fade_overlay.fading_out == False:
@@ -727,7 +837,10 @@ def menu():
                     elif event.key == pygame.K_ESCAPE:
                         go_back_or_quit_prompt()
                     elif event.key == pygame.K_RETURN:
-                        if selected_button:
+                        if results_menu:
+                            if results_selected is not None:
+                                use_results_button(results_selected)
+                        elif selected_button:
                             enter_selected_option(selected_button)
                 
                 if event.type == pygame.MOUSEBUTTONDOWN:
@@ -748,7 +861,6 @@ def menu():
         #Buttons animation
         if not fade_overlay.fading_out:
             if main_menu:
-                sample_button.update(m_x, m_y)  #TEMP phase 2 sample (hover only)
                 if new_game_rect.collidepoint(m_x, m_y):
                     if BUTTON_ANIM_INDICES[NEW_GAME_BUTTON] == 0:
                         sound_player.play_menu_select_sound()
@@ -844,14 +956,11 @@ def menu():
                     if click:
                         enter_selected_option(NO_BUTTON)
 
-            elif scores_menu:
-                if back_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[BACK_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(BACK_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        enter_selected_option(BACK_BUTTON)    
+            elif results_menu:
+                for index, button in enumerate(results_buttons):
+                    if button.update(m_x, m_y) and click:
+                        use_results_button(index)
+                        break
 
             if dragging_sfx_pip or dragging_music_pip:
                 zero_volume_pos = sfx_slider_bar_rect.center[0]-665/2

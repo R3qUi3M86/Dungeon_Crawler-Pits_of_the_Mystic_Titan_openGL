@@ -349,29 +349,29 @@ Text textures are re-rendered only when a string changes (screen open), not per 
 
 #### Automated
 
-- [x] 2.1 Touched files compile
+- [x] 2.1 Touched files compile — b30dc9a
 
 #### Manual
 
-- [x] 2.2 Shader compiles; existing menus, cursor and fade unchanged
-- [x] 2.3 Sample text matches the runic image style; sample button hover works
-- [x] 2.4 In-game HUD unchanged
+- [x] 2.2 Shader compiles; existing menus, cursor and fade unchanged — b30dc9a
+- [x] 2.3 Sample text matches the runic image style; sample button hover works — b30dc9a
+- [x] 2.4 In-game HUD unchanged — b30dc9a
 
 ### Phase 3: Results screen
 
 #### Automated
 
-- [ ] 3.1 Touched files compile
-- [ ] 3.2 Old scores_menu path removed
+- [x] 3.1 Touched files compile
+- [x] 3.2 Old scores_menu path removed
 
 #### Manual
 
-- [ ] 3.3 Death results screen shows correct numbers
-- [ ] 3.4 Top-5 highlight / "Not in top 5" shown correctly
-- [ ] 3.5 New run, Main menu and ESC behave as specified
-- [ ] 3.6 Win shows the victory image and bonus
-- [ ] 3.7 Button hover and keyboard navigation work
-- [ ] 3.8 Win → New run plays normally and ESC shows the pause menu
+- [x] 3.3 Death results screen shows correct numbers
+- [x] 3.4 Top-5 highlight / "Not in top 5" shown correctly
+- [x] 3.5 New run, Main menu and ESC behave as specified
+- [x] 3.6 Win shows the victory image and bonus
+- [x] 3.7 Button hover and keyboard navigation work
+- [x] 3.8 Win → New run plays normally and ESC shows the pause menu
 
 ### Phase 4: Map-select screen
 
