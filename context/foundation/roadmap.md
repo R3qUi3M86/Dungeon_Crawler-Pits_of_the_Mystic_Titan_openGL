@@ -48,7 +48,7 @@ Pits of the Mystic Titan is a top-down action dungeon crawler whose combat recen
 | ID   | Change ID              | Outcome (user can …)                                                        | Prerequisites | PRD refs     | Status   |
 | ---- | ---------------------- | --------------------------------------------------------------------------- | ------------- | ------------ | -------- |
 | F-01 | tunable-run-stats      | (foundation) player and weapon stats live in one place that modifiers can change | —             | MS-03        | done |
-| S-01 | run-loop-permadeath    | die, see a game-over screen with the run's score, and start a fresh run      | —             | MS-01        | in-progress |
+| S-01 | run-loop-permadeath    | die, see a game-over screen with the run's score, and start a fresh run      | —             | MS-01        | done |
 | S-02 | randomized-spawns-loot | start a run and find monsters and loot placed differently on the four maps  | —             | MS-02        | ready    |
 | S-03 | floor-upgrade-choice   | pick 1 of 3 upgrades after each floor and feel it change their weapons       | F-01          | MS-03, MS-04 | proposed |
 | S-04 | gold-shop              | spend collected gold in a shop between floors                               | S-03          | MS-05        | proposed |
@@ -113,7 +113,7 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
   - What makes up the score (floors cleared, kills, gold, time)? — Owner: user. Block: no (plan can propose a simple formula).
   - Are best scores kept between game launches (a small file on disk) or only for the session? — Owner: user. Block: no.
 - **Risk:** Comes first because without an ending a run isn't really a run. It touches the restart flow where loops are started inside each other (Baseline: Level flow); repeated restarts make that worse, so it should be fixed here.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-02: Randomized spawns and loot
 
@@ -229,3 +229,4 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 ## Done
 
 - **F-01: (foundation) the player's and weapons' gameplay numbers (damage, rate, speed, ammo, alt-attack parameters) are read from one place that an upgrade can change during a run, with unchanged default behaviour.** — Archived 2026-12-07 → `context/archive/2026-12-04-tunable-run-stats/`. Lesson: —.
+- **S-01: user can die, see a game-over screen with the run's score, and start a fresh run from floor 1.** — Archived 2026-12-07 → `context/archive/2026-12-07-run-loop-permadeath/`. Lesson: —.

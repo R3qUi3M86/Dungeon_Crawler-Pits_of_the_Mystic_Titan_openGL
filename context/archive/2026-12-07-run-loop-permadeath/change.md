@@ -1,10 +1,10 @@
 ---
 change_id: run-loop-permadeath
 title: Run loop permadeath
-status: impl_reviewed
+status: archived
 created: 2026-12-07
 updated: 2026-12-07
-archived_at: null
+archived_at: 2026-12-07T02:03:37Z
 ---
 
 ## Notes
