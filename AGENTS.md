@@ -15,7 +15,7 @@ Keep changes small and match the existing style unless asked to refactor.
 Gameplay: WSAD to move, the mouse to aim, LMB to attack, RMB for the weapon's alternative attack (sword: dash;
 crossbow: hold to charge a piercing shot; necrolight: black hole), 1/2/3 to switch weapon, SPACE to use a
 consumable, F to use a puzzle object (e.g. a ruby pedestal), ESC for the menu. Debug keys: TAB toggles
-the wall-hiding mode, P resurrects the player, L toggles lighting, H toggles shadows, I prints render stats
+the wall-hiding mode, P resurrects the player, L toggles lighting, H toggles shadows, I prints render stats, K toggles the run-stats test build (debug modifiers on hero/weapon/alt stats)
 to the console. There are four levels plus a boss (Iron Lich) with an
 entry cutscene on level 4.
 
@@ -57,6 +57,8 @@ utilities/              "Managers" (modules used as singletons via module global
   level_painter.py        Builds the level from the ASCII map, pathfinding matrices
   collision_manager.py    All collision resolution (player/monster/projectile/item vs level and each other)
   combat_manager.py       Damage
+  run_stats.py            Run stats: base values + source-tagged modifiers for hero/weapon/alt numbers (hero.stats);
+                          pure logic, importable headlessly
   monster_ai.py, pathfinder.py   Monster behaviour + A* (pathfinding lib)
   cutscene_manager.py     Boss entry cutscene
   menu.py                 Main/pause/settings/score menus (pygame surfaces wrapped as GL textures)

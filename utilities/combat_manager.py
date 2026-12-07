@@ -8,7 +8,7 @@ melee_hit_angle_margin = 30
 
 def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_margin=melee_hit_angle_margin, reach=1.0):
     """Hit every monster within the hero's melee range (scaled by reach) and arc_margin degrees either side of the aim."""
-    damage = weapon.damage + damage_modifer
+    damage = max(0, weapon.damage + damage_modifer)  #a negative run-stat bonus never heals
     hit_monsters = []
     
     mouse_pos = pygame.mouse.get_pos()
@@ -56,7 +56,7 @@ def launch_alt_projectile(projectile_name, weapon, damage_mult):
     """Hero alt attack: launch a named projectile at the cursor, damage (weapon + ranged modifier) x damage_mult."""
     hero = entity_manager.hero
     angle = util.get_total_angle(player_position, pygame.mouse.get_pos())
-    damage = (weapon.damage + hero.ranged_damage_modifier) * damage_mult
+    damage = max(0, (weapon.damage + hero.ranged_damage_modifier) * damage_mult)
     new_projectile = Projectile(hero.tile_index, hero.map_position, damage, angle, projectile_name, PLAYER)
     entity_manager.put_projectile_in_matrices_and_lists(new_projectile)
     sound_player.play_ranged_attack_sound(weapon.NAME)
@@ -82,6 +82,6 @@ def attack_player_with_ranged_attack(monster, weapon):
 
 def launch_projectile(launching_tile_index, launching_map_pos, angle, weapon, launching_entity_type, damage_modifer):
     projectile_name = PROJECTILE_DICT[weapon.NAME]
-    damage = weapon.damage + damage_modifer
+    damage = max(0, weapon.damage + damage_modifer)
     new_projectile = Projectile(launching_tile_index, launching_map_pos, damage, angle, projectile_name, launching_entity_type)
     entity_manager.put_projectile_in_matrices_and_lists(new_projectile)
