@@ -301,7 +301,12 @@ TEST_BUILD = [("max_health", 20, 0),
               ("melee_reach", 0, 0.5),
               ((EMERALD_CROSSBOW, "damage"), 0, 1.0),
               ((NECROLIGHT, "cooldown"), 0, -0.5),
-              ((SWORD, "attack_speed"), 0, 0.3)]
+              ((SWORD, "attack_speed"), 0, 0.3),
+              ("dash_cooldown", 0, -0.6),
+              ("charge_time", 0, -0.5),
+              ("pierce_cost", -1, 0),
+              ("black_hole_duration", 0, 0.5),
+              ("black_hole_radius", 0, 0.3)]
 
 def toggle_test_build():
     stats = entity_manager.hero.stats

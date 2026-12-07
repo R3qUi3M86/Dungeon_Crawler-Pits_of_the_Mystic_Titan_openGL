@@ -312,26 +312,26 @@ None: no saved data. Old constants remain as the base values, so reverting is a 
 
 #### Automated
 
-- [x] 2.1 Touched files compile
+- [x] 2.1 Touched files compile — ce25360
 
 #### Manual
 
-- [x] 2.2 Without K, all three weapons feel as before (except the documented 4 → 4.5 case)
-- [x] 2.3 Monsters hit as hard and as often as before
-- [x] 2.4 K ON: crossbow double damage, faster necrolight, faster sword
-- [x] 2.5 K ON before picking up the crossbow applies on pickup
-- [x] 2.6 K OFF: weapons back to normal
+- [x] 2.2 Without K, all three weapons feel as before (except the documented 4 → 4.5 case) — ce25360
+- [x] 2.3 Monsters hit as hard and as often as before — ce25360
+- [x] 2.4 K ON: crossbow double damage, faster necrolight, faster sword — ce25360
+- [x] 2.5 K ON before picking up the crossbow applies on pickup — ce25360
+- [x] 2.6 K OFF: weapons back to normal — ce25360
 
 ### Phase 3: Alt-attack stats
 
 #### Automated
 
-- [ ] 3.1 Touched files compile
-- [ ] 3.2 No gameplay reads of the moved constants remain
+- [x] 3.1 Touched files compile
+- [x] 3.2 No gameplay reads of the moved constants remain
 
 #### Manual
 
-- [ ] 3.3 Without K, dash, charged shot and black hole feel as before
-- [ ] 3.4 K ON: faster dashes, half charge time at 2 bolts, longer and wider black hole
-- [ ] 3.5 K OFF mid-black-hole: hole collapses normally
-- [ ] 3.6 Full regression with all three weapons, K off
+- [x] 3.3 Without K, dash, charged shot and black hole feel as before
+- [x] 3.4 K ON: faster dashes, half charge time at 2 bolts, longer and wider black hole
+- [x] 3.5 K OFF mid-black-hole: hole collapses normally
+- [x] 3.6 Full regression with all three weapons, K off

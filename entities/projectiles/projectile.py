@@ -363,7 +363,8 @@ class Projectile(pygame.sprite.Sprite):
         factor = self.black_hole_factor
         size = 128 * BLACK_HOLE_SCALE * factor
         self.scale_vector = [size, size, 1, 0]
-        grow = min(self.black_hole_timer / BLACK_HOLE_GROW_TIME, 1, (BLACK_HOLE_DURATION - self.black_hole_timer) / BLACK_HOLE_GROW_TIME + 0.4)
+        duration = entity_manager.hero.stats.get("black_hole_duration")  #run stat (base BLACK_HOLE_DURATION)
+        grow = min(self.black_hole_timer / BLACK_HOLE_GROW_TIME, 1, (duration - self.black_hole_timer) / BLACK_HOLE_GROW_TIME + 0.4)
         self.shader_effect[0] = max(grow, 0)  #effect 7 params: strength, age, energy (size factor raised by the flare)
         radius, intensity = BLACK_HOLE_LIGHT
         self.light_radius = radius * (0.5 + 0.5 * factor)
@@ -372,7 +373,7 @@ class Projectile(pygame.sprite.Sprite):
         self.shader_effect[2] = factor * (1 + self.black_hole_flare)
         self.light_intensity = intensity * (0.75 + 0.25 * math.sin(self.black_hole_timer * 5)) * (1 + 0.8 * self.black_hole_flare)
         self.pull_monsters_into_black_hole(factor)
-        if self.black_hole_timer >= BLACK_HOLE_DURATION:
+        if self.black_hole_timer >= duration:
             self.collapse_black_hole(factor)
 
     def open_black_hole(self):
@@ -410,7 +411,7 @@ class Projectile(pygame.sprite.Sprite):
                 return
 
     def pull_monsters_into_black_hole(self, factor):
-        pull_radius = BLACK_HOLE_RADIUS * factor
+        pull_radius = entity_manager.hero.stats.get("black_hole_radius") * factor  #run stat (base BLACK_HOLE_RADIUS)
         pull_speed = BLACK_HOLE_PULL_SPEED * factor
         for monster in list(entity_manager.far_proximity_character_list):
             if not monster.is_living or monster.is_summoned or monster.is_sinking or monster.is_dead:

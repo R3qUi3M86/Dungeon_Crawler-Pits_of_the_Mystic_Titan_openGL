@@ -199,7 +199,7 @@ class Hero(pygame.sprite.Sprite):
         #Dash
         self.is_dashing = False
         self.dash_timer = 0
-        self.dash_cooldown_timer = DASH_COOLDOWN
+        self.dash_cooldown_timer = self.stats.get("dash_cooldown")
         self.dash_vector = 0,0
         self.iframe_timer = 0
         self.dash_ended_freely = False  #the last dash ran its full length (no wall/monster): walking resumes at full speed
@@ -538,7 +538,7 @@ class Hero(pygame.sprite.Sprite):
     def can_dash(self):
         weapon_name = self.selected_weapon
         ranged_attack_in_progress = self.is_attacking and weapon_name in RANGED_WEAPONS
-        return (self.is_living and weapon_name in MELEE_WEAPONS and not self.is_dashing and self.dash_cooldown_timer >= DASH_COOLDOWN
+        return (self.is_living and weapon_name in MELEE_WEAPONS and not self.is_dashing and self.dash_cooldown_timer >= self.stats.get("dash_cooldown")
                 and not ranged_attack_in_progress)
 
     def start_dash(self, ground_direction):
@@ -557,7 +557,7 @@ class Hero(pygame.sprite.Sprite):
         self.is_dashing = True
         self.dash_timer = 0
         self.dash_cooldown_timer = 0
-        self.iframe_timer = DASH_DURATION + IFRAME_EXTRA
+        self.iframe_timer = self.stats.get("dash_duration") + IFRAME_EXTRA
         self.is_in_pain = False
         self.speed_scalar = 0,0
 
@@ -569,16 +569,17 @@ class Hero(pygame.sprite.Sprite):
     def update_dash(self):
         step = SECONDS_PER_FRAME * t_ctrl.dt
         self.time_since_dash += step
-        if self.dash_cooldown_timer < DASH_COOLDOWN:
+        dash_duration = self.stats.get("dash_duration")
+        if self.dash_cooldown_timer < self.stats.get("dash_cooldown"):
             self.dash_cooldown_timer += step
         if self.iframe_timer > 0:
             self.iframe_timer = max(self.iframe_timer - step, 0)
         if self.is_dashing:
             self.dash_timer += step
-            if self.dash_timer >= DASH_DURATION or not self.is_living:
+            if self.dash_timer >= dash_duration or not self.is_living:
                 self.end_dash()
             else:
-                self.shader_effect[0] = 1 - (self.dash_timer / DASH_DURATION) ** 3  #trail stays strong, fades out at the end
+                self.shader_effect[0] = 1 - (self.dash_timer / dash_duration) ** 3  #trail stays strong, fades out at the end
 
     def end_dash(self, collided=False):
         if self.is_dashing:
@@ -594,7 +595,7 @@ class Hero(pygame.sprite.Sprite):
     #Charged shot
     def start_charge(self):
         if (not self.is_living or self.is_charging or self.selected_weapon != EMERALD_CROSSBOW or self.is_attacking
-                or self.ammo[EMERALD_CROSSBOW] < PIERCE_SHOT_COST):
+                or self.ammo[EMERALD_CROSSBOW] < self.stats.get("pierce_cost")):
             return False
         self.is_charging = True
         self.charge_timer = 0
@@ -607,9 +608,10 @@ class Hero(pygame.sprite.Sprite):
         if not self.is_living or self.selected_weapon != EMERALD_CROSSBOW:
             self.cancel_charge()  #death (take_damage never resets the dash state) or a weapon switch / swap follow-up
             return
-        self.charge_timer = min(self.charge_timer + SECONDS_PER_FRAME * t_ctrl.dt, CHARGE_TIME)
-        glow = self.charge_timer / CHARGE_TIME
-        if self.charge_timer >= CHARGE_TIME:
+        charge_time = self.stats.get("charge_time")
+        self.charge_timer = min(self.charge_timer + SECONDS_PER_FRAME * t_ctrl.dt, charge_time)
+        glow = self.charge_timer / charge_time
+        if self.charge_timer >= charge_time:
             glow = 1 - CHARGE_READY_PULSE * (0.5 + 0.5 * math.sin(pygame.time.get_ticks() * 0.012))  #ready: pulses
         self.color[1] = glow
 
@@ -617,14 +619,15 @@ class Hero(pygame.sprite.Sprite):
         """RMB released: fire the piercing bolt if fully charged (and no LMB shot is mid-animation), else cancel."""
         if not self.is_charging:
             return False
-        fully_charged = self.charge_timer >= CHARGE_TIME
+        fully_charged = self.charge_timer >= self.stats.get("charge_time")
+        pierce_cost = self.stats.get("pierce_cost")
         self.cancel_charge()
         ranged_attack_in_progress = self.is_attacking and self.selected_weapon in RANGED_WEAPONS
         if (not fully_charged or not self.is_living or ranged_attack_in_progress
-                or self.ammo[EMERALD_CROSSBOW] < PIERCE_SHOT_COST):
+                or self.ammo[EMERALD_CROSSBOW] < pierce_cost):
             return False
-        self.ammo[EMERALD_CROSSBOW] -= PIERCE_SHOT_COST
-        combat_manager.launch_alt_projectile(PIERCING_BOLT, self.weapons[EMERALD_CROSSBOW], PIERCE_DAMAGE_MULT)
+        self.ammo[EMERALD_CROSSBOW] -= pierce_cost
+        combat_manager.launch_alt_projectile(PIERCING_BOLT, self.weapons[EMERALD_CROSSBOW], self.stats.get("pierce_damage_mult"))
         feedback.shake(feedback.SHAKE_HIT)  #recoil
         return True
 
@@ -635,14 +638,14 @@ class Hero(pygame.sprite.Sprite):
 
     #Black hole
     def fire_black_hole(self):
-        """RMB with the necrolight: costs BLACK_HOLE_COST ammo, one hole at a time, not while an LMB shot is mid-animation
+        """RMB with the necrolight: costs black_hole_cost ammo (run stat), one hole at a time, not while an LMB shot is mid-animation
         (its ammo would be spent after ours). Fails silently."""
         if self.black_hole is not None and not self.black_hole.is_active_black_hole():
             self.black_hole = None
         if (not self.is_living or self.selected_weapon != NECROLIGHT or self.black_hole is not None or self.is_attacking
-                or self.ammo[NECROLIGHT] < BLACK_HOLE_COST):
+                or self.ammo[NECROLIGHT] < self.stats.get("black_hole_cost")):
             return False
-        self.ammo[NECROLIGHT] -= BLACK_HOLE_COST
+        self.ammo[NECROLIGHT] -= self.stats.get("black_hole_cost")
         self.black_hole = combat_manager.launch_alt_projectile(BLACK_HOLE_BALL, self.weapons[NECROLIGHT], 1)
         return True
 
@@ -795,7 +798,7 @@ class Hero(pygame.sprite.Sprite):
         self.lunge_timer = 0
         self.knockback_timer = 0
         self.iframe_timer = 0
-        self.dash_cooldown_timer = DASH_COOLDOWN
+        self.dash_cooldown_timer = self.stats.get("dash_cooldown")
 
     def cancel_melee_attack(self):
         if self.has_attacked:
