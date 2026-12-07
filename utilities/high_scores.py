@@ -1,0 +1,52 @@
+#Run score formula + the persistent top-5 table (scores.json in the repo root).
+#Pure logic: imports nothing game-related, so it can be checked headlessly (no window opens).
+import json
+import os
+
+#Same strings as ETTIN / DARK_BISHOP / IRON_LICH in utilities/constants.py (not imported: constants opens the window)
+KILL_WEIGHTS = {"ettin": 10, "dark bishop": 25, "iron lich": 500}
+DEFAULT_KILL_WEIGHT = 10
+FLOOR_POINTS = 1000
+WIN_BONUS = 5000
+
+SCORES_PATH = "scores.json"
+TOP_N = 5
+
+def compute_score(floors_cleared, kills, gold, won):
+    """floors cleared x 1000 + weighted kills + gold (+ 5000 on a win). kills: {monster name: count}."""
+    kill_points = sum(KILL_WEIGHTS.get(name, DEFAULT_KILL_WEIGHT) * count for name, count in kills.items())
+    return floors_cleared * FLOOR_POINTS + kill_points + gold + (WIN_BONUS if won else 0)
+
+def load(path=SCORES_PATH):
+    """The saved table, best first. A missing file is an empty table; an unreadable one too, with a warning."""
+    if not os.path.exists(path):
+        return []
+    try:
+        with open(path, "r", encoding="utf-8") as file:
+            entries = json.load(file)
+        if not isinstance(entries, list) or not all(isinstance(e, dict) and isinstance(e.get("score"), (int, float)) for e in entries):
+            raise ValueError("unexpected shape")
+        return entries[:TOP_N]
+    except (OSError, ValueError) as error:
+        print(f"[scores] could not read {path} ({error}); starting with an empty table", flush=True)
+        return []
+
+def submit(summary, path=SCORES_PATH):
+    """Insert a run summary by score (after existing equal scores), keep the best TOP_N and save.
+    Returns the 1-based rank, or None if the run didn't make the table."""
+    entries = load(path)
+    index = len(entries)
+    for i, entry in enumerate(entries):
+        if summary["score"] > entry["score"]:
+            index = i
+            break
+    if index >= TOP_N:
+        return None
+    entries.insert(index, summary)
+    entries = entries[:TOP_N]
+    try:
+        with open(path, "w", encoding="utf-8") as file:
+            json.dump(entries, file, indent=2)
+    except OSError as error:
+        print(f"[scores] could not write {path} ({error})", flush=True)
+    return index + 1

@@ -13,6 +13,7 @@ from utilities import cutscene_manager
 from utilities import t_ctrl
 from utilities import collision_manager
 from utilities import feedback
+from utilities import run_state
 from utilities.lighting import GROUND_SQUASH
 from utilities.constants import *
 from utilities.level_painter import TILE_SIZE
@@ -189,6 +190,7 @@ class Monster(pygame.sprite.Sprite):
         self.is_dead = False
         self.is_corpse = False
         self.is_summoned = False
+        self.kill_counted = False  #counted in the run's kills once, at the first moment it stops living
         self.has_los = False
         self.can_collide = False
         self.can_collide_with_player = True
@@ -785,6 +787,7 @@ class Monster(pygame.sprite.Sprite):
                     sound_player.play_monster_pain_sound(self.NAME)
             else:
                 sound_player.stop_monster_pain_sound(self.NAME)
+                self.count_kill()
                 if not self.is_dying:
                     sound_player.play_monster_death_sound(self.NAME)
                     self.is_living = False
@@ -800,6 +803,12 @@ class Monster(pygame.sprite.Sprite):
                     self.is_in_pain = False
                     self.is_dying = False
                     self.is_overkilled = True
+
+    def count_kill(self):
+        """Add this monster to the run's kills, once, whatever killed it (player damage, lava, the win auto-kill)."""
+        if not self.kill_counted:
+            self.kill_counted = True
+            run_state.record_kill(self.NAME)
 
     def interrupt_attack(self):
         self.is_attacking = False
@@ -964,6 +973,7 @@ class Monster(pygame.sprite.Sprite):
         self.sink_timer = 0
         self.can_collide = False
         self.can_collide_with_player = False
+        self.count_kill()
         self.is_living = False
         self.is_dying = False       #the sink is its own final state: death/overkill animations freeze on the current frame
         self.is_overkilled = False

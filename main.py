@@ -19,6 +19,8 @@ from utilities import instance_renderer
 from utilities import gui_renderer
 from utilities import lighting
 from utilities import feedback
+from utilities import run_state
+from utilities import high_scores
 from sys import exit
 from entities import cursor
 from sounds.sound_player import *
@@ -35,6 +37,13 @@ wall_drawing_mode = VISIBLE
 game_won_delay = 0
 game_won_delay_limit = 2
 gui_manager: GuiManager = None
+
+#Run end (permadeath): the dead body lingers, then the screen fades and the run is closed
+death_linger = 0
+DEATH_LINGER_LIMIT = 2      #~2 s, counted like game_won_delay
+run_ending = False          #the run-ending fade has started: gameplay keys and ESC are ignored
+restart_requested = False   #main_game_loop returns at the end of the frame; main() starts the next run
+MAX_RUN_FRAME_TIME = 0.25   #a frame that ran a menu adds at most this much to the run clock
 
 #Smoke run: PITS_SMOKE=<frames> skips the menu, plays <frames> frames of a new game and exits 0
 SMOKE_FRAMES = int(os.environ.get("PITS_SMOKE", "0") or 0)
@@ -251,7 +260,7 @@ def check_keyboard_events():
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3 and not mouse_input_pause and not menu.game_won:
             alt_attack()
 
-        if event.type == pygame.KEYDOWN and not collision_manager.moving_to_next_level and not menu.game_won:
+        if event.type == pygame.KEYDOWN and not collision_manager.moving_to_next_level and not menu.game_won and not run_ending:
             if event.key == pygame.K_TAB:
                 toggle_wall_drawing_mode()
             elif event.key == pygame.K_1:
@@ -279,7 +288,7 @@ def check_keyboard_events():
                 menu.menu()
                 pause_mouse_input()
                 if settings.starting_new_game:
-                    start_new_game()
+                    request_restart()
 
 #Debug
 def toggle_lighting():
@@ -348,7 +357,51 @@ def check_next_level_travel():
         fade_overlay.fading_out = True
     elif collision_manager.moving_to_next_level and fade_overlay.fading_in:
         collision_manager.moving_to_next_level = False
-        start_next_level()
+        if entity_manager.hero.is_living:
+            start_next_level()
+        #else: killed during the fade - stay on this floor (not cleared); the death sequence ends the run here
+
+def request_restart():
+    global restart_requested
+    restart_requested = True
+
+def check_hero_death():
+    """Permadeath: the body lingers ~2 s after the death animation, then the screen fades and the run ends."""
+    global death_linger
+    global run_ending
+
+    hero = entity_manager.hero
+    if menu.game_won:
+        return
+    if not run_ending:
+        if hero.is_living:
+            death_linger = 0  #revived (debug P) before the fade: the death is cancelled
+        elif hero.is_dead and not collision_manager.moving_to_next_level and not fade_overlay.fading_out and not fade_overlay.fading_in:
+            death_linger += 0.02 * t_ctrl.dt
+            if death_linger >= DEATH_LINGER_LIMIT:
+                run_ending = True
+                fade_overlay.fading_out = True
+                fadeout_music()
+    elif fade_overlay.fading_in:
+        end_run(run_state.DEATH)
+
+def end_run(outcome):
+    """Close the run, save it if ranked, show where it ended and request the next run."""
+    summary = run_state.end_run(outcome, entity_manager.hero.currency[GOLD_COINS])
+    rank = high_scores.submit(summary) if run_state.is_ranked() else None
+    kills = ", ".join(f"{name} {count}" for name, count in summary["kills"].items()) or "none"
+    minutes, seconds = divmod(int(summary["time_s"]), 60)
+    saved = (f"rank {rank}" if rank else "not in top 5") if run_state.is_ranked() else "practice run, not saved"
+    print(f"[run] {outcome.upper()} on {summary['floor_reached']}: score {summary['score']} | floors cleared {summary['floors_cleared']} | "
+          f"kills {summary['kills_total']} ({kills}) | gold {summary['gold']} | time {minutes}:{seconds:02d} | {saved}", flush=True)
+
+    play_music(-1)
+    menu.pause_menu = False
+    menu.in_game = False
+    menu.main_menu = True
+    menu.menu()
+    pause_mouse_input()
+    request_restart()
 
 def check_win_conditions():
     global game_won_delay
@@ -364,14 +417,8 @@ def check_win_conditions():
                 cutscene_manager.destroy_all_projectiles()
             game_won_delay += 0.02 * t_ctrl.dt
 
-    elif menu.game_won and fade_overlay.fading_in:
-        play_music(-1)
-        menu.pause_menu = False
-        menu.scores_menu = True
-        menu.in_game = False
-        menu.menu()
-        if settings.starting_new_game:
-            start_new_game()
+    elif menu.game_won and fade_overlay.fading_in and not restart_requested:
+        end_run(run_state.WIN)
 
 #Visuals drawing and sorting
 def draw_sprites():
@@ -412,14 +459,26 @@ def draw_gui():
 def start_new_game():
     global game_won_delay
     global gui_manager
+    global death_linger
+    global run_ending
+    global restart_requested
 
     cutscene_manager.reset_cutscene_flags()
     game_won_delay = 0
+    death_linger = 0
+    run_ending = False
+    restart_requested = False
+    collision_manager.moving_to_next_level = False
     entity_manager.clear_all_lists()
     feedback.reset()
     entity_manager.create_new_player()
-    play_music(0)
-    level_painter.level_layout = level_painter.test_map #if SMOKE_FRAMES else level_painter.levels[0] #smoke run uses the test map showcase
+    run_state.start_run(run_state.TEST_MAP if SMOKE_FRAMES else run_state.selected_start)  #smoke run uses the test map showcase
+    if run_state.floor_index < 0:
+        level_painter.level_layout = level_painter.test_map
+        play_music(0)
+    else:
+        level_painter.level_layout = level_painter.levels[run_state.floor_index]
+        play_music(run_state.floor_index)
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
@@ -427,13 +486,14 @@ def start_new_game():
     cutscene_manager.gui_manager = gui_manager
     entity_manager.gui_manager = gui_manager
     t_ctrl.last_time = pygame.time.get_ticks()
-    main_game_loop()
 
 def start_next_level():
+    global gui_manager
+
     entity_manager.clear_all_lists()
     feedback.reset()
-    currenet_level_index = level_painter.levels.index(level_painter.level_layout)
-    next_level_index = currenet_level_index + 1
+    run_state.floor_cleared()
+    next_level_index = run_state.floor_index
     level_painter.level_layout = level_painter.levels[next_level_index]
     play_music(next_level_index)
     entity_manager.initialize_game()
@@ -441,11 +501,10 @@ def start_next_level():
     cutscene_manager.gui_manager = gui_manager
     entity_manager.gui_manager = gui_manager
     t_ctrl.last_time = pygame.time.get_ticks()
-    main_game_loop()
 
-#Main game loop
+#Main game loop: plays the current run until a new run is requested
 def main_game_loop():
-    while 1:
+    while not restart_requested:
         frame_start = time.perf_counter()
         #Inputs
         get_player_wsad_input()
@@ -461,6 +520,7 @@ def main_game_loop():
         #Events
         check_keyboard_events()
         check_win_conditions()
+        check_hero_death()
         check_next_level_travel()
         
         #Drawing
@@ -486,6 +546,7 @@ def main_game_loop():
 
         clock.tick(60)
         t_ctrl.adjust_delta_time()
+        run_state.add_time(min(time.perf_counter() - frame_start, MAX_RUN_FRAME_TIME))
 
 def main():
     play_music(-1)
@@ -495,6 +556,8 @@ def main():
     fade_overlay.GL_wrap_fade_overlay()
     if not SMOKE_FRAMES:
         menu.menu()
-    start_new_game()
+    while True:
+        start_new_game()
+        main_game_loop()
 
 main()

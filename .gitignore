@@ -132,3 +132,6 @@ dmypy.json
 
 # Claude Code / 10x tooling (local)
 .claude/
+
+# Run high scores (local)
+scores.json
