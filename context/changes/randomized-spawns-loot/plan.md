@@ -228,17 +228,17 @@ Planning runs once per floor load. A flood fill plus a few hundred tile picks ov
 
 #### Automated
 
-- [x] 2.1 Touched files compile
-- [x] 2.2 The rule check still passes with the split data
-- [x] 2.3 fill_map_with_monsters is removed
+- [x] 2.1 Touched files compile — f9f6d4e
+- [x] 2.2 The rule check still passes with the split data — f9f6d4e
+- [x] 2.3 fill_map_with_monsters is removed — f9f6d4e
 
 #### Manual
 
-- [x] 2.4 Two Floor 1 runs differ
-- [x] 2.5 Entrance quiet, exit clear
-- [x] 2.6 Mixed packs; wall and lava fights still happen
-- [x] 2.7 Loot minimums met; vases against walls give gold; nothing inside walls/water/lava/pits
-- [x] 2.8 Shrines, torches and decor unchanged
-- [x] 2.9 Floor 4 and test map unchanged
-- [x] 2.10 FORCED_SEED reproduces a layout
-- [x] 2.11 Score counting intact; no load slowdown
+- [x] 2.4 Two Floor 1 runs differ — f9f6d4e
+- [x] 2.5 Entrance quiet, exit clear — f9f6d4e
+- [x] 2.6 Mixed packs; wall and lava fights still happen — f9f6d4e
+- [x] 2.7 Loot minimums met; vases against walls give gold; nothing inside walls/water/lava/pits — f9f6d4e
+- [x] 2.8 Shrines, torches and decor unchanged — f9f6d4e
+- [x] 2.9 Floor 4 and test map unchanged — f9f6d4e
+- [x] 2.10 FORCED_SEED reproduces a layout — f9f6d4e
+- [x] 2.11 Score counting intact; no load slowdown — f9f6d4e
