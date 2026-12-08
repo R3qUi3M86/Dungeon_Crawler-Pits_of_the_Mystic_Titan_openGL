@@ -33,6 +33,12 @@ STAT_RULES = {
     "black_hole_prefed": (1, True), #feeds a hole opens with (its own ball + Deep void)
     "black_hole_duration": (0.5, False),
     "black_hole_radius": (50, False),
+    #Behaviour cards (neutral at base: 0 = off; the finisher's arc and reach are its COMBO_STEPS values)
+    "black_hole_bite": (0, False),
+    "split_bolts": (0, True),
+    "slam_blast": (0, False),
+    "finisher_arc": (0, False),
+    "finisher_reach": (0.1, False),
 }
 
 #Stat kinds: key -> minimum as a fraction of the base value (modified values only, so a base of 0 stays 0)

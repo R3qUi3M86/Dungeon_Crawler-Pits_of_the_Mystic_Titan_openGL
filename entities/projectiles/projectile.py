@@ -3,6 +3,8 @@ import pygame
 import math
 import numpy as np
 from images.projectiles.projectile_images import *
+from images.projectiles.black_hole_images import (BLACK_HOLE_OPEN_LAYER, BLACK_HOLE_OPEN_FRAMES, BLACK_HOLE_COLLAPSE_LAYER,
+                                                  BLACK_HOLE_COLLAPSE_FRAMES)
 from entities.colliders.collider import Collider
 from utilities.constants import *
 from utilities import util
@@ -12,6 +14,7 @@ from utilities.level_painter import TILE_SIZE
 from utilities import entity_manager
 from utilities import combat_manager
 from utilities import t_ctrl
+from utilities import feedback
 from sounds import sound_player
 from utilities.lighting import GROUND_SQUASH
 
@@ -44,6 +47,9 @@ BLACK_HOLE_DURATION = 4.0       #s
 BLACK_HOLE_RADIUS = 550         #ground px: most of the screen
 BLACK_HOLE_CORE = 110           #ground px: the collapse hits everything this close (full damage + launch)
 BLACK_HOLE_CORE_MIN = 90        #ground px: core floor for a small hole, so it covers the group held around the settle ring
+SPLIT_BOLT_SPREAD = 35          #degrees either side of a piercing shot: the Splitting bolt card's side bolts
+BLACK_HOLE_BITE_INTERVAL = 0.5  #s between core bites (the Black hole bites card: run stat black_hole_bite per ball held)
+BLACK_HOLE_BITE_FLARE = 0.4     #the hole's pulse when it bites (a swallowed shot flares at 1)
 BLACK_HOLE_FALLOFF_MULT = 2     #x core: outside the core the collapse damage falls off linearly to 0 at this distance
 BLACK_HOLE_HERO_DAMAGE_MULT = 0.5  #the hero takes this share of the collapse damage a monster would take there
 BLACK_HOLE_SETTLE = 30          #ground px: pulled monsters stop here (no jitter at the centre)
@@ -52,7 +58,11 @@ BLACK_HOLE_PULL_SPEED = 5.0     #ground px per frame (60 fps) before resistance
 BLACK_HOLE_GROW_TIME = 0.3      #s: the vortex opens / collapses over this
 BLACK_HOLE_SCALE = 2.5          #sprite scale of the open hole
 BLACK_HOLE_LIGHT = (300, 1.0)   #radius px, base intensity (pulses); colour as in flight
-BLACK_HOLE_EFFECT = 7           #shader effect: procedural vortex (utilities/shader.py)
+BLACK_HOLE_EFFECT = 7           #shader effect: the art disc + opening / collapse frames (utilities/shader.py blackHole)
+BLACK_HOLE_OPEN_TIME = 0.5      #s: the opening frames play, the last one fading into the spinning disc
+BLACK_HOLE_COLLAPSE_TIME = 0.8  #s: the collapse frames play
+BLACK_HOLE_COLLAPSE_FLASH_FRAME = 3  #the collapse frame with the white flash: it lands on the collapse itself (damage and
+                                     #launch), the frames before it play as the end of the hold (the vortex contracting)
 BLACK_HOLE_LAUNCH_MULT = 1.5    #x HEAVY_KNOCKBACK_PX for the collapse launch of a hole fed BLACK_HOLE_FULL_FEEDS shots
 BLACK_HOLE_BASE_FACTOR = 0.25   #unfed hole, as a fraction of the sizes above
 BLACK_HOLE_FULL_FEEDS = 3       #shots fed for factor 1 (the sizes above)
@@ -147,6 +157,9 @@ class Projectile(pygame.sprite.Sprite):
         self.black_hole_stored_damage = 0  #their damage, dealt by the collapse
         self.black_hole_factor = BLACK_HOLE_BASE_FACTOR  #current (eased) size factor
         self.black_hole_flare = 0          #1 when a shot is swallowed, fades out
+        self.black_hole_bite_timer = 0     #s since the last core bite
+        self.black_hole_collapse_clock = 0 #s into the collapse frames (they start before the collapse: the flash lands on it)
+        self.ignored_target = None         #a character it never hits (a split side bolt: the monster that released it)
         
         self.travel_speed = util.get_travel_speed(self.angle, self.speed)
         self.set_image()
@@ -327,6 +340,9 @@ class Projectile(pygame.sprite.Sprite):
         self.texture_no[0] = self.tex_index_start + (int)(self.projectile_travel_index)
 
     def disintegration_animation(self):
+        if self.opens_black_hole and self.shader_effect[3] == BLACK_HOLE_EFFECT:
+            self.black_hole_collapse_animation()
+            return
         self.projectile_destruction_index += 0.075 * t_ctrl.dt
         if self.projectile_destruction_index >= self.projectile_destuction_images:
             self.is_destroyed = True
@@ -373,8 +389,49 @@ class Projectile(pygame.sprite.Sprite):
         self.shader_effect[2] = factor * (1 + self.black_hole_flare)
         self.light_intensity = intensity * (0.75 + 0.25 * math.sin(self.black_hole_timer * 5)) * (1 + 0.8 * self.black_hole_flare)
         self.pull_monsters_into_black_hole(factor)
+        self.bite_monsters_in_black_hole(factor, step)
+        self.update_black_hole_frames(duration)
         if self.black_hole_timer >= duration:
             self.collapse_black_hole(factor)
+
+    def collapse_preroll(self):
+        return BLACK_HOLE_COLLAPSE_TIME * BLACK_HOLE_COLLAPSE_FLASH_FRAME / BLACK_HOLE_COLLAPSE_FRAMES
+
+    def set_black_hole_frame(self, layer, blend):
+        """The art frame drawn over the disc (shader blackHole): its layer and its blend (color[1]; 0 = the disc alone)."""
+        self.texture_no[0] = layer
+        self.color[1] = blend
+
+    def set_collapse_frame(self):
+        frame = int(self.black_hole_collapse_clock / BLACK_HOLE_COLLAPSE_TIME * BLACK_HOLE_COLLAPSE_FRAMES)
+        self.set_black_hole_frame(BLACK_HOLE_COLLAPSE_LAYER + min(max(frame, 0), BLACK_HOLE_COLLAPSE_FRAMES - 1), 1)
+
+    def update_black_hole_frames(self, duration):
+        """Opening: the opening frames over BLACK_HOLE_OPEN_TIME, the last one cross-fading into the disc. End of the
+        hold: the collapse frames before the flash, timed so the flash frame shows on the collapse."""
+        preroll_start = max(duration - self.collapse_preroll(), 0)
+        if self.black_hole_timer >= preroll_start:
+            self.black_hole_collapse_clock = self.black_hole_timer - preroll_start
+            self.set_collapse_frame()
+        elif self.black_hole_timer < BLACK_HOLE_OPEN_TIME:
+            progress = self.black_hole_timer / BLACK_HOLE_OPEN_TIME * BLACK_HOLE_OPEN_FRAMES
+            frame = min(int(progress), BLACK_HOLE_OPEN_FRAMES - 1)
+            blend = 1 if frame < BLACK_HOLE_OPEN_FRAMES - 1 else max(BLACK_HOLE_OPEN_FRAMES - progress, 0)
+            self.set_black_hole_frame(BLACK_HOLE_OPEN_LAYER + frame, blend)
+        else:
+            self.set_black_hole_frame(0, 0)
+
+    def black_hole_collapse_animation(self):
+        """After the collapse: the rest of the collapse frames with the impact flash light, then the hole is gone."""
+        self.black_hole_collapse_clock += SECONDS_PER_FRAME * t_ctrl.dt
+        if self.black_hole_collapse_clock >= BLACK_HOLE_COLLAPSE_TIME:
+            self.is_destroyed = True
+            return
+        self.set_collapse_frame()
+        preroll = self.collapse_preroll()
+        progress = (self.black_hole_collapse_clock - preroll) / (BLACK_HOLE_COLLAPSE_TIME - preroll)
+        self.projectile_destruction_index = max(progress, 0) * self.projectile_destuction_images  #drives the flash light
+        self.update_impact_light()
 
     def open_black_hole(self):
         self.is_black_hole = True
@@ -434,6 +491,31 @@ class Projectile(pygame.sprite.Sprite):
                 vector = 0,0
             monster.apply_black_hole_pull(vector)
 
+    def bite_monsters_in_black_hole(self, factor, step):
+        """Black hole bites card: every BLACK_HOLE_BITE_INTERVAL the monsters in the core (the collapse's core) take
+        the black_hole_bite run stat for every ball the hole holds (its own and the fed ones), so feeding it makes it
+        bite harder. Quietly: a soft flash, no hit-stop and no stagger, so the hold stays a hold. The hole pulses as
+        it bites. Never the hero."""
+        bite = entity_manager.hero.stats.get("black_hole_bite") * self.black_hole_feeds
+        if bite <= 0:
+            return
+        self.black_hole_bite_timer += step
+        if self.black_hole_bite_timer < BLACK_HOLE_BITE_INTERVAL:
+            return
+        self.black_hole_bite_timer -= BLACK_HOLE_BITE_INTERVAL
+        core = max(BLACK_HOLE_CORE * factor, BLACK_HOLE_CORE_MIN)
+        bitten = False
+        for monster in list(entity_manager.far_proximity_character_list):
+            if not monster.is_living or monster.is_summoned or monster.is_sinking or monster.is_dead:
+                continue
+            distance = math.hypot(monster.map_position[0] - self.map_position[0], (monster.map_position[1] - self.map_position[1]) / GROUND_SQUASH)
+            if distance <= core:
+                monster.take_damage(bite, with_feedback=False, stagger=False)
+                feedback.monster_tick(monster)
+                bitten = True
+        if bitten:
+            self.black_hole_flare = max(self.black_hole_flare, BLACK_HOLE_BITE_FLARE)
+
     def get_collapse_damage(self, distance, core, falloff_edge, stored=None):
         """Collapse damage at a ground distance: the full stored damage (or `stored`, e.g. the hero's base-value share)
         in the core, then a linear falloff to 0 at falloff_edge."""
@@ -449,7 +531,7 @@ class Projectile(pygame.sprite.Sprite):
         """The hole collapses. Fed: the stored damage and a heavy outward launch for every monster in the core (walls,
         monsters and lava do the rest), breakables in the core shatter. Out to BLACK_HOLE_FALLOFF_MULT x core, monsters
         take a share of the damage falling off with distance (no launch). The hero takes half of it and a push. Unfed
-        it only lets go. Then the usual disintegration with a big flash."""
+        it only lets go. Then the collapse frames (black_hole_collapse_animation) with a big flash."""
         core = max(BLACK_HOLE_CORE * factor, BLACK_HOLE_CORE_MIN)
         falloff_edge = core * BLACK_HOLE_FALLOFF_MULT
         fed = self.black_hole_feeds > 0
@@ -500,8 +582,7 @@ class Projectile(pygame.sprite.Sprite):
                         item.smash((item.map_position[0] - self.map_position[0], item.map_position[1] - self.map_position[1]), HEAVY_KNOCKBACK_PX)
         self.is_black_hole = False
         self.has_impacted = False
-        self.is_disintegrating = True
-        self.shader_effect = [0, 0, 0, 0]
+        self.is_disintegrating = True  #shader effect 7 stays on: black_hole_collapse_animation plays the collapse frames
         sound_player.play_black_hole_collapse_sound(fed)
 
     def is_active_black_hole(self):
@@ -519,6 +600,21 @@ class Projectile(pygame.sprite.Sprite):
         impact.is_disintegrating = True
         entity_manager.put_projectile_in_matrices_and_lists(impact)
         sound_player.play_projectile_impact_sound(self.ASSET_NAME)
+
+    def spawn_split_bolts(self, released_by):
+        """Splitting bolt card: a hero's piercing shot passing through a monster releases split_bolts plain bolts from
+        the hit, spread evenly over +-SPLIT_BOLT_SPREAD degrees of its flight, each half a plain bolt's damage. They
+        never hit the monster that released them, don't pierce and don't split again."""
+        stats = entity_manager.hero.stats
+        count = stats.get("split_bolts")
+        if count <= 0:
+            return
+        damage = (stats.get_weapon(EMERALD_CROSSBOW, "damage") + stats.get("ranged_damage_bonus")) / 2
+        for i in range(count):
+            offset = -SPLIT_BOLT_SPREAD + 2 * SPLIT_BOLT_SPREAD * i / (count - 1) if count > 1 else 0
+            bolt = Projectile(self.tile_index, tuple(self.map_position), damage, self.angle + offset, CROSSBOW_BOLT, PLAYER)
+            bolt.ignored_target = released_by
+            entity_manager.put_projectile_in_matrices_and_lists(bolt)
 
     def launch_spike_shards(self):
         for i in range(18):

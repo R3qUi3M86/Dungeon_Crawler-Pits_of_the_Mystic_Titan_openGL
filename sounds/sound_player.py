@@ -115,6 +115,11 @@ black_hole_hum_sound = load_boosted_sound('sounds/heretic/WIND.WAV', 6)      #3.
 black_hole_absorb_sound = load_boosted_sound('sounds/heretic/LOBPOW.WAV', 3)  #already at full scale: louder via soft limiting
 black_hole_collapse_sound = pygame.mixer.Sound('sounds/heretic/SORDEXP.WAV')
 
+#Slams: a heavily launched monster hitting a wall or another monster, and the Slam blast card's shockwave. Own Sound
+#objects, so they never cut off a monster's melee hit or a magic missile hit that use the same files
+slam_impact_sound = pygame.mixer.Sound('sounds/attack/hit/MUMPUN5.wav')
+slam_blast_sound = pygame.mixer.Sound('sounds/attack/hit/IMPACT3.wav')
+
 #Narrator
 game_too_long_sound = pygame.mixer.Sound('sounds/narrator/GAME1.wav')
 ready_to_die_sound = pygame.mixer.Sound('sounds/narrator/READY1.wav')
@@ -146,7 +151,7 @@ all_sounds = [menu_select, menu_push, menu_new_game,
               bishop_noise1_sound,bishop_noise2_sound,bishop_pain_sound,bishop_death_sound,bishop_overkill_sound,bishop_atkprep_sound,bishop_tele_blur_sound,
               lich_noise1_sound, lich_noise2_sound, lich_pain_sound, lich_death_sound,
               portal_open_sound, spell_chant_sound, puzzle_solved_sound, hmm_sound,
-              black_hole_open_sound, black_hole_hum_sound, black_hole_absorb_sound, black_hole_collapse_sound,
+              black_hole_open_sound, black_hole_hum_sound, black_hole_absorb_sound, black_hole_collapse_sound, slam_impact_sound, slam_blast_sound,
               game_too_long_sound, ready_to_die_sound,
               water_drop1_sound, water_drop2_sound, rocks1_sound, rocks2_sound, lava1_sound, lava2_sound]
 
@@ -240,6 +245,14 @@ def play_black_hole_collapse_sound(fed):
     else:
         necrolight_hit_sound.stop()  #an unfed hole just fizzles out
         necrolight_hit_sound.play()
+
+def play_slam_impact_sound():
+    slam_impact_sound.stop()
+    slam_impact_sound.play()
+
+def play_slam_blast_sound():
+    slam_blast_sound.stop()
+    slam_blast_sound.play()
 
 def set_volume_for_all_sfx(volume):
     for sound in all_sounds:

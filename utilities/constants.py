@@ -160,6 +160,7 @@ DECORATIONS = [WALL_TORCH, VASE, SCULPTURE1, FLAME_PEDESTAL1, STALAG_S, STALAG_L
 PORTAL_EFF = "open portal effect"
 SUMMON_EFF = "summon entity effect"
 BLUR_EFF = "teleport blur effect"
+SLAM_EFF = "slam blast effect"
 
 ##### Projectiles #####
 CROSSBOW_BOLT = "crossbow bolt"
@@ -234,5 +235,6 @@ SUMMON_MONSTER = "Summon Monster"
 LIGHT_KNOCKBACK_PX = 20
 HEAVY_KNOCKBACK_PX = 120
 SLAM_DAMAGE = 3
+SLAM_BLAST_RADIUS = (100, 55)  #map px (rx, ry): the Slam blast card hurts the other monsters this close to a slam
 STUN_BONUS_MULT = 1.5  #hero projectiles hitting a stunned monster
 SECONDS_PER_FRAME = 0.01667  #t_ctrl.dt is about 1 per frame at 60 fps: timer += SECONDS_PER_FRAME * dt counts seconds

@@ -5,7 +5,7 @@ from utilities import shader
 from utilities import lighting
 from utilities import level_painter
 from utilities.constants import HIDDEN, PLAYER, TYPE_CHARACTER, TYPE_EFFECT, TYPE_ITEM, TYPE_PROJECTILE, TYPE_SHADOW, TYPE_TILE, VISIBLE, SHADOW_OVAL_SIZE
-from utilities.texture_array_loader import get_array_texture
+from utilities.texture_array_loader import get_array_texture, get_black_hole_texture
 from primitives.quad import *
 from utilities.profile import profile
 from settings import *
@@ -66,6 +66,12 @@ item_inst_buffer = None
 item_temp_inst_buffer = None
 item_inst_arr_len = None
 
+###BLACK HOLE BUFFERS (projectiles drawn with the black hole art array)
+BLACK_HOLE_SHADER_EFFECT = 7  #entities/projectiles/projectile.py BLACK_HOLE_EFFECT
+BLACK_HOLE_FLOOR_DEPTH = 20   #above the floor tiles (tile z_offset 10-15), below everything standing on the floor
+black_hole_inst_buffer = None
+black_hole_inst_arr_len = 0
+
 ###EFFECT BUFFERS
 effect_inst_buffer = None
 effect_temp_inst_buffer = None
@@ -108,6 +114,8 @@ for i, objectVAO in enumerate(VAOlist):
 
     glBindBuffer(GL_ARRAY_BUFFER, VBO[i+1])
 
+
+black_hole_texture = get_black_hole_texture()  #open black holes draw from their own art array (render_projectiles)
 
 ###Lights
 def set_lights():
@@ -337,11 +345,18 @@ def bind_effect_instance_buffer():
 #Projectiles
 def generate_projectile_instance_buffer(projectile_sprites):
     global projectile_inst_buffer
+    global black_hole_inst_buffer
     
     projectile_inst_buffer = []
+    black_hole_inst_buffer = []
 
     for sprite in projectile_sprites:
-        projectile_inst_buffer += [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0, 10000-sprite.map_position[1], 
+        #an open or collapsing black hole (shader effect 7) samples the black hole art array: its own draw call
+        target = black_hole_inst_buffer if sprite.shader_effect[3] == BLACK_HOLE_SHADER_EFFECT else projectile_inst_buffer
+        #an open hole lies on the floor: depth just above the floor tiles, so every character, wall and shadow draws
+        #over it; from the collapse flash on (is_black_hole off) it is back at its own depth and the blast covers them
+        depth = BLACK_HOLE_FLOOR_DEPTH if getattr(sprite, "is_black_hole", False) else 10000-sprite.map_position[1]
+        target += [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0, depth, 
                                   sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], sprite.model[8], sprite.model[9], sprite.model[10], sprite.model[11], sprite.map_position[1], 1, 0, 0,
                                   sprite.texture_no[0], sprite.texture_no[1], TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect[0], sprite.shader_effect[1], sprite.shader_effect[2], sprite.shader_effect[3]]
 
@@ -351,9 +366,13 @@ def generate_projectile_instance_buffer(projectile_sprites):
 def update_projectile_instance_buffer():
     global projectile_inst_buffer
     global projectile_inst_arr_len
+    global black_hole_inst_buffer
+    global black_hole_inst_arr_len
 
     projectile_inst_arr_len = len(projectile_inst_buffer) // 31  #flat list: 31 floats per instance
     projectile_inst_buffer = np.array(projectile_inst_buffer, np.float32).flatten()
+    black_hole_inst_arr_len = len(black_hole_inst_buffer) // 31
+    black_hole_inst_buffer = np.array(black_hole_inst_buffer, np.float32).flatten()
 
 def bind_projectile_instance_buffer():
     glBindVertexArray(projVAO)
@@ -507,6 +526,11 @@ def render_projectiles():
     glUniform1f(shader.alpha_loc1, 1.0)
     glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, projectile_inst_arr_len) 
+    if black_hole_inst_arr_len:
+        glBufferData(GL_ARRAY_BUFFER, black_hole_inst_buffer.nbytes, black_hole_inst_buffer, GL_STATIC_DRAW)
+        bind_atrib_pointers()
+        glBindTexture(GL_TEXTURE_2D_ARRAY, black_hole_texture)
+        glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, black_hole_inst_arr_len)
 
 def render_shadows():
     """Silhouettes, then ovals. Draw after all entities with depth writes off: each shadow sits just behind its caster's depth, so the

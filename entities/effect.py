@@ -9,15 +9,18 @@ from utilities import util
 from utilities import entity_manager
 from utilities import t_ctrl
 
-EFFECT_IMAGE_DISPLAY_CORRECTION = {PORTAL_EFF:47, SUMMON_EFF:90}
+EFFECT_IMAGE_DISPLAY_CORRECTION = {PORTAL_EFF:47, SUMMON_EFF:90, SLAM_EFF:128}  #px: the quad hangs from its bottom edge (a_offset y 0.5 of 256); slam: 256/2 puts the frame centre on the ground point
 
 portal_tex_index_map = {PORTAL_EFF: 0}
-effect_tex_index_map = {SUMMON_EFF: 0}
-effect_anim_len = {PORTAL_EFF: sum(portal_sheet_index_map), SUMMON_EFF: 9}
+effect_tex_index_map = {SUMMON_EFF: 0, SLAM_EFF: sum(effects_sheet_index_map)}
+effect_anim_len = {PORTAL_EFF: sum(portal_sheet_index_map), SUMMON_EFF: 9, SLAM_EFF: sum(slam_sheet_index_map)}
+EFFECT_ANIM_SPEED = {SLAM_EFF: 0.2}  #frames per frame at 60 fps (default 0.1): the slam ring plays in about 0.65 s
+EFFECT_Z_OFFSET = {SLAM_EFF: -1}     #slam: a ground ring, drawn just behind the bodies standing at its centre
 effect_tex_index_start = sum(portal_sheet_index_map)
 
 #Light emitting effects: name -> (light_radius in px, light_intensity, light_color (r, g, b), light_height in px)
-EFFECT_LIGHT_DICT = {PORTAL_EFF: (620, 1.75, (0.72, 0.4, 1.0), 70), SUMMON_EFF: (140, 0.9, (0.8, 0.4, 1.0), 40)}
+EFFECT_LIGHT_DICT = {PORTAL_EFF: (620, 1.75, (0.72, 0.4, 1.0), 70), SUMMON_EFF: (140, 0.9, (0.8, 0.4, 1.0), 40),
+                     SLAM_EFF: (180, 1.2, (1.0, 0.65, 0.3), 20)}
 #Lich portal light: grows with the opening, flares when the portal is fully open, then pulses in step with the
 #portal's pulsating glow (plus a slight flicker) until it closes
 PORTAL_OPEN_FLARE = 0.7        #extra intensity factor at the moment the portal opens, decaying over PORTAL_FLARE_TIME
@@ -28,7 +31,8 @@ PORTAL_FLICKER = 0.06          #random +- share per frame
 scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
 
 class Effect(pygame.sprite.Sprite):
-    def __init__(self, tile_index, name):
+    def __init__(self, tile_index, name, map_pos=None):
+        """map_pos: where it plays (default: the centre of the tile at tile_index)."""
         super().__init__()
         ###Constants###
         self.NAME = name
@@ -37,7 +41,7 @@ class Effect(pygame.sprite.Sprite):
 
         ###Position variables###
         self.tile_index = tile_index
-        self.map_position = self.get_map_pos()
+        self.map_position = tuple(map_pos) if map_pos is not None else self.get_map_pos()
 
         ###Object ID###
         self.id = util.generate_entity_id()
@@ -63,7 +67,7 @@ class Effect(pygame.sprite.Sprite):
         self.texture_no = [self.static_texture_no, 0]
         self.anim_texture_index = 0
         self.alpha_thresh = 0
-        self.z_offset = 1
+        self.z_offset = EFFECT_Z_OFFSET.get(self.NAME, 1)
         self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0]))
         self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
 
@@ -145,7 +149,7 @@ class Effect(pygame.sprite.Sprite):
 
     #Timers
     def increment_animation_timer(self):
-        self.animation_index += 0.1 * t_ctrl.dt
+        self.animation_index += EFFECT_ANIM_SPEED.get(self.NAME, 0.1) * t_ctrl.dt
         self.anim_texture_index = (int)(self.animation_index)
         if self.animation_index >= effect_anim_len[self.NAME]:
             entity_manager.effect_list.remove(self)

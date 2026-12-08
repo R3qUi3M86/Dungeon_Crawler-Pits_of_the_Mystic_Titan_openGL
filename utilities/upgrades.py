@@ -104,6 +104,17 @@ CARD_LIST = [
          needs=NECROLIGHT, cap=2, weight=6),
     Card("deep_void", "Deep void", [Mod("black_hole_prefed", [1], "Hole opens with", unit=" dmg", show=hole_opening_damage)],
          needs=NECROLIGHT, cap=2, weight=6),
+    #Behaviour cards: they add a mechanic (neutral run stats at base), at most one per offer
+    Card("slam_blast", "Slam blast", [Mod("slam_blast", [4, 2, 2], "Slam blast", unit=" dmg")],
+         cap=3, weight=6, kind=BEHAVIOUR),
+    Card("wide_finisher", "Wide finisher", [Mod("finisher_arc", [40], "Finisher arc", unit=" deg"),
+                                            Mod("finisher_reach", [0.2], "Finisher reach", unit="x")],
+         needs=SWORD, cap=1, weight=6, kind=BEHAVIOUR),
+    Card("splitting_bolt", "Splitting bolt", [Mod("split_bolts", [2, 1, 1], "Side bolts per hit")],
+         needs=EMERALD_CROSSBOW, cap=3, weight=6, kind=BEHAVIOUR),
+    #bite = this per ball the hole holds (1 opening ball, up to 6 fed), every 0.5 s of the 4 s hold
+    Card("black_hole_bites", "Black hole bites", [Mod("black_hole_bite", [1, 0.5, 0.5], "Bite per ball each 0.5 s", unit=" dmg")],
+         needs=NECROLIGHT, cap=3, weight=6, kind=BEHAVIOUR),
 ]
 CARDS = {card.id: card for card in CARD_LIST}
 

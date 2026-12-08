@@ -238,7 +238,10 @@ class Hero(pygame.sprite.Sprite):
                      "charge_time": CHARGE_TIME, "pierce_cost": PIERCE_SHOT_COST, "pierce_damage_mult": PIERCE_DAMAGE_MULT,
                      "black_hole_cost": BLACK_HOLE_COST, "black_hole_prefed": projectile_tuning.BLACK_HOLE_PREFED,
                      "black_hole_duration": projectile_tuning.BLACK_HOLE_DURATION,
-                     "black_hole_radius": projectile_tuning.BLACK_HOLE_RADIUS}
+                     "black_hole_radius": projectile_tuning.BLACK_HOLE_RADIUS,
+                     #behaviour cards (floor-upgrade-choice): neutral at base, so a run with no card plays as before
+                     "black_hole_bite": 0, "split_bolts": 0, "slam_blast": 0,
+                     "finisher_arc": COMBO_STEPS[-1][2], "finisher_reach": COMBO_STEPS[-1][4]}
         weapon_base = {name: {"damage": WEAPON_DAMAGE_DICT[name], "attack_speed": WEAPON_ATTACK_SPEED_DICT[name],
                               "cooldown": WEAPON_ATTACK_COOLDOWN_DICT[name]} for name in HERO_WEAPONS}
         stats = RunStats(hero_base, weapon_base, on_change=self.apply_stats)
@@ -701,7 +704,12 @@ class Hero(pygame.sprite.Sprite):
             self.combo_step = 0
         self.combo_queued = False
         self.combo_window_timer = 0
-        self.start_swing(COMBO_STEPS[self.combo_step])
+        params = COMBO_STEPS[self.combo_step]
+        if self.combo_step == len(COMBO_STEPS) - 1:
+            #the finisher's arc and reach are run stats (Wide finisher card); the dash attack keeps its own
+            params = (params[0], params[1], self.stats.get("finisher_arc"), params[3],
+                      self.stats.get("finisher_reach"), params[5], params[6])
+        self.start_swing(params)
 
     def step_forward(self, distance):
         """A sword swing carries the hero `distance` ground px towards its facing over LUNGE_DURATION (the lunge

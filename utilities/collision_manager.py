@@ -139,6 +139,8 @@ def projectile_vs_entity_collision(projectile_sprite):
             continue
         if getattr(character, "is_sinking", False):
             continue  #a monster sinking in lava is out of the fight: shots fly over it
+        if character is projectile_sprite.ignored_target:
+            continue  #a split side bolt flies out of the monster that released it
         if not character.is_summoned and character.entity_collider_omni.rect.colliderect(projectile_sprite.projectile_collider.rect):
             if util.elipses_intersect(character.map_position, projectile_sprite.map_position, character.size, projectile_sprite.size) and not projectile_sprite.is_disintegrating and not projectile_sprite.has_impacted and not character.is_dead and not character.is_overkilled:
                 if projectile_sprite.pierces:
@@ -146,6 +148,8 @@ def projectile_vs_entity_collision(projectile_sprite):
                         continue  #each monster takes one hit from a piercing shot
                     projectile_sprite.pierced.add(character)
                     projectile_sprite.spawn_pierce_impact()
+                    if projectile_sprite.launched_by == PLAYER and character.TYPE == MONSTER:
+                        projectile_sprite.spawn_split_bolts(character)  #Splitting bolt card (none at base)
                 else:
                     projectile_sprite.has_impacted = True
                 damage = projectile_sprite.damage

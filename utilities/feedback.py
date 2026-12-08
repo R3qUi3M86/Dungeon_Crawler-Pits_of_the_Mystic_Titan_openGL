@@ -33,6 +33,8 @@ FLASH_HEAVY_MS = 320
 FLASH_KILL_PEAK = 0.95
 FLASH_KILL_HOLD_MS = HITSTOP_KILL_MS
 FLASH_KILL_MS = 380
+FLASH_TICK_PEAK = 0.5      # damage over time (black hole bites): flash only
+FLASH_TICK_MS = 200
 HERO_FLASH_PEAK_MIN = 0.4  # hero (red): scaled by damage as a share of max health
 HERO_FLASH_PEAK_MAX = 0.9
 HERO_FLASH_MS_MIN = 220
@@ -74,6 +76,10 @@ def flash(sprite, peak, length_ms, tint=0.0, hold_ms=FLASH_HOLD_MS):
     flashes[id(sprite)] = [sprite, now, peak, length_ms, hold_ms]
     sprite.color[0] = peak
     sprite.color[2] = tint
+
+def monster_tick(sprite):
+    """A light damage-over-time hit (black hole bites): a soft flash only, no hit-stop and no shake."""
+    flash(sprite, FLASH_TICK_PEAK, FLASH_TICK_MS)
 
 def monster_hit(sprite, killed, heavy=False):
     if killed:

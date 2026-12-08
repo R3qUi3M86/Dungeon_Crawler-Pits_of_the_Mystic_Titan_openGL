@@ -22,7 +22,8 @@ from utilities import upgrades as up
 HERO_BASE = {"max_health": 25, "move_speed": 3.5, "melee_damage_bonus": 2, "ranged_damage_bonus": 1,
              "melee_reach": 1.0, "flask_heal": 0.25, "dash_cooldown": 1.0, "dash_duration": 0.18,
              "charge_time": 0.6, "pierce_cost": 3, "pierce_damage_mult": 3,
-             "black_hole_cost": 3, "black_hole_prefed": 1, "black_hole_duration": 4.0, "black_hole_radius": 550}
+             "black_hole_cost": 3, "black_hole_prefed": 1, "black_hole_duration": 4.0, "black_hole_radius": 550,
+             "black_hole_bite": 0, "split_bolts": 0, "slam_blast": 0, "finisher_arc": 50, "finisher_reach": 1.15}
 WEAPON_BASE = {SWORD: {"damage": 2, "attack_speed": 3, "cooldown": 0},
                EMERALD_CROSSBOW: {"damage": 2, "attack_speed": 6, "cooldown": 0.2},
                NECROLIGHT: {"damage": 15, "attack_speed": 6, "cooldown": 0.29}}
@@ -111,12 +112,15 @@ def expected_purses(stacks, owned):
 
 def check_offers(seeds):
     capped = {card.id: card.cap for card in up.CARD_LIST if card.cap is not None}
+    stat_cards_capped = {card.id: card.cap for card in up.CARD_LIST if card.cap is not None and card.kind != up.BEHAVIOUR}
     everything = {SWORD, EMERALD_CROSSBOW, NECROLIGHT}
     scenarios = [("sword only", {}, {SWORD}),
                  ("sword + crossbow", {}, {SWORD, EMERALD_CROSSBOW}),
                  ("all weapons", {}, everything),
                  ("all weapons, some capped", {"fleet_dash": 2, "thrift_quiver": 1, "deep_void": 2, "swift_feet": 3}, everything),
                  ("all weapons, every capped card at cap", capped, everything),
+                 ("all weapons, only linear and behaviour cards left", stat_cards_capped, everything),
+                 ("no weapon", {}, set()),
                  ("sword only, every capped card at cap", capped, {SWORD}),
                  ("no weapon, every capped card at cap", capped, set())]
     print("Offers (share of offers containing each card):")
@@ -145,12 +149,24 @@ def check_offers(seeds):
         share = ", ".join(f"{entry} {counts[entry] / seeds:.0%}" for entry in sorted(counts, key=lambda e: -counts[e]))
         print(f"  {name} ({purses} purse(s) per offer): {share}")
 
+def check_behaviour_offers(seeds):
+    """With behaviour cards eligible, offers still hold at most MAX_BEHAVIOUR_PER_OFFER of them, and do hold one often
+    enough to be seen."""
+    everything = {SWORD, EMERALD_CROSSBOW, NECROLIGHT}
+    with_one = sum(1 for seed in range(seeds)
+                   if any(entry != up.GOLD_PURSE and up.CARDS[entry].kind == up.BEHAVIOUR
+                          for entry in up.roll_offer(random.Random(seed), {}, everything)))
+    if with_one == 0:
+        fail("no offer ever holds a behaviour card")
+    print(f"  all weapons: {with_one / seeds:.0%} of offers hold a behaviour card")
+
 def main():
     seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 10000
     up.validate(new_stats())
     check_cards()
     check_test_build()
     check_offers(seeds)
+    check_behaviour_offers(seeds)
     print(f"OK: {len(up.CARD_LIST)} cards, offers checked over {seeds} seeds per scenario")
 
 if __name__ == "__main__":

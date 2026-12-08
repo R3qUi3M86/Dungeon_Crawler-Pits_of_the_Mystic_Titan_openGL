@@ -464,31 +464,31 @@ No saved data changes. High scores are unaffected, except that gold purse gold c
 
 #### Automated
 
-- [x] 2.1 Touched files compile
-- [x] 2.2 The balance check still passes
+- [x] 2.1 Touched files compile — ce97f05
+- [x] 2.2 The balance check still passes — ce97f05
 
 #### Manual
 
-- [x] 2.3 Floor 1 exit shows 3 cards and picking loads floor 2 without an attack
-- [x] 2.4 The picked card is felt and its numeral rises
-- [x] 2.5 Weapon cards appear only for owned weapons
-- [x] 2.6 ESC does nothing; dying during the fade skips the screen
-- [x] 2.7 The next floor fades in normally after the pick
-- [x] 2.8 The test map exit shows the screen
+- [x] 2.3 Floor 1 exit shows 3 cards and picking loads floor 2 without an attack — ce97f05
+- [x] 2.4 The picked card is felt and its numeral rises — ce97f05
+- [x] 2.5 Weapon cards appear only for owned weapons — ce97f05
+- [x] 2.6 ESC does nothing; dying during the fade skips the screen — ce97f05
+- [x] 2.7 The next floor fades in normally after the pick — ce97f05
+- [x] 2.8 The test map exit shows the screen — ce97f05
 
 ### Phase 3: Behaviour cards
 
 #### Automated
 
-- [ ] 3.1 Touched files compile
-- [ ] 3.2 The balance check passes with the behaviour cards
-- [ ] 3.3 The roadmap note exists
+- [x] 3.1 Touched files compile
+- [x] 3.2 The balance check passes with the behaviour cards
+- [x] 3.3 The roadmap note exists
 
 #### Manual
 
-- [ ] 3.4 No behaviour card: combat unchanged
-- [ ] 3.5 Wide finisher widens the third hit
-- [ ] 3.6 Black hole bites damage the core without stutter or hero damage
-- [ ] 3.7 Splitting bolt splits on every pierced monster without stutter
-- [ ] 3.8 Slam blast bursts on slams, no chain, hero unhurt
-- [ ] 3.9 Behaviour cards follow the offer rules
+- [x] 3.4 No behaviour card: combat unchanged
+- [x] 3.5 Wide finisher widens the third hit
+- [x] 3.6 Black hole bites damage the core without stutter or hero damage
+- [x] 3.7 Splitting bolt splits on every pierced monster without stutter
+- [x] 3.8 Slam blast bursts on slams, no chain, hero unhurt
+- [x] 3.9 Behaviour cards follow the offer rules

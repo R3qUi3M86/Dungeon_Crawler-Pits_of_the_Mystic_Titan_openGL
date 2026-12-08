@@ -13,6 +13,7 @@ from images.characters.iron_lich_images import *
 from images.items.item_images import *
 from images.effects.effects_images import *
 from images.projectiles.projectile_images import *
+from images.projectiles import black_hole_images
 from images.ui.gui_images import *
 from utilities.constants import *
 
@@ -47,9 +48,9 @@ def get_array_texture(object_type=TYPE_TILE):
         sheet_index_map_array = [pickable_item_index_map, decor_item_index_map]
         sheet_cell_size_array = [pickable_item_sheet_cell_size, decor_item_sheet_cell_size]
     elif object_type == TYPE_EFFECT:
-        img_array = [portal_sprite_sheet, effects_sprite_sheet]
-        sheet_index_map_array = [portal_sheet_index_map, effects_sheet_index_map]
-        sheet_cell_size_array = [portal_sheet_cell_size, effects_sheet_cell_size]
+        img_array = [portal_sprite_sheet, effects_sprite_sheet, slam_sprite_sheet]
+        sheet_index_map_array = [portal_sheet_index_map, effects_sheet_index_map, slam_sheet_index_map]
+        sheet_cell_size_array = [portal_sheet_cell_size, effects_sheet_cell_size, slam_sheet_cell_size]
     elif object_type == TYPE_PROJECTILE:
         img_array = [projectile_sprite_sheet]
         sheet_index_map_array = [projectile_sheet_index_map]
@@ -81,7 +82,8 @@ def get_array_texture(object_type=TYPE_TILE):
             create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=[128,128])
 
     elif object_type == TYPE_EFFECT:
-        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 256, 256, 30, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+        effect_layers = sum(portal_sheet_index_map) + sum(effects_sheet_index_map) + sum(slam_sheet_index_map)
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 256, 256, effect_layers, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
         for n, img in enumerate(img_array):
             create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=[256,256])   
 
@@ -94,6 +96,24 @@ def get_array_texture(object_type=TYPE_TILE):
         glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, sheet_cell_size_array[0], sheet_cell_size_array[1], sum(sheet_index_map_array), 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
         create_gui_texture(img_array, sheet_index_map_array, sheet_cell_size_array)
 
+    return texture
+
+def get_black_hole_texture():
+    """The black hole art (images/projectiles/black_hole_images.py) in its own array: premultiplied layers, smooth
+    filtering with mipmaps (the shader spins and scales the disc, so nearest sampling would shimmer)."""
+    texture = glGenTextures(1)
+    glBindTexture(GL_TEXTURE_2D_ARRAY, texture)
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+    size = black_hole_images.BLACK_HOLE_LAYER_SIZE
+    layers = black_hole_images.load_black_hole_layers()
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, size, size, len(layers), 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+    for layer, surface in enumerate(layers):
+        img_data = pygame.image.tostring(flip(surface, False, True), "RGBA")
+        glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, layer, size, size, 1, GL_RGBA, GL_UNSIGNED_BYTE, img_data)
+    glGenerateMipmap(GL_TEXTURE_2D_ARRAY)
     return texture
 
 def create_entity_texture(img_sprite_sheet, sheet_index_map, sheet_cell_size, size=[256,256]):

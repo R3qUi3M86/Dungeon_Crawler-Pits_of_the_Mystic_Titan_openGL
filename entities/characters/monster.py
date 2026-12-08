@@ -24,6 +24,7 @@ from images.effects.effects_images import *
 from entities.characters.ability import Ability
 from entities.colliders.collider import Collider
 from entities.items.item import Item
+from entities.effect import Effect
 from utilities.profile import profile
 
 MONSTER_IMAGE_DISPLAY_CORRECTION = {ETTIN:85, DARK_BISHOP:88, IRON_LICH:88}
@@ -767,7 +768,8 @@ class Monster(pygame.sprite.Sprite):
         if self.is_attacking and self.is_in_pain and self.attack_can_be_interrupted and self.attack_interupted():
                 self.interrupt_attack()
 
-    def take_damage(self, damage, with_feedback=True, heavy=False):
+    def take_damage(self, damage, with_feedback=True, heavy=False, stagger=True):
+        """stagger=False (black hole bites): the damage, wake-up and death, but no pain state, stop or pain sound."""
         if self.is_sinking:
             return  #already going under in the lava: out of the fight
         if not self.is_summoned:
@@ -781,6 +783,8 @@ class Monster(pygame.sprite.Sprite):
                 self.monster_ai.is_waking_up = True
             
             if self.health > 0:
+                if not stagger:
+                    return
                 self.is_in_pain = True
                 self.speed_vector = 0,0  #stagger at once: a path-following monster only refreshes its speed every ~25 frames
                 if random.choice(range(4)) == 0:
@@ -956,8 +960,39 @@ class Monster(pygame.sprite.Sprite):
     def slam(self):
         """Heavy launch ended against a wall or another monster: damage, stun, stop."""
         self.end_knockback()
+        sound_player.play_slam_impact_sound()
         self.take_damage(SLAM_DAMAGE, heavy=True)
         self.stun()
+        self.slam_blast()
+
+    def slam_blast(self):
+        """Slam blast card: every slam (any heavy launch ending against a wall or a monster) sends out a ground
+        shockwave. The slammed monster takes the blast too; every other monster in a SLAM_BLAST_RADIUS ellipse takes
+        it, is stunned and is pushed lightly outward. A light push never slams, so blasts never chain; a monster
+        still flying from its own heavy launch is not pushed (that would cut its launch short). Never the hero."""
+        blast = entity_manager.hero.stats.get("slam_blast")
+        if blast <= 0:
+            return
+        entity_manager.effect_list.append(Effect(self.tile_index, SLAM_EFF, self.map_position))
+        sound_player.play_slam_blast_sound()
+        self.take_damage(blast, with_feedback=False)  #the slam itself already flashed heavy
+        rx, ry = SLAM_BLAST_RADIUS
+        for monster in list(entity_manager.far_proximity_character_list):
+            if monster is self or not monster.is_living or monster.is_summoned or monster.is_sinking or monster.is_dead:
+                continue
+            offset_x = monster.map_position[0] - self.map_position[0]
+            offset_y = monster.map_position[1] - self.map_position[1]
+            if (offset_x / rx) ** 2 + (offset_y / ry) ** 2 > 1:
+                continue
+            monster.take_damage(blast)
+            if not monster.is_living:
+                continue
+            monster.stun()
+            if not (monster.knockback_heavy and monster.knockback_timer > 0):
+                if offset_x == 0 and offset_y == 0:
+                    angle = random.uniform(0, 2 * math.pi)
+                    offset_x, offset_y = math.cos(angle), math.sin(angle) * GROUND_SQUASH
+                monster.apply_knockback((offset_x, offset_y), LIGHT_KNOCKBACK_PX)
 
     def can_sink_in_lava(self):
         return self.knockback_heavy and FLYING not in self.abilities and not self.is_sinking
