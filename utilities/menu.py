@@ -26,6 +26,7 @@ pause_menu = False
 yes_or_no_menu = False
 results_menu = False
 map_select_menu = False
+upgrade_menu = False
 selected_button = None
 
 in_game = False
@@ -197,6 +198,19 @@ map_buttons = []            #one RunicButton per run_state.START_MAPS entry, sam
 map_selected = None         #keyboard-selected index into map_buttons
 map_table_count = 0
 
+#Upgrade screen (floor cleared): 1 of 3 upgrade cards (utilities/upgrades.py), shown in the run on the black fade.
+#Each card is a column: its name is the button, its value lines light up with it. A pick is required (ESC does nothing).
+UPGRADE_COLUMNS_X = (-400, 0, 400)
+UPGRADE_NAME_Y = 300
+UPGRADE_LINE_Y = 370
+UPGRADE_LINE_STEP = 40
+UPGRADE_LINES = 2           #value lines per card
+upgrade_texts = None        #dict of RunicText, see build_upgrade_texts
+upgrade_buttons = []        #one RunicButton per card (the card names), left to right
+upgrade_selected = None     #keyboard-selected index into upgrade_buttons
+upgrade_line_counts = []    #value lines shown per card
+upgrade_choice = None       #index of the picked card, read by main after menu() returns
+
 #GL object wraping
 def GL_wrap_menu_objects():
     global menu_bg_w
@@ -292,6 +306,9 @@ def draw_menu_elements():
             quit_question_text_w.draw_object(1000)
         draw_yes_no_menu_buttons()
     
+    elif upgrade_menu:
+        draw_upgrade_screen()
+
     elif pause_menu:
         game_paused_text_w.draw_object(1000)
         draw_pause_menu_buttons()
@@ -359,6 +376,15 @@ def draw_results_screen():
     results_texts["status"].draw(1000)
     for button in results_buttons:
         button.draw(1000)
+
+def draw_upgrade_screen():
+    upgrade_texts["title"].draw(1000)
+    upgrade_texts["subtitle"].draw(1000)
+    for index, button in enumerate(upgrade_buttons):
+        button.draw(1000)
+        for line in upgrade_texts["lines"][index][:upgrade_line_counts[index]]:
+            line.draw(1000, highlight=button.highlight)
+    upgrade_texts["hint"].draw(1000)
 
 CURRENT_MAP_GLOW = 0.65    #the remembered start map always glows a little, whatever the mouse or keyboard selects
 
@@ -515,6 +541,68 @@ def use_results_button(index):
         sound_player.play_menu_push_sound()
         results_menu = False
         main_menu = True
+
+#Upgrade screen
+def build_upgrade_texts():
+    global upgrade_texts
+    global upgrade_buttons
+
+    upgrade_texts = {"title": RunicText("", 66, (0, 120)),
+                     "subtitle": RunicText("Choose an upgrade", 44, (0, 195)),
+                     "lines": [[RunicText("", 28, (x, UPGRADE_LINE_Y + i*UPGRADE_LINE_STEP)) for i in range(UPGRADE_LINES)]
+                               for x in UPGRADE_COLUMNS_X],
+                     "hint": RunicText("Click a card, or use the arrows and Enter", 30, (0, 620))}
+    upgrade_buttons = [RunicButton("Card", 44, (x, UPGRADE_NAME_Y)) for x in UPGRADE_COLUMNS_X]
+
+def show_upgrade_choice(title, cards):
+    """Switch the menu to the upgrade screen. title: e.g. 'Floor 1 cleared'; cards: one (name, value lines) per
+    card, as utilities/upgrades.describe() gives them. The run goes on: in_game stays True. The pick ends menu() with
+    a fade to black (use_upgrade_button), so the game's own fade-in shows the next floor."""
+    global upgrade_menu, main_menu, pause_menu, settings_menu, yes_or_no_menu, results_menu, map_select_menu
+    global upgrade_choice, upgrade_line_counts, selected_button
+
+    if upgrade_texts is None:
+        build_upgrade_texts()
+
+    upgrade_texts["title"].set_text(title)
+    upgrade_line_counts = []
+    for index, (name, lines) in enumerate(cards):
+        upgrade_buttons[index].set_text(name)
+        lines = lines[:UPGRADE_LINES]
+        for line, text in zip(upgrade_texts["lines"][index], lines):
+            line.set_text(text)
+        upgrade_line_counts.append(len(lines))
+
+    upgrade_choice = None
+    selected_button = None
+    clear_upgrade_selection()
+    for button in upgrade_buttons:
+        button.highlight = 0.0
+    #pause_menu stays True during play (every menu() exit sets it): left set, the pause screen would take over
+    main_menu = pause_menu = settings_menu = yes_or_no_menu = results_menu = map_select_menu = False
+    upgrade_menu = True
+
+def select_upgrade_button(index):
+    global upgrade_selected
+    upgrade_selected = index % len(upgrade_buttons)
+    for i, button in enumerate(upgrade_buttons):
+        button.selected = i == upgrade_selected
+
+def clear_upgrade_selection():
+    global upgrade_selected
+    upgrade_selected = None
+    for button in upgrade_buttons:
+        button.selected = False
+
+def use_upgrade_button(index):
+    """Pick a card: fade to black and leave menu() (no new run: settings.starting_new_game is not touched)."""
+    global upgrade_choice
+    global entering_game
+
+    sound_player.play_menu_push_sound()
+    upgrade_choice = index
+    fade_overlay.fading_out = True
+    entering_game = True
 
 def animate_button(button_name, direction):
     index = BUTTON_ANIM_INDICES[button_name]
@@ -712,6 +800,9 @@ def cycle_options_up():
             else:
                 selected_button = SETTINGS_MENU_BUTTONS[0]
     
+    elif upgrade_menu:  #cards run left-to-right; up/down cycle like left/right
+        select_upgrade_button(0 if upgrade_selected is None else upgrade_selected - 1)
+
     elif pause_menu:
         if selected_button == None:
             selected_button = RESUME_BUTTON
@@ -755,6 +846,9 @@ def cycle_options_down():
             index = SETTINGS_MENU_BUTTONS.index(selected_button)
             selected_button = SETTINGS_MENU_BUTTONS[index-1]
 
+    elif upgrade_menu:
+        select_upgrade_button(0 if upgrade_selected is None else upgrade_selected + 1)
+
     elif pause_menu:
         if selected_button == None:
             selected_button = RESUME_BUTTON
@@ -788,7 +882,10 @@ def decrement_option(m_x,m_y):
         sound_player.decrement_music_volume()
 
 def go_back_or_quit_prompt():
-    if main_menu:
+    if upgrade_menu:
+        pass  #a card must be picked
+
+    elif main_menu:
         enter_selected_option(QUIT_BUTTON)
     
     elif settings_menu:
@@ -901,6 +998,7 @@ def menu():
     global yes_or_no_menu
     global results_menu
     global map_select_menu
+    global upgrade_menu
 
     while True:
         m_x, m_y = pygame.mouse.get_pos()
@@ -917,6 +1015,7 @@ def menu():
             main_menu = False
             results_menu = False
             map_select_menu = False
+            upgrade_menu = False
             break
 
         if going_to_main_menu and fade_overlay.fading_out == False:
@@ -938,13 +1037,22 @@ def menu():
                     elif event.key == pygame.K_DOWN:
                         cycle_options_down()
                     elif event.key == pygame.K_RIGHT:
-                        increment_option(m_x,m_y)
+                        if upgrade_menu:
+                            cycle_options_down()  #next card (not the volume under the mouse)
+                        else:
+                            increment_option(m_x,m_y)
                     elif event.key == pygame.K_LEFT:
-                        decrement_option(m_x,m_y)
+                        if upgrade_menu:
+                            cycle_options_up()
+                        else:
+                            decrement_option(m_x,m_y)
                     elif event.key == pygame.K_ESCAPE:
                         go_back_or_quit_prompt()
                     elif event.key == pygame.K_RETURN:
-                        if results_menu:
+                        if upgrade_menu:
+                            if upgrade_selected is not None:
+                                use_upgrade_button(upgrade_selected)
+                        elif results_menu:
                             if results_selected is not None:
                                 use_results_button(results_selected)
                         elif map_select_menu:
@@ -956,7 +1064,9 @@ def menu():
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if event.button == 1:
                         click = True
-                        if sfx_slider_pip_rect.collidepoint(m_x,m_y):
+                        if not settings_menu:
+                            pass  #the sliders are only drawn (and draggable) in the settings menu
+                        elif sfx_slider_pip_rect.collidepoint(m_x,m_y):
                             dragging_sfx_pip = True
                         elif music_slider_pip_rect.collidepoint(m_x,m_y):
                             dragging_music_pip = True
@@ -1023,6 +1133,14 @@ def menu():
                     selected_button = None
                     if click:
                         enter_selected_option(BACK_BUTTON)    
+
+            elif upgrade_menu:
+                if any(button.is_hovered(m_x, m_y) for button in upgrade_buttons):
+                    clear_upgrade_selection()  #the mouse takes over from the keyboard, like the image menus
+                for index, button in enumerate(upgrade_buttons):
+                    if button.update(m_x, m_y) and click:
+                        use_upgrade_button(index)
+                        break
 
             elif pause_menu:
                 if resume_rect.collidepoint(m_x, m_y):

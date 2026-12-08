@@ -22,7 +22,7 @@ from utilities import upgrades as up
 HERO_BASE = {"max_health": 25, "move_speed": 3.5, "melee_damage_bonus": 2, "ranged_damage_bonus": 1,
              "melee_reach": 1.0, "flask_heal": 0.25, "dash_cooldown": 1.0, "dash_duration": 0.18,
              "charge_time": 0.6, "pierce_cost": 3, "pierce_damage_mult": 3,
-             "black_hole_cost": 3, "black_hole_duration": 4.0, "black_hole_radius": 550}
+             "black_hole_cost": 3, "black_hole_prefed": 1, "black_hole_duration": 4.0, "black_hole_radius": 550}
 WEAPON_BASE = {SWORD: {"damage": 2, "attack_speed": 3, "cooldown": 0},
                EMERALD_CROSSBOW: {"damage": 2, "attack_speed": 6, "cooldown": 0.2},
                NECROLIGHT: {"damage": 15, "attack_speed": 6, "cooldown": 0.29}}
@@ -115,7 +115,7 @@ def check_offers(seeds):
     scenarios = [("sword only", {}, {SWORD}),
                  ("sword + crossbow", {}, {SWORD, EMERALD_CROSSBOW}),
                  ("all weapons", {}, everything),
-                 ("all weapons, some capped", {"fleet_dash": 2, "thrift_quiver": 1, "cheap_void": 1, "swift_feet": 3}, everything),
+                 ("all weapons, some capped", {"fleet_dash": 2, "thrift_quiver": 1, "deep_void": 2, "swift_feet": 3}, everything),
                  ("all weapons, every capped card at cap", capped, everything),
                  ("sword only, every capped card at cap", capped, {SWORD}),
                  ("no weapon, every capped card at cap", capped, set())]

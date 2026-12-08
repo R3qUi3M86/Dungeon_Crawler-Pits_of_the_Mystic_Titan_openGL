@@ -30,6 +30,7 @@ STAT_RULES = {
     "pierce_damage_mult": (0, False),
     #Necrolight alt
     "black_hole_cost": (2, True),
+    "black_hole_prefed": (1, True), #feeds a hole opens with (its own ball + Deep void)
     "black_hole_duration": (0.5, False),
     "black_hole_radius": (50, False),
 }

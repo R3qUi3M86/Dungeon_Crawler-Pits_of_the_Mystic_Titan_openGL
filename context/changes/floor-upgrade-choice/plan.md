@@ -449,32 +449,32 @@ No saved data changes. High scores are unaffected, except that gold purse gold c
 
 #### Automated
 
-- [x] 1.1 Touched files compile
-- [x] 1.2 The balance check passes
-- [x] 1.3 upgrades.py has only pure imports
+- [x] 1.1 Touched files compile — 2142537
+- [x] 1.2 The balance check passes — 2142537
+- [x] 1.3 upgrades.py has only pure imports — 2142537
 
 #### Manual
 
-- [x] 1.4 The dash has no i-frames and a 1 s cooldown
-- [x] 1.5 K build respects the new minimums and the max HP heal rule
-- [x] 1.6 Necro self-damage is unchanged
-- [x] 1.7 The before→after table reads sensibly
+- [x] 1.4 The dash has no i-frames and a 1 s cooldown — 2142537
+- [x] 1.5 K build respects the new minimums and the max HP heal rule — 2142537
+- [x] 1.6 Necro self-damage is unchanged — 2142537
+- [x] 1.7 The before→after table reads sensibly — 2142537
 
 ### Phase 2: Upgrade screen between floors
 
 #### Automated
 
-- [ ] 2.1 Touched files compile
-- [ ] 2.2 The balance check still passes
+- [x] 2.1 Touched files compile
+- [x] 2.2 The balance check still passes
 
 #### Manual
 
-- [ ] 2.3 Floor 1 exit shows 3 cards and picking loads floor 2 without an attack
-- [ ] 2.4 The picked card is felt and its numeral rises
-- [ ] 2.5 Weapon cards appear only for owned weapons
-- [ ] 2.6 ESC does nothing; dying during the fade skips the screen
-- [ ] 2.7 The next floor fades in normally after the pick
-- [ ] 2.8 The test map exit shows the screen
+- [x] 2.3 Floor 1 exit shows 3 cards and picking loads floor 2 without an attack
+- [x] 2.4 The picked card is felt and its numeral rises
+- [x] 2.5 Weapon cards appear only for owned weapons
+- [x] 2.6 ESC does nothing; dying during the fade skips the screen
+- [x] 2.7 The next floor fades in normally after the pick
+- [x] 2.8 The test map exit shows the screen
 
 ### Phase 3: Behaviour cards
 

@@ -381,9 +381,11 @@ class Projectile(pygame.sprite.Sprite):
         self.black_hole_timer = 0
         self.travel_speed = 0,0
         self.delta_travel_speed = 0,0
-        #it opens already fed with its own shot (BLACK_HOLE_PREFED feeds, the ball's damage): never a dud
-        self.black_hole_feeds = BLACK_HOLE_PREFED
-        self.black_hole_stored_damage = self.damage * BLACK_HOLE_PREFED
+        #it opens already fed with its own shot (BLACK_HOLE_PREFED feeds, the ball's damage): never a dud. Run stat:
+        #the Deep void upgrade adds feeds (each one the ball's damage; they count towards BLACK_HOLE_MAX_FEEDS)
+        prefed = min(entity_manager.hero.stats.get("black_hole_prefed"), BLACK_HOLE_MAX_FEEDS)
+        self.black_hole_feeds = prefed
+        self.black_hole_stored_damage = self.damage * prefed
         self.black_hole_factor = self.get_black_hole_target_factor()
         self.shader_effect = [0, 0, self.black_hole_factor, BLACK_HOLE_EFFECT]
         sound_player.play_black_hole_open_sound()

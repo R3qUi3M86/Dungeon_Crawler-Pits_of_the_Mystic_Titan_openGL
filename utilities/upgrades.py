@@ -14,7 +14,8 @@ MAX_BEHAVIOUR_PER_OFFER = 1
 SOURCE_PREFIX = "upgrade:"
 GOLD_PURSE_BASE = 50          #gold purse: GOLD_PURSE_BASE + GOLD_PURSE_PER_FLOOR x the floor number just cleared
 GOLD_PURSE_PER_FLOOR = 100    #(150 / 250 / 350 after floors 1-3, vs ~130 / 400 / 250 gold from a floor's vases)
-ARROW = "->"                  #before -> after (the runic menu font has no arrow glyph)
+ARROW = "to"                  #before ARROW after: the runic menu font (fonts/ComicRunes.ttf) has letters, digits,
+                              #space . , ! ? only (no - > % + : / ( )), so the card text uses words and "x" multipliers
 
 class Mod:
     def __init__(self, stat, steps, label, weapon=None, unit="", show=None):
@@ -43,11 +44,11 @@ class Card:
         self.kind = kind
 
 #Displayed values
-def percent_of_base(stat, weapon=None):
-    """Show a stat as a percentage of its base (100% = no upgrade), for numbers with no meaning of their own."""
+def multiple_of_base(stat, weapon=None):
+    """Show a stat as a multiple of its base (1x = no upgrade), for numbers with no meaning of their own."""
     def show(stats, value):
         base = stats.weapon_base[weapon][stat] if weapon is not None else stats.hero_base[stat]
-        return value / base * 100
+        return value / base
     return show
 
 def sword_hit(stats, bonus):
@@ -65,17 +66,20 @@ def pierce_damage(stats, mult):
 def necro_damage(stats, damage):
     return damage + stats.get("ranged_damage_bonus")
 
+def hole_opening_damage(stats, prefed):
+    return necro_damage(stats, stats.get_weapon(NECROLIGHT, "damage")) * prefed
+
 #The card list. Weights: linear stat 10, capped stat 8, minor 6, behaviour 6
 CARD_LIST = [
     #Hero (always offered)
-    Card("vitality", "Vitality", [Mod("max_health", [5], "Max health")], cap=None, weight=10),
+    Card("vitality", "Vitality", [Mod("max_health", [8], "Max health")], cap=None, weight=10),
     Card("swift_feet", "Swift feet", [Mod("move_speed", [0.35], "Move speed")], cap=4, weight=8),
-    Card("deep_flask", "Deep flask", [Mod("flask_heal", [0.10], "Flask heals", unit=" HP", show=flask_hp)], cap=3, weight=6),
+    Card("deep_flask", "Deep flask", [Mod("flask_heal", [0.20], "Flask heals", unit=" HP", show=flask_hp)], cap=2, weight=6),
     #Sword
     Card("keen_edge", "Keen edge", [Mod("melee_damage_bonus", [1], "Sword hits", show=sword_hit)], needs=SWORD, cap=None, weight=10),
-    Card("flurry", "Flurry", [Mod("attack_speed", [0.45], "Swing speed", weapon=SWORD, unit="%",
-                                  show=percent_of_base("attack_speed", SWORD))], needs=SWORD, cap=4, weight=8),
-    Card("long_blade", "Long blade", [Mod("melee_reach", [0.15], "Sword reach", unit="%", show=percent_of_base("melee_reach"))],
+    Card("flurry", "Flurry", [Mod("attack_speed", [0.45], "Swing speed", weapon=SWORD, unit="x",
+                                  show=multiple_of_base("attack_speed", SWORD))], needs=SWORD, cap=4, weight=8),
+    Card("long_blade", "Long blade", [Mod("melee_reach", [0.15], "Sword reach", unit="x", show=multiple_of_base("melee_reach"))],
          needs=SWORD, cap=3, weight=6),
     Card("fleet_dash", "Fleet dash", [Mod("dash_cooldown", [-0.15], "Dash cooldown", unit=" s")], needs=SWORD, cap=2, weight=8),
     Card("long_dash", "Long dash", [Mod("dash_duration", [0.04], "Dash time", unit=" s")], needs=SWORD, cap=3, weight=6),
@@ -83,21 +87,23 @@ CARD_LIST = [
     Card("heavy_bolts", "Heavy bolts", [Mod("damage", [1], "Bolt damage", weapon=EMERALD_CROSSBOW, show=bolt_damage)],
          needs=EMERALD_CROSSBOW, cap=None, weight=10),
     Card("rapid_reload", "Rapid reload", [Mod("cooldown", [-0.04], "Reload", weapon=EMERALD_CROSSBOW, unit=" s"),
-                                          Mod("attack_speed", [1.5], "Draw speed", weapon=EMERALD_CROSSBOW, unit="%",
-                                              show=percent_of_base("attack_speed", EMERALD_CROSSBOW))],
+                                          Mod("attack_speed", [1.5], "Draw speed", weapon=EMERALD_CROSSBOW, unit="x",
+                                              show=multiple_of_base("attack_speed", EMERALD_CROSSBOW))],
          needs=EMERALD_CROSSBOW, cap=3, weight=8),
-    Card("quick_draw", "Quick draw", [Mod("charge_time", [-0.1], "Charge time", unit=" s")], needs=EMERALD_CROSSBOW, cap=3, weight=6),
     Card("thrift_quiver", "Thrift quiver", [Mod("pierce_cost", [-1], "Pierce cost", unit=" bolts")], needs=EMERALD_CROSSBOW, cap=1, weight=6),
-    Card("impaler", "Impaler", [Mod("pierce_damage_mult", [1], "Pierce damage", show=pierce_damage)],
-         needs=EMERALD_CROSSBOW, cap=None, weight=6),
+    #the piercing-shot card (Heavy bolts already raises the piercing shot through its multiplier): harder and quicker
+    Card("impaler", "Impaler", [Mod("pierce_damage_mult", [1], "Pierce damage", show=pierce_damage),
+                                Mod("charge_time", [-0.1], "Charge time", unit=" s")],
+         needs=EMERALD_CROSSBOW, cap=3, weight=8),
     #Necrolight (the strongest weapon: its fire-rate card stops at 2)
     Card("grave_power", "Grave power", [Mod("damage", [4], "Ball damage", weapon=NECROLIGHT, show=necro_damage)],
          needs=NECROLIGHT, cap=None, weight=8),
     Card("necro_haste", "Necro haste", [Mod("cooldown", [-0.06], "Reload", weapon=NECROLIGHT, unit=" s"),
-                                        Mod("attack_speed", [1.5], "Cast speed", weapon=NECROLIGHT, unit="%",
-                                            show=percent_of_base("attack_speed", NECROLIGHT))],
+                                        Mod("attack_speed", [1.5], "Cast speed", weapon=NECROLIGHT, unit="x",
+                                            show=multiple_of_base("attack_speed", NECROLIGHT))],
          needs=NECROLIGHT, cap=2, weight=6),
-    Card("cheap_void", "Cheap void", [Mod("black_hole_cost", [-1], "Black hole cost", unit=" ammo")], needs=NECROLIGHT, cap=1, weight=6),
+    Card("deep_void", "Deep void", [Mod("black_hole_prefed", [1], "Hole opens with", unit=" dmg", show=hole_opening_damage)],
+         needs=NECROLIGHT, cap=2, weight=6),
 ]
 CARDS = {card.id: card for card in CARD_LIST}
 
@@ -163,9 +169,9 @@ def preview_mod(stats, mod, stack):
 
 def describe(stats, card_id, stacks, floor_number=0):
     """(title, lines) for a card in an offer: the title carries the numeral of the stack a pick would give
-    ('Keen edge II'), each line one modifier as 'label  before -> after'. The gold purse shows its amount."""
+    ('Keen edge II'), each line one modifier as 'label  before to after'. The gold purse shows its amount."""
     if card_id == GOLD_PURSE:
-        return "Gold purse", [f"+{gold_purse_amount(floor_number)} gold"]
+        return "Gold purse", [f"{gold_purse_amount(floor_number)} gold"]
     card = CARDS[card_id]
     stack = stacks.get(card_id, 0) + 1
     lines = []

@@ -236,7 +236,8 @@ class Hero(pygame.sprite.Sprite):
                      "melee_reach": 1.0, "flask_heal": FLASK_HEAL,
                      "dash_cooldown": DASH_COOLDOWN, "dash_duration": DASH_DURATION,
                      "charge_time": CHARGE_TIME, "pierce_cost": PIERCE_SHOT_COST, "pierce_damage_mult": PIERCE_DAMAGE_MULT,
-                     "black_hole_cost": BLACK_HOLE_COST, "black_hole_duration": projectile_tuning.BLACK_HOLE_DURATION,
+                     "black_hole_cost": BLACK_HOLE_COST, "black_hole_prefed": projectile_tuning.BLACK_HOLE_PREFED,
+                     "black_hole_duration": projectile_tuning.BLACK_HOLE_DURATION,
                      "black_hole_radius": projectile_tuning.BLACK_HOLE_RADIUS}
         weapon_base = {name: {"damage": WEAPON_DAMAGE_DICT[name], "attack_speed": WEAPON_ATTACK_SPEED_DICT[name],
                               "cooldown": WEAPON_ATTACK_COOLDOWN_DICT[name]} for name in HERO_WEAPONS}

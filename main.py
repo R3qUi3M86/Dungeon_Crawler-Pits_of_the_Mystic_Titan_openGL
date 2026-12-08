@@ -1,5 +1,6 @@
 import os
 import time
+import random
 import pygame
 import settings
 
@@ -21,6 +22,7 @@ from utilities import lighting
 from utilities import feedback
 from utilities import run_state
 from utilities import high_scores
+from utilities import upgrades
 from sys import exit
 from entities import cursor
 from sounds.sound_player import *
@@ -44,6 +46,7 @@ DEATH_LINGER_LIMIT = 2      #~2 s, counted like game_won_delay
 run_ending = False          #the run-ending fade has started: gameplay keys and ESC are ignored
 restart_requested = False   #main_game_loop returns at the end of the frame; main() starts the next run
 MAX_RUN_FRAME_TIME = 0.25   #a frame that ran a menu adds at most this much to the run clock
+upgrade_rng = random.Random()  #floor upgrade offers (utilities/upgrades.py)
 
 #Smoke run: PITS_SMOKE=<frames> skips the menu, plays <frames> frames of a new game and exits 0
 SMOKE_FRAMES = int(os.environ.get("PITS_SMOKE", "0") or 0)
@@ -283,6 +286,8 @@ def check_keyboard_events():
                 print_render_stats()
             elif event.key == pygame.K_k:
                 toggle_test_build()
+            elif event.key == pygame.K_u:
+                debug_upgrade()
             elif event.key == pygame.K_ESCAPE:
                 entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
                 menu.menu()
@@ -359,8 +364,45 @@ def check_next_level_travel():
     elif collision_manager.moving_to_next_level and fade_overlay.fading_in:
         collision_manager.moving_to_next_level = False
         if entity_manager.hero.is_living:
+            offer_upgrade(f"{run_state.floor_label()} cleared")
             start_next_level()
         #else: killed during the fade - stay on this floor (not cleared); the death sequence ends the run here
+
+def offer_upgrade(title):
+    """Offer 1 of 3 upgrade cards (utilities/upgrades.py) and apply the pick. On a floor exit it runs on the black fade,
+    before the next floor is built from the hero's stats; the debug U key opens it mid-floor. A slot no card can fill
+    is a gold purse."""
+    hero = entity_manager.hero
+    hero.cancel_charge()  #a release in the menu must not fire on return
+    floor_number = run_state.floor_index + 1  #the floor just cleared (the test map counts as 0)
+    owned = {name for name, weapon in hero.weapons.items() if weapon}
+    offer = upgrades.roll_offer(upgrade_rng, hero.upgrade_stacks, owned)
+    cards = [upgrades.describe(hero.stats, card_id, hero.upgrade_stacks, floor_number) for card_id in offer]
+
+    #menu() fades with the dt of the last game frame: a hit-stop frame (dt x 0.05) would round its fade step to 0
+    #and the menu would never leave
+    feedback.reset()
+    t_ctrl.dt = 1
+    menu.show_upgrade_choice(title, cards)
+    menu.menu()
+    pause_mouse_input()  #the click that picked the card must not attack
+
+    picked = offer[menu.upgrade_choice]
+    if picked == upgrades.GOLD_PURSE:
+        gold = upgrades.gold_purse_amount(floor_number)
+        hero.currency[GOLD_COINS] += gold
+        result = f"+{gold} gold"
+    else:
+        hero.upgrade_stacks[picked] = upgrades.apply_card(hero.stats, picked, hero.upgrade_stacks)
+        result = cards[menu.upgrade_choice][0]
+    print(f"[upgrade] {title}: offer {', '.join(offer)} -> picked {picked} ({result})", flush=True)
+
+def debug_upgrade():
+    """Debug U: the upgrade screen mid-floor (stack a card to test it, e.g. U three times for a level III card)."""
+    if not entity_manager.hero.is_living:
+        return
+    offer_upgrade("Debug upgrade")
+    t_ctrl.last_time = pygame.time.get_ticks()  #the menu must not become one huge frame (dt) on return
 
 def request_restart():
     global restart_requested
