@@ -4,7 +4,7 @@ from sounds import sound_player
 from utilities import util
 from utilities.constants import *
 from utilities import level_painter
-from utilities import level_painter
+from utilities import spawn_planner
 from utilities.level_painter import TILE_SIZE
 from utilities import menu
 from utilities import instance_renderer
@@ -93,8 +93,8 @@ def initialize_game():
     initialize_player()
     initialize_all_entities_matrix()
     generate_items()
-    # fill_map_with_monsters(20)
     generate_monsters()
+    generate_random_spawns()
     update_far_proximity_matrices_and_lists()
     finish_init()
 
@@ -922,25 +922,46 @@ def move_entity_in_all_matrices(entity, old_tile_index, new_tile_index):
     all_entity_matrix[old_tile_index[0]][old_tile_index[1]].remove(entity)
     all_entity_matrix[new_tile_index[0]][new_tile_index[1]].append(entity)
 
-#Monster entities
-def generate_monsters():
-    level_layout_key = None
-    
+def get_level_key():
     for key in LEVEL_LAYOUT_DICT:
         if level_painter.level_layout == LEVEL_LAYOUT_DICT[key]:
-            level_layout_key = key
-            break
+            return key
 
-    for monster_args in LEVEL_MONSTERS_DICT[level_layout_key]:
+#Monster entities
+def generate_monsters():
+    for monster_args in LEVEL_MONSTERS_DICT[get_level_key()]:
         generate_monster(monster_args[0],monster_args[1],monster_args[2])
 
-def fill_map_with_monsters(density):
-    for row in level_matrix:
-        for tile in row:
-            if tile.TYPE == FLOOR and tile.tile_index is not hero.tile_index:
-                result = random.choice(range(1,101))
-                if result <= density:
-                    generate_monster((tile.tile_index[0],tile.tile_index[1]),DARK_BISHOP,SECTOR_S)
+#Randomized monsters and loot (floors listed in LEVEL_SPAWN_TABLE); runs after the fixed items and list monsters are placed
+def generate_random_spawns():
+    level_key = get_level_key()
+    if level_key not in LEVEL_SPAWN_TABLE:
+        return
+
+    seed = spawn_planner.FORCED_SEED if spawn_planner.FORCED_SEED is not None else spawn_planner.new_seed()
+    taken_tiles = {tuple(hero.tile_index)}
+    for row_index, row in enumerate(all_entity_matrix):
+        for col_index, entities in enumerate(row):
+            if entities:
+                taken_tiles.add((row_index, col_index))
+
+    plan = spawn_planner.plan_floor(level_painter.level_layout, LEVEL_SPAWN_TABLE[level_key], taken_tiles, random.Random(seed))
+    for tile_index, monster_type, facing_dir in plan["monsters"]:
+        generate_monster(tile_index, monster_type, facing_dir)
+    for tile_index, item_name in plan["items"]:
+        generate_item(tile_index, item_name)
+
+    monster_counts = {}
+    for _, monster_type, _ in plan["monsters"]:
+        monster_counts[monster_type] = monster_counts.get(monster_type, 0) + 1
+    item_counts = {}
+    for _, item_name in plan["items"]:
+        item_counts[item_name] = item_counts.get(item_name, 0) + 1
+    monster_text = ", ".join(f"{count} {name}" for name, count in monster_counts.items())
+    item_text = ", ".join(f"{count} {name}" for name, count in item_counts.items())
+    print(f"[spawns] {level_key} seed={seed}: {len(plan['monsters'])} monsters ({monster_text}) in {len(plan['anchors'])} packs; items: {item_text}")
+    for warning in plan["warnings"]:
+        print(f"[spawns] warning: {warning}")
 
 def generate_monster(tile_index, monster_type, facing_dir):
     global all_entity_matrix
@@ -988,14 +1009,7 @@ def remove_monster_from_the_game(monster):
 
 #Item entities
 def generate_items():
-    level_layout_key = None
-    
-    for key in LEVEL_LAYOUT_DICT:
-        if level_painter.level_layout == LEVEL_LAYOUT_DICT[key]:
-            level_layout_key = key
-            break
-
-    for item_args in LEVEL_ITEMS_DICT[level_layout_key]:
+    for item_args in LEVEL_ITEMS_DICT[get_level_key()]:
         generate_item(item_args[0], item_args[1])
 
 def generate_item(tile_index, item_name):

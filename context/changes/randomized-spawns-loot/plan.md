@@ -216,29 +216,29 @@ Planning runs once per floor load. A flood fill plus a few hundred tile picks ov
 
 #### Automated
 
-- [x] 1.1 Touched files compile
-- [x] 1.2 The rule check passes for F1–F3 × 1000 seeds
-- [x] 1.3 spawn_planner has no game imports
+- [x] 1.1 Touched files compile — dc4877b
+- [x] 1.2 The rule check passes for F1–F3 × 1000 seeds — dc4877b
+- [x] 1.3 spawn_planner has no game imports — dc4877b
 
 #### Manual
 
-- [x] 1.4 Check stats look sensible against today's numbers
+- [x] 1.4 Check stats look sensible against today's numbers — dc4877b
 
 ### Phase 2: Wire into the game
 
 #### Automated
 
-- [ ] 2.1 Touched files compile
-- [ ] 2.2 The rule check still passes with the split data
-- [ ] 2.3 fill_map_with_monsters is removed
+- [x] 2.1 Touched files compile
+- [x] 2.2 The rule check still passes with the split data
+- [x] 2.3 fill_map_with_monsters is removed
 
 #### Manual
 
-- [ ] 2.4 Two Floor 1 runs differ
-- [ ] 2.5 Entrance quiet, exit clear
-- [ ] 2.6 Mixed packs; wall and lava fights still happen
-- [ ] 2.7 Loot minimums met; vases against walls give gold; nothing inside walls/water/lava/pits
-- [ ] 2.8 Shrines, torches and decor unchanged
-- [ ] 2.9 Floor 4 and test map unchanged
-- [ ] 2.10 FORCED_SEED reproduces a layout
-- [ ] 2.11 Score counting intact; no load slowdown
+- [x] 2.4 Two Floor 1 runs differ
+- [x] 2.5 Entrance quiet, exit clear
+- [x] 2.6 Mixed packs; wall and lava fights still happen
+- [x] 2.7 Loot minimums met; vases against walls give gold; nothing inside walls/water/lava/pits
+- [x] 2.8 Shrines, torches and decor unchanged
+- [x] 2.9 Floor 4 and test map unchanged
+- [x] 2.10 FORCED_SEED reproduces a layout
+- [x] 2.11 Score counting intact; no load slowdown
