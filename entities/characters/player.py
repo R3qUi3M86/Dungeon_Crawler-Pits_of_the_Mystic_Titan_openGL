@@ -18,17 +18,18 @@ from entities.colliders.collider import Collider
 from entities.items.item import Item, WEAPON_DAMAGE_DICT, WEAPON_ATTACK_SPEED_DICT, WEAPON_ATTACK_COOLDOWN_DICT
 from entities.projectiles import projectile as projectile_tuning
 from utilities.run_stats import RunStats
+from utilities import upgrades
 
 
 IMAGE_DISPLAY_CORRECTION = 8 + 64
 
 scale_vector = [256, 256, 1, 1]
 
-#Dash (right mouse, sword only): a short burst with invulnerability frames; projectiles pass through, monsters and walls stop it
+#Dash (right mouse, sword only): a short burst of movement, no invulnerability (hits and projectiles land during it);
+#monsters and walls stop it
 DASH_SPEED = 10.5         #px per frame at 60 fps, about 3x run speed (y is squashed by GROUND_SQUASH_Y)
 DASH_DURATION = 0.18      #s: about 115 px of ground covered
-DASH_COOLDOWN = 0.6       #s from dash start until the next dash
-IFRAME_EXTRA = 0.05       #s of invulnerability after the dash ends
+DASH_COOLDOWN = 1.0       #s from dash start until the next dash (run stat minimum 0.5: utilities/run_stats.py)
 DASH_TRAIL_EFFECT = 6     #shader effect: sharp sprite over a fading streak behind it (utilities/shader.py dashTrail)
 GROUND_SQUASH_Y = GROUND_SQUASH  #on-screen foreshortening of ground y (utilities/lighting.py)
 
@@ -189,7 +190,8 @@ class Hero(pygame.sprite.Sprite):
         self.weapons = {SWORD:None, EMERALD_CROSSBOW:None, NECROLIGHT:None}
         self.ammo = {SWORD:0, EMERALD_CROSSBOW:0, NECROLIGHT:0}
         self.currency = {GOLD_COINS:0}
-        
+        self.upgrade_stacks = {}  #floor upgrade card id -> stacks taken this run (utilities/upgrades.py)
+
         #Movement
         self.speed = HERO_BASE_SPEED
         self.speed_scalar = 0,0
@@ -238,16 +240,24 @@ class Hero(pygame.sprite.Sprite):
                      "black_hole_radius": projectile_tuning.BLACK_HOLE_RADIUS}
         weapon_base = {name: {"damage": WEAPON_DAMAGE_DICT[name], "attack_speed": WEAPON_ATTACK_SPEED_DICT[name],
                               "cooldown": WEAPON_ATTACK_COOLDOWN_DICT[name]} for name in HERO_WEAPONS}
-        return RunStats(hero_base, weapon_base, on_change=self.apply_stats)
+        stats = RunStats(hero_base, weapon_base, on_change=self.apply_stats)
+        upgrades.validate(stats)  #a card naming an unknown stat fails at launch, not on the first pick
+        return stats
+
+    def get_base_necro_shot_damage(self):
+        """Damage of a necrolight ball at base stats (no upgrades): the hero's own splash and black-hole collapse hurt
+        the hero by this, so damage upgrades stay pure buffs."""
+        return self.stats.weapon_base[NECROLIGHT]["damage"] + self.stats.hero_base["ranged_damage_bonus"]
 
     def apply_stats(self):
-        """Write the resolved run stats onto the attributes the game reads. Raising max HP fully heals a living hero,
-        lowering it clamps the health; a dead hero's health is left alone (a stat change never revives)."""
+        """Write the resolved run stats onto the attributes the game reads. Raising max HP heals a living hero by the
+        amount gained (not to full: an upgrade is worth its number), lowering it clamps the health; a dead hero's
+        health is left alone (a stat change never revives)."""
         old_maxhealth = self.maxhealth
         self.maxhealth = self.stats.get("max_health")
         if self.is_living:
             if self.maxhealth > old_maxhealth:
-                self.health = self.maxhealth
+                self.health = min(self.health + self.maxhealth - old_maxhealth, self.maxhealth)
             elif self.health > self.maxhealth:
                 self.health = self.maxhealth
 
@@ -557,7 +567,6 @@ class Hero(pygame.sprite.Sprite):
         self.is_dashing = True
         self.dash_timer = 0
         self.dash_cooldown_timer = 0
-        self.iframe_timer = self.stats.get("dash_duration") + IFRAME_EXTRA
         self.is_in_pain = False
         self.speed_scalar = 0,0
 
@@ -710,7 +719,6 @@ class Hero(pygame.sprite.Sprite):
         direction = self.dash_vector if self.is_dashing else self.last_dash_vector
         self.end_dash()
         self.dash_ended_freely = False  #the lunge, not walking, follows a dash-attack
-        self.iframe_timer = 0
         length = math.hypot(direction[0], direction[1]) or 1
         self.lunge_vector = direction[0] / length * LUNGE_SPEED, direction[1] / length * LUNGE_SPEED
         self.lunge_timer = LUNGE_DURATION
@@ -786,6 +794,8 @@ class Hero(pygame.sprite.Sprite):
         self.is_attacking = True
 
     def is_invulnerable(self):
+        """Invulnerability frames. The dash no longer grants any (floor-upgrade-choice), so nothing sets them today;
+        the checks stay for a future source."""
         return self.iframe_timer > 0
 
     def reset_dash(self):

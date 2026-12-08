@@ -1,0 +1,157 @@
+#Headless check of the floor upgrade cards (utilities/upgrades.py) against the run-stat rules (utilities/run_stats.py),
+#without opening the game window: every stack of every card changes its stat, caps and hard minimums hold, offers follow
+#the rules over many seeds. Prints the before -> after text of every card stack and how often each card is offered.
+#Run from the repo root: ./venv/Scripts/python.exe tools/check_upgrades.py [seeds per scenario, default 10000]
+#Exits 1 on the first broken rule.
+import os
+import sys
+import types
+import random
+from collections import Counter
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.modules["settings"] = types.ModuleType("settings")  #the real settings module opens the window; constants use nothing from it
+
+from utilities.constants import SWORD, EMERALD_CROSSBOW, NECROLIGHT
+from utilities.run_stats import RunStats
+from utilities import upgrades as up
+
+#Snapshot of the base values: the game builds them in Hero.create_run_stats (entities/characters/player.py) from the
+#constants there, entities/items/item.py (WEAPON_*_DICT) and entities/projectiles/projectile.py (BLACK_HOLE_*), which
+#can't be imported without the window. Keep in sync when those change.
+HERO_BASE = {"max_health": 25, "move_speed": 3.5, "melee_damage_bonus": 2, "ranged_damage_bonus": 1,
+             "melee_reach": 1.0, "flask_heal": 0.25, "dash_cooldown": 1.0, "dash_duration": 0.18,
+             "charge_time": 0.6, "pierce_cost": 3, "pierce_damage_mult": 3,
+             "black_hole_cost": 3, "black_hole_duration": 4.0, "black_hole_radius": 550}
+WEAPON_BASE = {SWORD: {"damage": 2, "attack_speed": 3, "cooldown": 0},
+               EMERALD_CROSSBOW: {"damage": 2, "attack_speed": 6, "cooldown": 0.2},
+               NECROLIGHT: {"damage": 15, "attack_speed": 6, "cooldown": 0.29}}
+#The K debug test build (main.py TEST_BUILD): (stat or (weapon, stat), flat, percent)
+TEST_BUILD = [("max_health", 20, 0), ("move_speed", 0, 0.4), ("melee_reach", 0, 0.5),
+              ((EMERALD_CROSSBOW, "damage"), 0, 1.0), ((NECROLIGHT, "cooldown"), 0, -0.5),
+              ((SWORD, "attack_speed"), 0, 0.3), ("dash_cooldown", 0, -0.6), ("charge_time", 0, -0.5),
+              ("pierce_cost", -1, 0), ("black_hole_duration", 0, 0.5), ("black_hole_radius", 0, 0.3)]
+
+LINEAR_STACKS = 20      #linear cards are stacked this far for the limit checks
+EPSILON = 1e-9
+MAX_MOVE_SPEED = 4.9    #Swift feet at cap: faster makes kiting trivial (research)
+MAX_REACH = 1.45        #Long blade at cap: the reach check has no line of sight
+
+def new_stats():
+    return RunStats(HERO_BASE, WEAPON_BASE)
+
+def fail(message):
+    print(f"FAIL: {message}")
+    sys.exit(1)
+
+def stacks_for(card):
+    return card.cap if card.cap is not None else LINEAR_STACKS
+
+def check_minimums(stats, where):
+    """The hard safety floors (run_stats.STAT_RULES / MIN_BASE_FRACTION) hold."""
+    rules = [("dash_cooldown", stats.get("dash_cooldown"), 0.5),
+             ("pierce_cost", stats.get("pierce_cost"), 2),
+             ("black_hole_cost", stats.get("black_hole_cost"), 2),
+             ("charge_time", stats.get("charge_time"), 0.3)]
+    for weapon in (EMERALD_CROSSBOW, NECROLIGHT):
+        rules.append((f"{weapon}.cooldown", stats.get_weapon(weapon, "cooldown"), WEAPON_BASE[weapon]["cooldown"] * 0.4))
+    for name, value, minimum in rules:
+        if value < minimum - EPSILON:
+            fail(f"{where}: {name} = {value} below its minimum {minimum}")
+
+def check_cards():
+    """Every stack of every card moves its stats the way its step says; caps keep the capped stats in range."""
+    print("Card stacks (before -> after):")
+    for card in up.CARD_LIST:
+        stats = new_stats()
+        stacks = {}
+        for stack in range(1, stacks_for(card) + 1):
+            for mod in card.mods:
+                before = stats.preview(mod.stat, mod.weapon)
+                after = stats.preview(mod.stat, mod.weapon, [(mod.step(stack), 0)])
+                if (after - before) * mod.step(stack) <= 0:
+                    fail(f"{card.id} stack {stack}: {mod.stat} {before} -> {after} (step {mod.step(stack)} rounded or clamped away)")
+            title, lines = up.describe(stats, card.id, stacks)
+            if stack <= 3 or stack == stacks_for(card):
+                print(f"  {title:<18} " + " | ".join(lines))
+            stacks[card.id] = up.apply_card(stats, card.id, stacks)
+        check_minimums(stats, f"{card.id} x{stacks[card.id]}")
+    #all cards at once, at cap (linear ones LINEAR_STACKS deep)
+    stats = new_stats()
+    stacks = {}
+    for card in up.CARD_LIST:
+        for _ in range(stacks_for(card)):
+            stacks[card.id] = up.apply_card(stats, card.id, stacks)
+    check_minimums(stats, "every card at cap")
+    if stats.get("move_speed") > MAX_MOVE_SPEED + EPSILON:
+        fail(f"move speed {stats.get('move_speed')} above {MAX_MOVE_SPEED} at cap")
+    if stats.get("melee_reach") > MAX_REACH + EPSILON:
+        fail(f"melee reach {stats.get('melee_reach')} above {MAX_REACH} at cap")
+    print(f"  every card at cap: move speed {stats.get('move_speed'):g}, reach {stats.get('melee_reach'):g}, "
+          f"dash cooldown {stats.get('dash_cooldown'):g} s, charge {stats.get('charge_time'):g} s, "
+          f"crossbow cooldown {stats.get_weapon(EMERALD_CROSSBOW, 'cooldown'):g} s, "
+          f"necrolight cooldown {stats.get_weapon(NECROLIGHT, 'cooldown'):g} s")
+
+def check_test_build():
+    stats = new_stats()
+    for stat, flat, percent in TEST_BUILD:
+        if isinstance(stat, tuple):
+            stats.add_modifier("debug:test-build", stat[1], weapon=stat[0], flat=flat, percent=percent)
+        else:
+            stats.add_modifier("debug:test-build", stat, flat=flat, percent=percent)
+    check_minimums(stats, "K test build")
+    print(f"  K test build: dash cooldown {stats.get('dash_cooldown'):g} s, pierce cost {stats.get('pierce_cost')}, "
+          f"charge {stats.get('charge_time'):g} s")
+
+def expected_purses(stacks, owned):
+    eligible = [card for card in up.CARD_LIST if up.is_eligible(card, stacks, owned)]
+    plain = sum(1 for card in eligible if card.kind != up.BEHAVIOUR)
+    behaviour = min(sum(1 for card in eligible if card.kind == up.BEHAVIOUR), up.MAX_BEHAVIOUR_PER_OFFER)
+    return max(0, up.OFFER_SIZE - plain - behaviour)
+
+def check_offers(seeds):
+    capped = {card.id: card.cap for card in up.CARD_LIST if card.cap is not None}
+    everything = {SWORD, EMERALD_CROSSBOW, NECROLIGHT}
+    scenarios = [("sword only", {}, {SWORD}),
+                 ("sword + crossbow", {}, {SWORD, EMERALD_CROSSBOW}),
+                 ("all weapons", {}, everything),
+                 ("all weapons, some capped", {"fleet_dash": 2, "thrift_quiver": 1, "cheap_void": 1, "swift_feet": 3}, everything),
+                 ("all weapons, every capped card at cap", capped, everything),
+                 ("sword only, every capped card at cap", capped, {SWORD}),
+                 ("no weapon, every capped card at cap", capped, set())]
+    print("Offers (share of offers containing each card):")
+    for name, stacks, owned in scenarios:
+        purses = expected_purses(stacks, owned)
+        counts = Counter()
+        for seed in range(seeds):
+            offer = up.roll_offer(random.Random(seed), stacks, owned)
+            where = f"{name}, seed {seed}: {offer}"
+            if len(offer) != up.OFFER_SIZE:
+                fail(f"{where}: not {up.OFFER_SIZE} entries")
+            cards = [entry for entry in offer if entry != up.GOLD_PURSE]
+            if len(cards) != len(set(cards)):
+                fail(f"{where}: a card appears twice")
+            if offer.count(up.GOLD_PURSE) != purses:
+                fail(f"{where}: {offer.count(up.GOLD_PURSE)} gold purses, expected {purses}")
+            if sum(1 for entry in cards if up.CARDS[entry].kind == up.BEHAVIOUR) > up.MAX_BEHAVIOUR_PER_OFFER:
+                fail(f"{where}: more than {up.MAX_BEHAVIOUR_PER_OFFER} behaviour card")
+            for entry in cards:
+                card = up.CARDS[entry]
+                if card.needs is not None and card.needs not in owned:
+                    fail(f"{where}: {entry} needs {card.needs}, not owned")
+                if card.cap is not None and stacks.get(entry, 0) >= card.cap:
+                    fail(f"{where}: {entry} is at its cap")
+            counts.update(set(offer))
+        share = ", ".join(f"{entry} {counts[entry] / seeds:.0%}" for entry in sorted(counts, key=lambda e: -counts[e]))
+        print(f"  {name} ({purses} purse(s) per offer): {share}")
+
+def main():
+    seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 10000
+    up.validate(new_stats())
+    check_cards()
+    check_test_build()
+    check_offers(seeds)
+    print(f"OK: {len(up.CARD_LIST)} cards, offers checked over {seeds} seeds per scenario")
+
+if __name__ == "__main__":
+    main()

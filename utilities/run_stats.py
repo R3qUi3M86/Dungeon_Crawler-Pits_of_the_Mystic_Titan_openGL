@@ -2,8 +2,11 @@
 #run (upgrades, shop items, the K debug test build). Pure logic: imports nothing from the game, so it can be checked
 #without opening the window.
 #
-#Resolved value = (base + sum of flat) * (1 + sum of percent), then clamped to the stat's minimum (and rounded for whole
-#number stats). A stat with no modifiers returns its base value untouched.
+#Resolved value = (base + sum of flat) * (1 + sum of percent), then rounded for whole number stats and clamped to the
+#stat's minimum and to its minimum fraction of the base (MIN_BASE_FRACTION). A stat with no modifiers returns its base
+#value untouched. The minimums are hard safety floors for every source of modifiers (upgrade cards, the K test build, a
+#future shop): below them a stat turns degenerate (a spammable dash, piercing shot or black hole, a ranged weapon with
+#no cooldown).
 
 #Stat kinds: key -> (minimum, whole number)
 STAT_RULES = {
@@ -19,16 +22,21 @@ STAT_RULES = {
     "attack_speed": (0.1, False),
     "cooldown": (0, False),
     #Sword alt
-    "dash_cooldown": (0.1, False),
+    "dash_cooldown": (0.5, False),  #the dash is movement only (no i-frames); faster than this it is constant flight
     "dash_duration": (0.05, False),
     #Crossbow alt
-    "charge_time": (0.05, False),
-    "pierce_cost": (1, True),
+    "charge_time": (0.3, False),    #the piercing shot has no cooldown: below this it is click-spam
+    "pierce_cost": (2, True),       #at 1 a piercing 3x shot costs the same as a plain bolt
     "pierce_damage_mult": (0, False),
     #Necrolight alt
-    "black_hole_cost": (1, True),
+    "black_hole_cost": (2, True),
     "black_hole_duration": (0.5, False),
     "black_hole_radius": (50, False),
+}
+
+#Stat kinds: key -> minimum as a fraction of the base value (modified values only, so a base of 0 stays 0)
+MIN_BASE_FRACTION = {
+    "cooldown": 0.4,  #ranged weapons: at least 40% of their base cooldown (the sword's base is 0)
 }
 
 class Modifier:
@@ -58,7 +66,7 @@ class RunStats:
     def get_weapon(self, weapon, stat):
         return self.resolve(self.weapon_base[weapon][stat], stat, weapon)
 
-    def resolve(self, base, stat, weapon):
+    def resolve(self, base, stat, weapon, extra=()):
         flat = 0
         percent = 0
         modified = False
@@ -67,6 +75,10 @@ class RunStats:
                 flat += modifier.flat
                 percent += modifier.percent
                 modified = True
+        for extra_flat, extra_percent in extra:
+            flat += extra_flat
+            percent += extra_percent
+            modified = True
         if not modified:
             return base
 
@@ -76,7 +88,16 @@ class RunStats:
             value = int(round(value))
         if minimum is not None and value < minimum:
             value = minimum
+        fraction = MIN_BASE_FRACTION.get(stat)
+        if fraction is not None and value < base * fraction:
+            value = base * fraction
         return value
+
+    def preview(self, stat, weapon=None, extra=()):
+        """The stat as if modifiers with these (flat, percent) pairs were added: nothing changes, on_change is not
+        called. For the upgrade cards' before -> after text."""
+        base = self.weapon_base[weapon][stat] if weapon is not None else self.hero_base[stat]
+        return self.resolve(base, stat, weapon, extra)
 
     def list_modifiers(self):
         return list(self.modifiers)

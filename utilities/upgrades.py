@@ -1,0 +1,191 @@
+#Floor upgrade cards (floor-upgrade-choice): when the hero leaves a floor alive they pick 1 of 3 cards. Every card is a
+#set of run-stat modifiers (utilities/run_stats.py) with a fixed step per stack and a cap, sized from the balance
+#research (context/changes/floor-upgrade-choice/research.md): one stack is worth about +25-33% of what it improves.
+#Capped cards cover timers, costs, mobility and reach (they turn degenerate when stacked); only damage and health cards
+#are linear (uncapped), for monster depth scaling to answer later. An offer slot no card can fill becomes a gold purse.
+#Pure logic: imports only the weapon names, so tools/check_upgrades.py can check it without opening the window.
+from utilities.constants import SWORD, EMERALD_CROSSBOW, NECROLIGHT
+
+STAT = "stat"
+BEHAVIOUR = "behaviour"
+GOLD_PURSE = "gold_purse"
+OFFER_SIZE = 3
+MAX_BEHAVIOUR_PER_OFFER = 1
+SOURCE_PREFIX = "upgrade:"
+GOLD_PURSE_BASE = 50          #gold purse: GOLD_PURSE_BASE + GOLD_PURSE_PER_FLOOR x the floor number just cleared
+GOLD_PURSE_PER_FLOOR = 100    #(150 / 250 / 350 after floors 1-3, vs ~130 / 400 / 250 gold from a floor's vases)
+ARROW = "->"                  #before -> after (the runic menu font has no arrow glyph)
+
+class Mod:
+    def __init__(self, stat, steps, label, weapon=None, unit="", show=None):
+        """One modifier of a card. steps: flat value per stack (stack 1, 2, ...; the last repeats for linear cards).
+        label/unit: the card text. show(stats, value) -> the number displayed (default: the stat itself), e.g. a
+        bonus shown as the hit it gives."""
+        self.stat = stat
+        self.steps = steps
+        self.label = label
+        self.weapon = weapon
+        self.unit = unit
+        self.show = show
+
+    def step(self, stack):
+        return self.steps[min(stack, len(self.steps)) - 1]
+
+class Card:
+    def __init__(self, card_id, name, mods, needs=None, cap=None, weight=8, kind=STAT):
+        """needs: the weapon that must be owned (None = always offered). cap: max stacks (None = linear)."""
+        self.id = card_id
+        self.name = name
+        self.mods = mods
+        self.needs = needs
+        self.cap = cap
+        self.weight = weight
+        self.kind = kind
+
+#Displayed values
+def percent_of_base(stat, weapon=None):
+    """Show a stat as a percentage of its base (100% = no upgrade), for numbers with no meaning of their own."""
+    def show(stats, value):
+        base = stats.weapon_base[weapon][stat] if weapon is not None else stats.hero_base[stat]
+        return value / base * 100
+    return show
+
+def sword_hit(stats, bonus):
+    return stats.get_weapon(SWORD, "damage") + bonus
+
+def flask_hp(stats, heal):
+    return int(stats.get("max_health") * heal)  #floored, as the flask does (entity_manager.apply_consumable_effect)
+
+def bolt_damage(stats, damage):
+    return damage + stats.get("ranged_damage_bonus")
+
+def pierce_damage(stats, mult):
+    return (stats.get_weapon(EMERALD_CROSSBOW, "damage") + stats.get("ranged_damage_bonus")) * mult
+
+def necro_damage(stats, damage):
+    return damage + stats.get("ranged_damage_bonus")
+
+#The card list. Weights: linear stat 10, capped stat 8, minor 6, behaviour 6
+CARD_LIST = [
+    #Hero (always offered)
+    Card("vitality", "Vitality", [Mod("max_health", [5], "Max health")], cap=None, weight=10),
+    Card("swift_feet", "Swift feet", [Mod("move_speed", [0.35], "Move speed")], cap=4, weight=8),
+    Card("deep_flask", "Deep flask", [Mod("flask_heal", [0.10], "Flask heals", unit=" HP", show=flask_hp)], cap=3, weight=6),
+    #Sword
+    Card("keen_edge", "Keen edge", [Mod("melee_damage_bonus", [1], "Sword hits", show=sword_hit)], needs=SWORD, cap=None, weight=10),
+    Card("flurry", "Flurry", [Mod("attack_speed", [0.45], "Swing speed", weapon=SWORD, unit="%",
+                                  show=percent_of_base("attack_speed", SWORD))], needs=SWORD, cap=4, weight=8),
+    Card("long_blade", "Long blade", [Mod("melee_reach", [0.15], "Sword reach", unit="%", show=percent_of_base("melee_reach"))],
+         needs=SWORD, cap=3, weight=6),
+    Card("fleet_dash", "Fleet dash", [Mod("dash_cooldown", [-0.15], "Dash cooldown", unit=" s")], needs=SWORD, cap=2, weight=8),
+    Card("long_dash", "Long dash", [Mod("dash_duration", [0.04], "Dash time", unit=" s")], needs=SWORD, cap=3, weight=6),
+    #Crossbow
+    Card("heavy_bolts", "Heavy bolts", [Mod("damage", [1], "Bolt damage", weapon=EMERALD_CROSSBOW, show=bolt_damage)],
+         needs=EMERALD_CROSSBOW, cap=None, weight=10),
+    Card("rapid_reload", "Rapid reload", [Mod("cooldown", [-0.04], "Reload", weapon=EMERALD_CROSSBOW, unit=" s"),
+                                          Mod("attack_speed", [1.5], "Draw speed", weapon=EMERALD_CROSSBOW, unit="%",
+                                              show=percent_of_base("attack_speed", EMERALD_CROSSBOW))],
+         needs=EMERALD_CROSSBOW, cap=3, weight=8),
+    Card("quick_draw", "Quick draw", [Mod("charge_time", [-0.1], "Charge time", unit=" s")], needs=EMERALD_CROSSBOW, cap=3, weight=6),
+    Card("thrift_quiver", "Thrift quiver", [Mod("pierce_cost", [-1], "Pierce cost", unit=" bolts")], needs=EMERALD_CROSSBOW, cap=1, weight=6),
+    Card("impaler", "Impaler", [Mod("pierce_damage_mult", [1], "Pierce damage", show=pierce_damage)],
+         needs=EMERALD_CROSSBOW, cap=None, weight=6),
+    #Necrolight (the strongest weapon: its fire-rate card stops at 2)
+    Card("grave_power", "Grave power", [Mod("damage", [4], "Ball damage", weapon=NECROLIGHT, show=necro_damage)],
+         needs=NECROLIGHT, cap=None, weight=8),
+    Card("necro_haste", "Necro haste", [Mod("cooldown", [-0.06], "Reload", weapon=NECROLIGHT, unit=" s"),
+                                        Mod("attack_speed", [1.5], "Cast speed", weapon=NECROLIGHT, unit="%",
+                                            show=percent_of_base("attack_speed", NECROLIGHT))],
+         needs=NECROLIGHT, cap=2, weight=6),
+    Card("cheap_void", "Cheap void", [Mod("black_hole_cost", [-1], "Black hole cost", unit=" ammo")], needs=NECROLIGHT, cap=1, weight=6),
+]
+CARDS = {card.id: card for card in CARD_LIST}
+
+#Offers
+def is_eligible(card, stacks, owned_weapons):
+    if card.needs is not None and card.needs not in owned_weapons:
+        return False
+    return card.cap is None or stacks.get(card.id, 0) < card.cap
+
+def roll_offer(rng, stacks, owned_weapons):
+    """OFFER_SIZE entries: different cards drawn by weight from the eligible ones (weapon owned, not at its cap), at
+    most MAX_BEHAVIOUR_PER_OFFER behaviour cards; a slot no card can fill is a GOLD_PURSE. rng: a random.Random."""
+    eligible = [card for card in CARD_LIST if is_eligible(card, stacks, owned_weapons)]
+    offer = []
+    behaviours = 0
+    for _ in range(OFFER_SIZE):
+        pool = [card for card in eligible if card.id not in offer
+                and (card.kind != BEHAVIOUR or behaviours < MAX_BEHAVIOUR_PER_OFFER)]
+        if not pool:
+            offer.append(GOLD_PURSE)
+            continue
+        card = rng.choices(pool, weights=[card.weight for card in pool])[0]
+        offer.append(card.id)
+        if card.kind == BEHAVIOUR:
+            behaviours += 1
+    return offer
+
+#Picking
+def apply_card(stats, card_id, stacks):
+    """Add the card's next stack to the run stats (one source per stack, so it stays listable and removable) and
+    return the new stack count; the caller stores it (hero.upgrade_stacks)."""
+    card = CARDS[card_id]
+    stack = stacks.get(card_id, 0) + 1
+    source = f"{SOURCE_PREFIX}{card_id}#{stack}"
+    for mod in card.mods:
+        stats.add_modifier(source, mod.stat, weapon=mod.weapon, flat=mod.step(stack))
+    return stack
+
+def gold_purse_amount(floor_number):
+    """Gold for the purse after clearing floor `floor_number` (1-based; the test map counts as 0)."""
+    return GOLD_PURSE_BASE + GOLD_PURSE_PER_FLOOR * max(floor_number, 0)
+
+#Card text
+def format_number(value):
+    return f"{round(value, 2):g}"
+
+def roman(number):
+    numerals = [(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")]
+    text = ""
+    for value, numeral in numerals:
+        while number >= value:
+            text += numeral
+            number -= value
+    return text
+
+def preview_mod(stats, mod, stack):
+    """(before, after) as displayed, for the card's stack `stack` (the one a pick would add)."""
+    before = stats.preview(mod.stat, mod.weapon)
+    after = stats.preview(mod.stat, mod.weapon, [(mod.step(stack), 0)])
+    if mod.show is not None:
+        before, after = mod.show(stats, before), mod.show(stats, after)
+    return before, after
+
+def describe(stats, card_id, stacks, floor_number=0):
+    """(title, lines) for a card in an offer: the title carries the numeral of the stack a pick would give
+    ('Keen edge II'), each line one modifier as 'label  before -> after'. The gold purse shows its amount."""
+    if card_id == GOLD_PURSE:
+        return "Gold purse", [f"+{gold_purse_amount(floor_number)} gold"]
+    card = CARDS[card_id]
+    stack = stacks.get(card_id, 0) + 1
+    lines = []
+    for mod in card.mods:
+        before, after = preview_mod(stats, mod, stack)
+        lines.append(f"{mod.label}  {format_number(before)}{mod.unit} {ARROW} {format_number(after)}{mod.unit}")
+    return f"{card.name} {roman(stack)}", lines
+
+#Checks
+def validate(stats):
+    """Raise ValueError if a card names a weapon or stat the run stats don't have (called when the hero's stats are
+    built, so a typo fails at launch instead of on the first pick)."""
+    for card in CARD_LIST:
+        if card.needs is not None and card.needs not in stats.weapon_base:
+            raise ValueError(f"upgrade card {card.id}: unknown weapon {card.needs}")
+        for mod in card.mods:
+            if mod.weapon is None:
+                known = mod.stat in stats.hero_base
+            else:
+                known = mod.stat in stats.weapon_base.get(mod.weapon, {})
+            if not known:
+                target = f"{mod.weapon}.{mod.stat}" if mod.weapon else mod.stat
+                raise ValueError(f"upgrade card {card.id}: unknown stat {target}")

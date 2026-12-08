@@ -133,8 +133,8 @@ def projectile_vs_level_collision(projectile_sprite):
 
 def projectile_vs_entity_collision(projectile_sprite):
     for character in projectile_sprite.direct_proximity_characters:
-        #a dashing (invulnerable) hero lets projectiles fly through; guarded here because this check runs from
-        #monster movement, hero movement and the projectile's own update
+        #an invulnerable hero lets projectiles fly through (nothing grants i-frames today: the dash no longer does);
+        #guarded here because this check runs from monster movement, hero movement and the projectile's own update
         if getattr(character, "is_invulnerable", None) and character.is_invulnerable():
             continue
         if getattr(character, "is_sinking", False):

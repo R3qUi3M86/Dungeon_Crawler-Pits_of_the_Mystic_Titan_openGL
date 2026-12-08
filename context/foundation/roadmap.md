@@ -50,7 +50,7 @@ Pits of the Mystic Titan is a top-down action dungeon crawler whose combat recen
 | F-01 | tunable-run-stats      | (foundation) player and weapon stats live in one place that modifiers can change | —             | MS-03        | done |
 | S-01 | run-loop-permadeath    | die, see a game-over screen with the run's score, and start a fresh run      | —             | MS-01        | done |
 | S-02 | randomized-spawns-loot | start a run and find monsters and loot placed differently on the four maps  | —             | MS-02        | done |
-| S-03 | floor-upgrade-choice   | pick 1 of 3 upgrades after each floor and feel it change their weapons       | F-01          | MS-03, MS-04 | proposed |
+| S-03 | floor-upgrade-choice   | pick 1 of 3 upgrades after each floor and feel it change their weapons       | F-01          | MS-03, MS-04 | in-progress |
 | S-04 | gold-shop              | spend collected gold in a shop between floors                               | S-03          | MS-05        | proposed |
 | S-05 | elite-monsters         | meet tinted, scaled elite monsters with one dangerous modifier each          | —             | MS-06        | ready    |
 | S-06 | arena-encounters       | get locked in a room until every monster in it is dead                       | —             | MS-07        | ready    |
@@ -140,7 +140,7 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
   - The first upgrade list: which upgrades, and how many per weapon? — Owner: user. Block: no (plan can propose a starter list of ~8–12 for approval).
   - Do upgrades only add numbers (+damage) or also change behaviour (dash leaves fire)? — Owner: user. Block: no (recommended: at least half change behaviour).
 - **Risk:** The north star; it is scheduled right after F-01. The risk is a list of dull "+10%" upgrades that technically work but don't change how a run plays.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-04: Gold shop between floors
 

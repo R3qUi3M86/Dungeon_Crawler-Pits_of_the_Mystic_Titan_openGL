@@ -432,14 +432,16 @@ class Projectile(pygame.sprite.Sprite):
                 vector = 0,0
             monster.apply_black_hole_pull(vector)
 
-    def get_collapse_damage(self, distance, core, falloff_edge):
-        """Collapse damage at a ground distance: the full stored damage in the core, then a linear falloff to 0 at
-        falloff_edge."""
+    def get_collapse_damage(self, distance, core, falloff_edge, stored=None):
+        """Collapse damage at a ground distance: the full stored damage (or `stored`, e.g. the hero's base-value share)
+        in the core, then a linear falloff to 0 at falloff_edge."""
+        if stored is None:
+            stored = self.black_hole_stored_damage
         if distance <= core:
-            return self.black_hole_stored_damage
+            return stored
         if distance >= falloff_edge:
             return 0
-        return int(round(self.black_hole_stored_damage * (falloff_edge - distance) / (falloff_edge - core)))
+        return int(round(stored * (falloff_edge - distance) / (falloff_edge - core)))
 
     def collapse_black_hole(self, factor):
         """The hole collapses. Fed: the stored damage and a heavy outward launch for every monster in the core (walls,
@@ -473,13 +475,15 @@ class Projectile(pygame.sprite.Sprite):
             monster.apply_knockback((ground_x, ground_y * GROUND_SQUASH), launch_px, True)
         hero = entity_manager.hero
         if fed and hero.is_living and not hero.is_dead and not hero.is_invulnerable():
-            #the hero is not spared (dash i-frames protect): BLACK_HOLE_HERO_DAMAGE_MULT of the damage, launched like a
-            #monster in the core, a light push in the falloff ring
+            #the hero is not spared: BLACK_HOLE_HERO_DAMAGE_MULT of the damage, launched like a monster in the core,
+            #a light push in the falloff ring. The damage counts every feed at the base necro shot, so necrolight
+            #damage upgrades never make the hero's own hole hurt the hero more
             ground_x = hero.map_position[0] - self.map_position[0]
             ground_y = (hero.map_position[1] - self.map_position[1]) / GROUND_SQUASH
             distance = math.hypot(ground_x, ground_y)
             if distance < falloff_edge:
-                damage = int(round(self.get_collapse_damage(distance, core, falloff_edge) * BLACK_HOLE_HERO_DAMAGE_MULT))
+                hero_stored = min(self.black_hole_stored_damage, hero.get_base_necro_shot_damage() * self.black_hole_feeds)
+                damage = int(round(self.get_collapse_damage(distance, core, falloff_edge, hero_stored) * BLACK_HOLE_HERO_DAMAGE_MULT))
                 if damage > 0:
                     hero.take_damage(damage)  #may kill: the push below still throws the body
                 if distance < 1:
@@ -522,7 +526,11 @@ class Projectile(pygame.sprite.Sprite):
         #hero shots keep the fraction (run-stat upgrades); monster shots stay whole numbers as before
         aoe_damage = self.damage / 2 if self.launched_by == PLAYER else self.damage // 2
         if not entity_manager.hero.is_dead and not entity_manager.hero.is_overkilled and util.elipses_intersect(self.map_position,entity_manager.hero.map_position,(80,44), entity_manager.hero.size):
-            entity_manager.hero.take_damage(aoe_damage)
+            hero_damage = aoe_damage
+            if self.launched_by == PLAYER:
+                #the hero's own splash stays at the base necro shot: damage upgrades never hurt the hero more
+                hero_damage = min(aoe_damage, entity_manager.hero.get_base_necro_shot_damage() / 2)
+            entity_manager.hero.take_damage(hero_damage)
         for character in entity_manager.far_proximity_character_list:
             if character is not entity_manager.hero and character is not self.direct_hit_target and not character.is_dead and not character.is_overkilled and not character.is_sinking:
                  if util.elipses_intersect(self.map_position,character.map_position,(100,55), character.size):
