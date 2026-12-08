@@ -480,15 +480,15 @@ No saved data changes. High scores are unaffected, except that gold purse gold c
 
 #### Automated
 
-- [x] 3.1 Touched files compile
-- [x] 3.2 The balance check passes with the behaviour cards
-- [x] 3.3 The roadmap note exists
+- [x] 3.1 Touched files compile — 8404cd0
+- [x] 3.2 The balance check passes with the behaviour cards — 8404cd0
+- [x] 3.3 The roadmap note exists — 8404cd0
 
 #### Manual
 
-- [x] 3.4 No behaviour card: combat unchanged
-- [x] 3.5 Wide finisher widens the third hit
-- [x] 3.6 Black hole bites damage the core without stutter or hero damage
-- [x] 3.7 Splitting bolt splits on every pierced monster without stutter
-- [x] 3.8 Slam blast bursts on slams, no chain, hero unhurt
-- [x] 3.9 Behaviour cards follow the offer rules
+- [x] 3.4 No behaviour card: combat unchanged — 8404cd0
+- [x] 3.5 Wide finisher widens the third hit — 8404cd0
+- [x] 3.6 Black hole bites damage the core without stutter or hero damage — 8404cd0
+- [x] 3.7 Splitting bolt splits on every pierced monster without stutter — 8404cd0
+- [x] 3.8 Slam blast bursts on slams, no chain, hero unhurt — 8404cd0
+- [x] 3.9 Behaviour cards follow the offer rules — 8404cd0
