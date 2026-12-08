@@ -289,6 +289,21 @@ LEVEL_LAYOUT_DICT = {LEVEL_01: level_01_map, LEVEL_02: level_02_map, LEVEL_03: l
 LEVEL_ITEMS_DICT = {LEVEL_01:level_01_items, LEVEL_02:level_02_items, LEVEL_03:level_03_items, LEVEL_04:level_04_items, TEST_MAP:test_map_items}
 LEVEL_MONSTERS_DICT = {LEVEL_01:level_01_monsters, LEVEL_02:level_02_monsters, LEVEL_03:level_03_monsters, LEVEL_04:level_04_monsters, TEST_MAP:test_map_monsters}
 
+#Randomized spawns per run (utilities/spawn_planner.py). Only floors listed here are rolled; the others use their lists above.
+#Ranges are (min, max), centred on the old hand-placed numbers; the min is also the guaranteed minimum.
+#monster_types: weights of the monster mix. items: pickups (about half placed near a pack). wall_items: clusters against walls.
+LEVEL_SPAWN_TABLE = {
+    LEVEL_01: {"monsters": (8, 12), "monster_types": {ETTIN: 1.0}, "pack_size": (1, 3),
+               "items": {QUARTZ_FLASK: (1, 3), EMERALD_CROSSBOW_BOLTS: (0, 2)},
+               "wall_items": {VASE: (8, 12)}},
+    LEVEL_02: {"monsters": (22, 28), "monster_types": {ETTIN: 0.72, DARK_BISHOP: 0.28}, "pack_size": (2, 4),
+               "items": {QUARTZ_FLASK: (5, 8), EMERALD_CROSSBOW_BOLTS: (6, 9), EMERALD_CROSSBOW_QUIVER: (1, 2)},
+               "wall_items": {VASE: (26, 36)}},
+    LEVEL_03: {"monsters": (54, 66), "monster_types": {ETTIN: 0.63, DARK_BISHOP: 0.37}, "pack_size": (2, 5),
+               "items": {QUARTZ_FLASK: (4, 6), EMERALD_CROSSBOW_QUIVER: (1, 2), NECRO_LARGE_AMMO: (1, 2), NECRO_SMALL_AMMO: (4, 7)},
+               "wall_items": {VASE: (16, 22)}}}
+RANDOMIZED_ITEM_NAMES = {QUARTZ_FLASK, EMERALD_CROSSBOW_BOLTS, EMERALD_CROSSBOW_QUIVER, NECRO_SMALL_AMMO, NECRO_LARGE_AMMO, VASE}
+
 # Legend
 ENTRANCE = "E" 
 EXIT = "N"

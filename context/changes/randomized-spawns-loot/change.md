@@ -1,9 +1,9 @@
 ---
 change_id: randomized-spawns-loot
 title: Randomized spawns loot
-status: new
+status: implementing
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-08
 archived_at: null
 ---
 

@@ -3,7 +3,7 @@ project: Pits of the Mystic Titan (OpenGL port)
 version: 1
 status: draft                    # draft | active | locked
 created: 2026-12-03
-updated: 2026-12-07
+updated: 2026-12-08
 prd_version: —
 main_goal: market-feedback       # "validate the fun fast" — feedback = the developer's own play-testing
 top_blocker: decisions
@@ -49,7 +49,7 @@ Pits of the Mystic Titan is a top-down action dungeon crawler whose combat recen
 | ---- | ---------------------- | --------------------------------------------------------------------------- | ------------- | ------------ | -------- |
 | F-01 | tunable-run-stats      | (foundation) player and weapon stats live in one place that modifiers can change | —             | MS-03        | done |
 | S-01 | run-loop-permadeath    | die, see a game-over screen with the run's score, and start a fresh run      | —             | MS-01        | done |
-| S-02 | randomized-spawns-loot | start a run and find monsters and loot placed differently on the four maps  | —             | MS-02        | ready    |
+| S-02 | randomized-spawns-loot | start a run and find monsters and loot placed differently on the four maps  | —             | MS-02        | in-progress |
 | S-03 | floor-upgrade-choice   | pick 1 of 3 upgrades after each floor and feel it change their weapons       | F-01          | MS-03, MS-04 | proposed |
 | S-04 | gold-shop              | spend collected gold in a shop between floors                               | S-03          | MS-05        | proposed |
 | S-05 | elite-monsters         | meet tinted, scaled elite monsters with one dangerous modifier each          | —             | MS-06        | ready    |
@@ -126,7 +126,7 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 - **Unknowns:**
   - What stays hand-placed (torches, decor, puzzle items, the Lich Eye key) and what is randomized? — Owner: user. Block: no (default: decor and puzzle items stay fixed).
 - **Risk:** The quickest fix for "the same every time". The risk is random placement making unfair spots, such as monsters on the entrance or loot inside walls or lava, so it needs placement rules.
-- **Status:** ready
+- **Status:** in-progress
 
 ### S-03: Upgrade choice after each floor
 
