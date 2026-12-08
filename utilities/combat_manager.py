@@ -10,27 +10,18 @@ def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_ma
     """Hit every monster within the hero's melee range (scaled by reach) and arc_margin degrees either side of the aim."""
     damage = max(0, weapon.damage + damage_modifer)  #a negative run-stat bonus never heals
     hit_monsters = []
-    
-    mouse_pos = pygame.mouse.get_pos()
+    hero = entity_manager.hero
+
     for character_sprite in entity_manager.far_proximity_character_list:
-        hero = entity_manager.hero
-        
         if not (character_sprite.is_dead or character_sprite.is_overkilled or getattr(character_sprite, "is_sinking", False)):
-            enemy_angle = util.get_total_angle(hero.map_position, character_sprite.map_position)
-            mouse_angle = util.get_total_angle((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))   
-            left_margin_angle = enemy_angle + arc_margin
-            right_margin_angle = enemy_angle - arc_margin
-
-            if mouse_angle > 360 - arc_margin and enemy_angle < arc_margin:
-                left_margin_angle += 360
-                right_margin_angle += 360
-            elif mouse_angle < arc_margin and enemy_angle > 360 - arc_margin:
-                left_margin_angle -= 360
-                right_margin_angle -= 360
-
-            melee_range = hero.melee_range[0] * reach, hero.melee_range[1] * reach
-            if left_margin_angle > mouse_angle > right_margin_angle and util.elipses_intersect(hero.map_position,character_sprite.map_position,melee_range,character_sprite.size):
+            if is_in_melee_arc(character_sprite, arc_margin, reach):
                 hit_monsters.append(character_sprite)
+
+    #breakables (vases) in the swing break and fly off it
+    for item in entity_manager.far_proximity_item_list:
+        if item.is_destructible and not item.is_falling_apart and not item.is_destroyed and is_in_melee_arc(item, arc_margin, reach):
+            direction = item.map_position[0] - hero.map_position[0], item.map_position[1] - hero.map_position[1]
+            item.smash(direction, HEAVY_KNOCKBACK_PX if heavy else LIGHT_KNOCKBACK_PX)
 
     if hit_monsters:
         sound_player.play_melee_attack_sound(PLAYER, HIT)
@@ -44,6 +35,25 @@ def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_ma
         sound_player.play_melee_attack_sound(PLAYER, MISS)
 
     entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
+
+def is_in_melee_arc(target, arc_margin, reach):
+    """Target (monster or item) within the hero's melee range (scaled by reach) and arc_margin degrees either side of the aim."""
+    hero = entity_manager.hero
+    mouse_pos = pygame.mouse.get_pos()
+    target_angle = util.get_total_angle(hero.map_position, target.map_position)
+    mouse_angle = util.get_total_angle((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))
+    left_margin_angle = target_angle + arc_margin
+    right_margin_angle = target_angle - arc_margin
+
+    if mouse_angle > 360 - arc_margin and target_angle < arc_margin:
+        left_margin_angle += 360
+        right_margin_angle += 360
+    elif mouse_angle < arc_margin and target_angle > 360 - arc_margin:
+        left_margin_angle -= 360
+        right_margin_angle -= 360
+
+    melee_range = hero.melee_range[0] * reach, hero.melee_range[1] * reach
+    return left_margin_angle > mouse_angle > right_margin_angle and util.elipses_intersect(hero.map_position,target.map_position,melee_range,target.size)
 
 def attack_monsters_with_ranged_weapon(weapon, damage_modifer):
     cursor_location = pygame.mouse.get_pos()

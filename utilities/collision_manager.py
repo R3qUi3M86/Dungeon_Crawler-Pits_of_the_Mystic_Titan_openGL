@@ -168,12 +168,12 @@ def projectile_vs_entity_collision(projectile_sprite):
                     if item in projectile_sprite.pierced or item.is_falling_apart or item.is_destroyed:
                         continue
                     projectile_sprite.pierced.add(item)
-                    item.destroy_item()
+                    item.smash(projectile_sprite.travel_speed, projectile_knockback_px(projectile_sprite))
                     projectile_sprite.spawn_pierce_impact()
                     continue
                 projectile_sprite.has_impacted = True
                 if item.is_destructible:
-                    item.destroy_item()
+                    item.smash(projectile_sprite.travel_speed, projectile_knockback_px(projectile_sprite))
 
 def projectile_knockback_px(projectile_sprite):
     return HEAVY_KNOCKBACK_PX if projectile_sprite.is_heavy else LIGHT_KNOCKBACK_PX
@@ -196,6 +196,13 @@ def player_vs_item_collision():
 
 def monster_vs_impassable_item_collison(monster):
     for item_sprite in monster.direct_proximity_items:
+        #a knocked-back body smashes breakables (vases) on its way and flies on; walking monsters pass through them
+        if item_sprite.is_destructible:
+            if (monster.is_knocked_back() and not item_sprite.is_falling_apart and not item_sprite.is_destroyed
+                    and util.elipses_intersect(monster.map_position, item_sprite.map_position, monster.size, item_sprite.size)
+                    and pygame.sprite.collide_mask(monster.entity_collider_omni, item_sprite.entity_tiny_omni_collider)):
+                item_sprite.smash(monster.knockback_vector, HEAVY_KNOCKBACK_PX if monster.knockback_heavy else LIGHT_KNOCKBACK_PX)
+            continue
         if item_sprite.can_collide and not item_sprite.is_destructible and not item_sprite.is_pickable:
             if util.elipses_intersect(monster.map_position, item_sprite.map_position, monster.size, item_sprite.size):
                 collision_matrix = get_collision_matrix(monster, item_sprite)

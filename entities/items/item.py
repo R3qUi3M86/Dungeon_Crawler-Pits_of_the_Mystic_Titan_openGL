@@ -11,6 +11,7 @@ from utilities import level_painter
 from utilities import entity_manager
 from utilities import collision_manager
 from utilities import t_ctrl
+from utilities.lighting import GROUND_SQUASH
 from sounds import sound_player
 
 ITEM_DISPLAY_CORRECTION = {QUARTZ_FLASK: 54, GOLD_COINS: 54, SWORD: 0, EMERALD_CROSSBOW: 41, NECROLIGHT: 41, ETTIN_MACE: 0, BISHOP_MAGIC_MISSILE: 0, SPIKE_BALL_SPELL: 0, WHIRLWIND_SPELL: 0, RED_ORB_SPELL: 0, EMERALD_CROSSBOW_BOLTS: 50, EMERALD_CROSSBOW_QUIVER: 50, NECRO_SMALL_AMMO: 50, NECRO_LARGE_AMMO: 50, LICH_EYE: 51, VASE: 44, WALL_TORCH: 15, FLAME_PEDESTAL1: 24, SCULPTURE1: 1, STALAG_S: 0, STALAG_L: 1, RUBY_PEDESTAL_FULL: 1, RUBY_PEDESTAL_EMPTY: 1, CORPSE1: 0, CORPSE2: 0, BANNER: 0}
@@ -37,6 +38,9 @@ ITEM_SHADOW_DESPITE_LIGHT = [FLAME_PEDESTAL1, RUBY_PEDESTAL_FULL]
 #Shadow centre offset (px, up) from the ground point, tuned by eye so the oval sits under each sprite's base. Unlisted = 0.
 ITEM_SHADOW_OFFSET_Y = {FLAME_PEDESTAL1: 0, GOLD_COINS: 5, SCULPTURE1: 1, VASE: 2, CORPSE1: 2, STALAG_S: 2, STALAG_L: 2,
                         RUBY_PEDESTAL_FULL: 2, RUBY_PEDESTAL_EMPTY: 2, NECROLIGHT: 2, EMERALD_CROSSBOW: 2}
+#Smashed vases slide away from the hit: an attack's knockback distance (LIGHT/HEAVY_KNOCKBACK_PX) x this, in ground px
+VASE_KNOCKBACK_MULT = 1.5
+ITEM_SPEED_BLEED = 0.05  #px per frame per frame: bleed_off_speed's deceleration (a slide of d px starts at sqrt(2 * bleed * d))
 TORCH_FLICKER = (0.88, 1.05)  #random light intensity factor range, re-rolled on every flame frame change
 
 scale_vector = [128, 128, 1, 1]
@@ -359,6 +363,20 @@ class Item(pygame.sprite.Sprite):
     def destroy_item(self):
         sound_player.play_vase_break_sound()
         self.is_falling_apart = True
+
+    def smash(self, direction, distance):
+        """An attack, projectile or knocked-back body hits a breakable item: it breaks and slides along the map-space
+        direction (any length) for about `distance` ground px x VASE_KNOCKBACK_MULT. Already breaking items are left alone."""
+        if not self.is_destructible or self.is_falling_apart or self.is_destroyed:
+            return
+        self.destroy_item()
+        ground_x = direction[0]
+        ground_y = direction[1] / GROUND_SQUASH
+        length = math.hypot(ground_x, ground_y)
+        if length == 0:
+            return
+        initial_speed = math.sqrt(2 * ITEM_SPEED_BLEED * distance * VASE_KNOCKBACK_MULT)
+        self.speed = ground_x / length * initial_speed, ground_y / length * initial_speed * GROUND_SQUASH
 
     def bleed_off_speed(self):
         x_speed = self.speed[0]

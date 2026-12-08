@@ -208,6 +208,13 @@ Planning runs once per floor load. A flood fill plus a few hundred tile picks ov
 - Spawn code: `utilities/entity_manager.py:926-1014`
 - Level data: `entities/level/level.py`
 
+## Implementation Notes (added after the implementation review, 2026-12-08)
+
+- **Table shape**: `LEVEL_SPAWN_TABLE` rows use `"monster_types": {name: weight}` instead of `"bishop_share"` (same effect, extensible for S-05 elites), and vases live under a separate `"wall_items"` key (clustered against walls) rather than in `"items"`.
+- **Vase placement rule**: the 1-wide-corridor test is local, so vases can still close a passage that narrows next to them. Accepted in review (F1), since vases are breakable and the hero breaks them by walking into them.
+- **Vase smashing (review follow-up F1)**: new `Item.smash(direction, distance)` breaks a vase and slides it away from the hit (knockback px × `VASE_KNOCKBACK_MULT`). Used by hero melee including the dash attack (`combat_manager.is_in_melee_arc`), projectile direct and piercing hits, AoE explosions, the fed black-hole collapse, and monsters knocked back into a vase. Walking monsters still pass through vases.
+- **Extra**: removed a duplicate `from utilities import level_painter` import in `entity_manager.py`.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.

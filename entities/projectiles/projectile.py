@@ -491,7 +491,7 @@ class Projectile(pygame.sprite.Sprite):
             for item in entity_manager.far_proximity_item_list:
                 if getattr(item, "is_destructible", False) and not item.is_falling_apart and not item.is_destroyed:
                     if math.hypot(item.map_position[0] - self.map_position[0], (item.map_position[1] - self.map_position[1]) / GROUND_SQUASH) <= core:
-                        item.destroy_item()
+                        item.smash((item.map_position[0] - self.map_position[0], item.map_position[1] - self.map_position[1]), HEAVY_KNOCKBACK_PX)
         self.is_black_hole = False
         self.has_impacted = False
         self.is_disintegrating = True
@@ -530,7 +530,7 @@ class Projectile(pygame.sprite.Sprite):
 
         for item in self.direct_proximity_coolidable_items:
             if item.is_destructible:
-                item.destroy_item()
+                item.smash((item.map_position[0] - self.map_position[0], item.map_position[1] - self.map_position[1]), HEAVY_KNOCKBACK_PX)
 
     def rotate_speed_vector(self):
         self.angle += random.choice(range(10))*t_ctrl.dt
