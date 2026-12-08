@@ -511,7 +511,7 @@ class Projectile(pygame.sprite.Sprite):
             distance = math.hypot(monster.map_position[0] - self.map_position[0], (monster.map_position[1] - self.map_position[1]) / GROUND_SQUASH)
             if distance <= core:
                 monster.take_damage(bite, with_feedback=False, stagger=False)
-                feedback.monster_tick(monster)
+                feedback.monster_tick(monster, killed=not monster.is_living)
                 bitten = True
         if bitten:
             self.black_hole_flare = max(self.black_hole_flare, BLACK_HOLE_BITE_FLARE)
@@ -530,8 +530,8 @@ class Projectile(pygame.sprite.Sprite):
     def collapse_black_hole(self, factor):
         """The hole collapses. Fed: the stored damage and a heavy outward launch for every monster in the core (walls,
         monsters and lava do the rest), breakables in the core shatter. Out to BLACK_HOLE_FALLOFF_MULT x core, monsters
-        take a share of the damage falling off with distance (no launch). The hero takes half of it and a push. Unfed
-        it only lets go. Then the collapse frames (black_hole_collapse_animation) with a big flash."""
+        take a share of the damage falling off with distance (no launch). The hero takes half of it and a push. (Unfed
+        it would only let go; it can't happen since black_hole_prefed has a minimum of 1.) Then the collapse frames (black_hole_collapse_animation) with a big flash."""
         core = max(BLACK_HOLE_CORE * factor, BLACK_HOLE_CORE_MIN)
         falloff_edge = core * BLACK_HOLE_FALLOFF_MULT
         fed = self.black_hole_feeds > 0

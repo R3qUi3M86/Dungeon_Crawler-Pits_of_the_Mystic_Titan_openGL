@@ -77,9 +77,13 @@ def flash(sprite, peak, length_ms, tint=0.0, hold_ms=FLASH_HOLD_MS):
     sprite.color[0] = peak
     sprite.color[2] = tint
 
-def monster_tick(sprite):
-    """A light damage-over-time hit (black hole bites): a soft flash only, no hit-stop and no shake."""
-    flash(sprite, FLASH_TICK_PEAK, FLASH_TICK_MS)
+def monster_tick(sprite, killed=False):
+    """A light damage-over-time hit (black hole bites): a flash only, no hit-stop and no shake. A killing tick gets the
+    kill flash, as every other killing hit does."""
+    if killed:
+        flash(sprite, FLASH_KILL_PEAK, FLASH_KILL_MS, hold_ms=FLASH_KILL_HOLD_MS)
+    else:
+        flash(sprite, FLASH_TICK_PEAK, FLASH_TICK_MS)
 
 def monster_hit(sprite, killed, heavy=False):
     if killed:

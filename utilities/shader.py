@@ -190,8 +190,8 @@ float lavaNoise(vec2 p){
                mix(lavaHash(cell + vec2(0.0, 1.0)), lavaHash(cell + vec2(1.0, 1.0)), u.x), u.y);
 }
 
-// Black hole (effect 7): event horizon, a turbulent accretion disc winding inwards (the inner gas turns faster), a
-// flickering photon ring, sparks streaming into the core and a faint violet halo. Returns straight-alpha colour.
+// Black hole (effect 7): the disc art spun on the floor (the inner gas turns faster) under the event horizon, a
+// flickering photon ring and sparks streaming into the core, or an opening / collapse frame. Returns straight-alpha colour.
 // age: seconds since the hole opened (drives the differential rotation: the global time would wind the gas into ever
 // finer stripes over a long session); energy: size factor, briefly raised by a swallowed shot (flare)
 vec4 blackHole(vec2 uv, float strength, float age, float energy, float sequenceLayer, float sequenceBlend){
@@ -361,7 +361,7 @@ void main()
     if (switcher == 0){
         float effectNo = effect_params[3];
 
-        // Black hole (effect 7): procedural vortex, never lit. effect_params.x strength 0..1 (the disc opens and
+        // Black hole (effect 7): sprite art + procedural ring and sparks, never lit. effect_params.x strength 0..1 (the disc opens and
         // collapses with it), .y age in s, .z energy = the hole's size factor (0.25 unfed, 1 at three shots fed) raised
         // by a swallowed shot's flare: a fed hole burns hotter and brighter
         if (effectNo == 7){

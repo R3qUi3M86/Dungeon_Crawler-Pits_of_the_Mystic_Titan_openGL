@@ -31,7 +31,8 @@ def premultiplied(surface):
     return surface
 
 def to_layer(surface):
-    return premultiplied(pygame.transform.smoothscale(surface, (BLACK_HOLE_LAYER_SIZE, BLACK_HOLE_LAYER_SIZE)))
+    #premultiply first: smoothscale on straight alpha would bleed transparent pixels' colour into the edges
+    return pygame.transform.smoothscale(premultiplied(surface), (BLACK_HOLE_LAYER_SIZE, BLACK_HOLE_LAYER_SIZE))
 
 def cut_sequence(path, frames):
     """A row of `frames` frames on an even pitch (the sheet width / frames), each frame centred in its cell. Every cell is

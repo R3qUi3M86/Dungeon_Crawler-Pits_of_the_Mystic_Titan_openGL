@@ -68,7 +68,8 @@ item_inst_arr_len = None
 
 ###BLACK HOLE BUFFERS (projectiles drawn with the black hole art array)
 BLACK_HOLE_SHADER_EFFECT = 7  #entities/projectiles/projectile.py BLACK_HOLE_EFFECT
-BLACK_HOLE_FLOOR_DEPTH = 20   #above the floor tiles (tile z_offset 10-15), below everything standing on the floor
+BLACK_HOLE_FLOOR_DEPTH = 12   #above the base floor tiles (z_offset 10), below the primary overlays (15: lower wall bases)
+                              #and everything standing on the floor
 black_hole_inst_buffer = None
 black_hole_inst_arr_len = 0
 
