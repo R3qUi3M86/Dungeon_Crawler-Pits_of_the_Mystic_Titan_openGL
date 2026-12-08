@@ -230,4 +230,4 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 
 - **F-01: (foundation) the player's and weapons' gameplay numbers (damage, rate, speed, ammo, alt-attack parameters) are read from one place that an upgrade can change during a run, with unchanged default behaviour.** — Archived 2026-12-07 → `context/archive/2026-12-04-tunable-run-stats/`. Lesson: —.
 - **S-01: user can die, see a game-over screen with the run's score, and start a fresh run from floor 1.** — Archived 2026-12-07 → `context/archive/2026-12-07-run-loop-permadeath/`. Lesson: —.
-$LINE
+- **S-02: user can start a run and find monsters and loot placed differently on each of the four maps, with difficulty still increasing floor by floor.** — Archived 2026-12-08 → `context/archive/2026-12-07-randomized-spawns-loot/`. Lesson: —.
