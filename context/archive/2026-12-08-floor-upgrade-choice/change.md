@@ -1,10 +1,10 @@
 ---
 change_id: floor-upgrade-choice
 title: Floor upgrade choice
-status: impl_reviewed
+status: archived
 created: 2026-12-08
 updated: 2026-12-08
-archived_at: null
+archived_at: 2026-12-08T22:14:48Z
 ---
 
 ## Notes
