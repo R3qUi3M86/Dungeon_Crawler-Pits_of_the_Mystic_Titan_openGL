@@ -934,35 +934,35 @@ The user does all play-testing.
 
 #### Automated
 
-- [x] 2.1 `tools/check_elites.py` and `tools/check_spawns.py` still pass
-- [x] 2.2 py_compile of the touched modules succeeds
+- [x] 2.1 `tools/check_elites.py` and `tools/check_spawns.py` still pass — 1632b62
+- [x] 2.2 py_compile of the touched modules succeeds — 1632b62
 
 #### Manual
 
-- [x] 2.3 The game starts to the main menu without shader compile errors
-- [x] 2.4 Elites are tinted in their family colour with a pulse; others are unchanged
-- [x] 2.5 The aura light shows; no light count problems in big fights
-- [x] 2.6 Numerals always shown, names when close; no flicker or leak
-- [x] 2.7 Elite kills drop gold (10×tier) and from T5 a consumable; summoned elites and lava deaths drop nothing
-- [x] 2.8 The run results score includes the elite bonus
-- [x] 2.9 Dropped shop consumables show their icon with a coloured glow and can be picked up
+- [x] 2.3 The game starts to the main menu without shader compile errors — 1632b62
+- [x] 2.4 Elites are tinted in their family colour with a pulse; others are unchanged — 1632b62
+- [x] 2.5 The aura light shows; no light count problems in big fights — 1632b62
+- [x] 2.6 Numerals always shown, names when close; no flicker or leak — 1632b62
+- [x] 2.7 Elite kills drop gold (10×tier) and from T5 a consumable; summoned elites and lava deaths drop nothing — 1632b62
+- [x] 2.8 The run results score includes the elite bonus — 1632b62
+- [x] 2.9 Dropped shop consumables show their icon with a coloured glow and can be picked up — 1632b62
 
 ### Phase 3: Mobility and Assault affixes
 
 #### Automated
 
-- [ ] 3.1 `tools/check_elites.py` passes
-- [ ] 3.2 py_compile of the touched modules succeeds
+- [x] 3.1 `tools/check_elites.py` passes
+- [x] 3.2 py_compile of the touched modules succeeds
 
 #### Manual
 
-- [ ] 3.3 Each of the 7 affixes behaves as described and shows its tell
-- [ ] 3.4 Swift not stunlocked; Anchored ignores thunder, pull and slam and doesn't sink
-- [ ] 3.5 Blinker reappears on legal tiles only
-- [ ] 3.6 Phasing lets bolts through only while faded
-- [ ] 3.7 Berserker triggers once at 50%
-- [ ] 3.8 Volley works for both types
-- [ ] 3.9 Repulsor knocks the hero back without trapping them
+- [x] 3.3 Each of the 7 affixes behaves as described and shows its tell
+- [x] 3.4 Swift not stunlocked; Anchored ignores thunder, pull and slam and doesn't sink
+- [x] 3.5 Blinker reappears on legal tiles only
+- [x] 3.6 Phasing lets bolts through only while faded
+- [x] 3.7 Berserker triggers once at 50%
+- [x] 3.8 Volley works for both types
+- [x] 3.9 Repulsor knocks the hero back without trapping them
 
 ### Phase 4: Damage context and Defense affixes
 

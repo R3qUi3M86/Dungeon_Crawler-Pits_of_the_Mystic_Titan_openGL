@@ -14,6 +14,7 @@ from utilities import t_ctrl
 from utilities import collision_manager
 from utilities import feedback
 from utilities import run_state
+from utilities import elites
 from utilities.lighting import GROUND_SQUASH
 from utilities.constants import *
 from utilities.level_painter import TILE_SIZE
@@ -88,6 +89,34 @@ ELITE_GOLD_PER_TIER = 10            #gold coins an elite drops per tier
 ELITE_CONSUMABLE_MIN_TIER = 5       #from this tier an elite also drops one random shop consumable
 ELITE_CONSUMABLE_DROP_OFFSET = (18, 1)  #px from the body, so the consumable doesn't sit under the coins
 ELITE_TINT_STRENGTH = 0.35          #base tint mix (shader.py pulses it by ELITE_TINT_PULSE)
+#Mobility affixes (values by rank 1/2/3)
+SWIFT_SPEED_MULT = (1.4, 1.5, 1.6)
+SWIFT_WINDUP_MULT = (0.7, 0.65, 0.6)
+SWIFT_TRAIL_STRENGTH = 0.35         #dash-trail shader effect 6 at low strength: the swift tell while it moves
+DASH_TRAIL_EFFECT = 6
+ANCHORED_EXTRA_SCALE = 0.1          #over its tier scale
+BLINKER_COOLDOWN = (4.0, 3.5, 3.0)  #s
+BLINKER_VANISH = 0.4                #s out of the world before it reappears
+BLINKER_RANGED_DISTANCE = 150       #px: a hit while the hero is farther than this counts as a ranged hit
+BLINKER_DISTANCE = (60, 90)         #ground px from the hero where it reappears, beside or behind
+BLINKER_TRIES = 16
+PHASING_OFF = 4.0                   #s solid between phases
+PHASING_ON = (1.0, 1.2, 1.4)        #s intangible
+PHASING_ALPHA = 0.35
+#Assault affixes
+BERSERK_HEALTH = 0.5                #fraction of max health below which it goes berserk (once)
+BERSERK_SCALE = 1.15
+BERSERK_COOLDOWN_MULT = 0.6         #weapon cooldown
+BERSERK_ATTACK_SPEED_MULT = 1.4
+BERSERK_TINT_STRENGTH = 0.6
+VOLLEY_FAN = {1: (-15, 15), 2: (-15, 15), 3: (-24, -12, 12, 24)}  #Bishop: extra missiles' angle offsets, degrees
+VOLLEY_THROW_RANGE = (150, 350)     #Ettin: px to the hero within which it throws a spike ball
+VOLLEY_THROW_COOLDOWN = 5.0         #s
+VOLLEY_THROW_TELL = 0.3             #s of hand glow before the throw
+VOLLEY_TELL_LIGHT = (140, 1.1, (1.0, 0.35, 0.2), 55)  #radius, intensity, colour, height
+REPULSOR_HITS = {1: 3, 2: 3, 3: 2}  #melee hits taken before the shockwave
+REPULSOR_RADIUS = 120               #px: the hero within it is thrown back
+REPULSOR_PUSH = 150                 #px, heavy
 BISHOP_HAND_FORWARD = 12     #ground px in front of it, along the facing direction
 
 monster_sheet_index_map = {ETTIN: ettin_sheet_index_map, DARK_BISHOP: bishop_sheet_index_map, IRON_LICH: lich_sheet_index_map}
@@ -114,7 +143,7 @@ class Monster(pygame.sprite.Sprite):
         ###Elite###
         self.elite = elite
         self.is_ghost = ghost
-        self.elite_scale = elite.scale if elite else 1.0
+        self.elite_scale = (elite.scale + (ANCHORED_EXTRA_SCALE if elites.ANCHORED in elite.affixes else 0)) if elite else 1.0
         #a bigger quad needs a proportionally bigger offset from its centre to the feet, or it would float
         self.IMAGE_DISPLAY_CORRECTION = MONSTER_IMAGE_DISPLAY_CORRECTION[name] * self.elite_scale
         self.scale_vector = [QUAD_SIZE * self.elite_scale, QUAD_SIZE * self.elite_scale, 1, 0]
@@ -267,12 +296,25 @@ class Monster(pygame.sprite.Sprite):
         self.bh_pull_vector = 0,0    #black hole pull, px per frame (60 fps), refreshed by the hole every frame
         self.bh_held_timer = 0       #> 0 while a black hole holds the monster; runs out on its own once the hole is gone
 
+        #Elite affix state (see apply_elite_stats / update_elite_affixes)
+        self.blink_cooldown = 0      #s until Blinker can vanish again
+        self.blink_timer = 0         #> 0 while vanished
+        self.phase_timer = 0         #Phasing: s into the current solid / intangible stretch
+        self.is_phased = False
+        self.is_berserk = False
+        self.volley_cooldown = VOLLEY_THROW_COOLDOWN / 2  #Ettin Volley: the first throw comes a little sooner
+        self.volley_tell_timer = 0   #> 0 while the hand glows before a throw
+        self.volley_weapon = None
+        self.repulsor_hits = 0
+
         #Telegraph and recovery
         self.windup = WINDUP_DICT[name]
         self.is_recovering = False
         self.recovery_timer = 0
         self.sink_drift = 0,0       #render offset while sinking: landing slide + depth below the surface
         self.lava_landing = 0,0
+
+        self.apply_elite_stats()
 
     #Update functions
     def update(self):
@@ -287,6 +329,8 @@ class Monster(pygame.sprite.Sprite):
                     self.update_lava_sink()
                     if self.is_dead:
                         return
+                elif self.is_vanished():
+                    self.speed_vector = 0,0  #Blinker: out of the world until it reappears (update_blink)
                 elif not self.is_dead and self.knockback_timer > 0:
                     self.update_knockback()
                 elif not self.is_dead and self.is_held_by_black_hole():
@@ -297,6 +341,9 @@ class Monster(pygame.sprite.Sprite):
                 elif not self.is_dead:
                     self.update_position_and_detect_collisions()
                     self.update_decisions()
+
+                if self.elite is not None and not self.is_sinking:
+                    self.update_elite_affixes()
 
                 if self.is_dead and not self.is_corpse:
                     self.is_corpse = True
@@ -322,10 +369,14 @@ class Monster(pygame.sprite.Sprite):
 
     def update_eye_lights(self):
         self.update_own_lights()
-        if self.elite is not None and self.is_living and not self.is_sinking:
+        if self.elite is not None and self.is_living and not self.is_sinking and not self.is_vanished():
             #a soft glow in the family colour under a living elite: the tell in dark corridors
             radius, intensity, height = ELITE_AURA_LIGHT
             self.extra_lights = self.extra_lights + [((self.map_position[0], self.map_position[1], radius, height), (*self.elite_tint, intensity))]
+            if self.volley_tell_timer > 0:
+                #Ettin Volley tell: its hand glows just before the spike ball throw
+                radius, intensity, color, height = VOLLEY_TELL_LIGHT
+                self.extra_lights = self.extra_lights + [((self.map_position[0], self.map_position[1], radius, height), (*color, intensity))]
 
     def update_own_lights(self):
         #Iron Lich: eyes glow red towards the aim direction while attacking.
@@ -711,7 +762,10 @@ class Monster(pygame.sprite.Sprite):
                     if self.weapons[self.selected_weapon].attack_type is MELEE:
                         combat_manager.attack_player_with_melee_attack(self, weapon)
                     elif self.weapons[self.selected_weapon].attack_type is RANGED:
-                        combat_manager.attack_player_with_ranged_attack(self, weapon)
+                        fan = ()
+                        if self.has_affix(elites.VOLLEY) and self.NAME is DARK_BISHOP and weapon.chainfire == weapon.base_chainfire:
+                            fan = VOLLEY_FAN[self.affix_rank(elites.VOLLEY)]  #the first missile of the volley fans out
+                        combat_manager.attack_player_with_ranged_attack(self, weapon, fan)
                     weapon.chainfire_cooldown = 0
                     weapon.chainfire -= 1
                 else:
@@ -837,10 +891,13 @@ class Monster(pygame.sprite.Sprite):
         if self.is_attacking and self.is_in_pain and self.attack_can_be_interrupted and self.attack_interupted():
                 self.interrupt_attack()
 
-    def take_damage(self, damage, with_feedback=True, heavy=False, stagger=True):
-        """stagger=False (black hole bites): the damage, wake-up and death, but no pain state, stop or pain sound."""
+    def take_damage(self, damage, with_feedback=True, heavy=False, stagger=True, melee=False):
+        """stagger=False (black hole bites): the damage, wake-up and death, but no pain state, stop or pain sound.
+        melee: a hero melee hit (combat_manager), counted by Repulsor. Phase 4 replaces it with a damage kind."""
         if self.is_sinking:
             return  #already going under in the lava: out of the fight
+        if self.is_untargetable():
+            return  #Blinker vanished or Phasing intangible: nothing lands
         if not self.is_summoned:
             #the win auto-kill: 2 x max health without feedback (cutscene_manager); Phase 4 gives it a damage kind
             self.auto_killed = not with_feedback and damage >= 2 * self.maxhealth
@@ -854,8 +911,10 @@ class Monster(pygame.sprite.Sprite):
                 self.monster_ai.is_waking_up = True  #a searching monster hit by a visible hero chases again
 
             if self.health > 0:
-                if not stagger:
-                    return
+                if self.elite is not None:
+                    self.on_elite_hit(melee)
+                if not stagger or self.has_affix(elites.SWIFT) or self.is_vanished():
+                    return  #Swift: never staggered by hits
                 self.is_in_pain = True
                 self.speed_vector = 0,0  #stagger at once: a path-following monster only refreshes its speed every ~25 frames
                 if random.choice(range(4)) == 0:
@@ -960,8 +1019,8 @@ class Monster(pygame.sprite.Sprite):
         Light pushes leave a running attack alone; heavy launches cancel it and can slam into walls, monsters or lava.
         A monster the hit just killed (dying or overkilled) still flies: its body slides during the death animation.
         chain: thunder stone links left (a heavy flier hitting a monster launches it heavily with chain - 1)."""
-        if self.is_summoned or self.is_sinking or self.is_dead:
-            return
+        if self.is_summoned or self.is_sinking or self.is_dead or self.has_affix(elites.ANCHORED) or self.is_untargetable():
+            return  #Anchored: never moved by hits; vanished or intangible: nothing to push
         ground_x = direction[0]
         ground_y = direction[1] / GROUND_SQUASH
         length = math.hypot(ground_x, ground_y)
@@ -1002,7 +1061,7 @@ class Monster(pygame.sprite.Sprite):
     def apply_black_hole_pull(self, vector):
         """Called by an open black hole every frame: drift along a map-space vector (px per frame), scaled by the
         knockback resistance, on top of the monster's own movement (it still walks, attacks and casts)."""
-        if self.is_summoned or self.is_sinking or self.is_dead or not self.is_living:
+        if self.is_summoned or self.is_sinking or self.is_dead or not self.is_living or self.has_affix(elites.ANCHORED):
             return
         resistance = self.knockback_resistance
         self.bh_pull_vector = vector[0] * resistance, vector[1] * resistance
@@ -1083,7 +1142,7 @@ class Monster(pygame.sprite.Sprite):
                 monster.apply_knockback((offset_x, offset_y), LIGHT_KNOCKBACK_PX)
 
     def can_sink_in_lava(self):
-        return self.knockback_heavy and FLYING not in self.abilities and not self.is_sinking
+        return self.knockback_heavy and FLYING not in self.abilities and not self.is_sinking and not self.has_affix(elites.ANCHORED)
 
     def start_lava_sink(self, lava_tile):
         """Launched onto lava: the body first slides off the bank onto a whole lava tile (render offset; the collider
@@ -1188,10 +1247,229 @@ class Monster(pygame.sprite.Sprite):
         """Console text, e.g. 'T3 Swift Ettin (swift 2)'; the plain name for a normal monster."""
         return self.elite.describe(self.NAME) if self.elite is not None else self.NAME
 
+    def set_elite_scale(self, scale):
+        """Resize the sprite keeping its feet on the ground (the feet offset grows with the quad)."""
+        self.elite_scale = scale
+        self.IMAGE_DISPLAY_CORRECTION = MONSTER_IMAGE_DISPLAY_CORRECTION[self.NAME] * scale
+        self.scale_vector = [QUAD_SIZE * scale, QUAD_SIZE * scale, 1, 0]
+
+    def apply_elite_stats(self):
+        """Construction-time affix stats (end of __init__)."""
+        if self.elite is None:
+            return
+        rank = self.affix_rank(elites.SWIFT)
+        if rank:
+            self.speed *= SWIFT_SPEED_MULT[rank - 1]
+            self.windup *= SWIFT_WINDUP_MULT[rank - 1]
+        if self.has_affix(elites.ANCHORED):
+            self.knockback_resistance = 0
+            self.stunnable = False
+        if self.has_affix(elites.VOLLEY) and self.NAME is ETTIN:
+            self.volley_weapon = Item(self.tile_index, SPIKE_BALL_SPELL)  #the Lich's spike ball, thrown at mid range
+
+    def update_elite_affixes(self):
+        """Per-frame affix behaviour (Monster.update, outside the summon animation and the lava sink)."""
+        seconds = SECONDS_PER_FRAME * t_ctrl.dt
+        if self.has_affix(elites.BLINKER):
+            self.update_blink(seconds)
+        if self.has_affix(elites.PHASING):
+            self.update_phasing(seconds)
+        if self.volley_weapon is not None:
+            self.update_volley_throw(seconds)
+        if self.has_affix(elites.SWIFT):
+            self.update_swift_trail()
+
+    def on_elite_hit(self, melee):
+        """A hit it survived (take_damage, health still above 0)."""
+        if self.has_affix(elites.BERSERKER) and not self.is_berserk and self.health < self.maxhealth * BERSERK_HEALTH:
+            self.go_berserk()
+        if self.has_affix(elites.REPULSOR) and melee:
+            self.repulsor_hits += 1
+            if self.repulsor_hits >= REPULSOR_HITS[self.affix_rank(elites.REPULSOR)]:
+                self.repulsor_hits = 0
+                self.repulse()
+        if self.has_affix(elites.BLINKER):
+            self.try_blink()
+
+    def is_vanished(self):
+        return self.blink_timer > 0
+
+    def is_untargetable(self):
+        """Vanished (Blinker) or intangible (Phasing): shots fly through, swings miss, nothing pushes it."""
+        return self.blink_timer > 0 or self.is_phased
+
+    #Swift
+    def update_swift_trail(self):
+        """A faint dash trail while it moves; never over another shader effect (teleport blur, lava sink)."""
+        if self.shader_effect[3] not in (0, DASH_TRAIL_EFFECT):
+            return
+        moving = self.is_living and (self.speed_vector[0] != 0 or self.speed_vector[1] != 0) and not self.is_vanished()
+        if moving:
+            angle = math.degrees(math.atan2(-self.speed_vector[0], -self.speed_vector[1]))
+            self.shader_effect = [SWIFT_TRAIL_STRENGTH, 0, angle, DASH_TRAIL_EFFECT]
+        elif self.shader_effect[3] == DASH_TRAIL_EFFECT:
+            self.shader_effect = [0, 0, 0, 0]
+
+    #Blinker
+    def try_blink(self):
+        """Hit from range (the hero farther than BLINKER_RANGED_DISTANCE) and off cooldown: vanish, then reappear
+        beside or behind the hero (update_blink -> end_blink)."""
+        if self.blink_timer > 0 or self.blink_cooldown > 0 or not self.is_living:
+            return
+        if util.get_absolute_distance(self.map_position, entity_manager.hero.map_position) <= BLINKER_RANGED_DISTANCE:
+            return
+        self.blink_timer = BLINKER_VANISH
+        self.blink_cooldown = BLINKER_COOLDOWN[self.affix_rank(elites.BLINKER) - 1]
+        entity_manager.effect_list.append(Effect(self.tile_index, SUMMON_EFF, self.map_position))
+        sound_player.play_ability_use_sound(TELEPORT_BLUR)
+        self.color[3] = 0
+        self.can_collide_with_player = False
+        self.speed_vector = 0,0
+        self.is_in_pain = False
+        self.is_preparing_attack = False
+        self.monster_ai.attack_decision_timer = 0
+        if self.is_attacking:
+            self.interrupt_attack()
+        self.end_knockback()
+        self.release_black_hole()
+        self.monster_ai.reset_obstacle_avoidance_flags()
+        self.monster_ai.end_pathfinding()
+
+    def update_blink(self, seconds):
+        if self.blink_timer > 0:
+            self.blink_timer -= seconds
+            if self.blink_timer <= 0:
+                self.end_blink()
+        elif self.blink_cooldown > 0:
+            self.blink_cooldown -= seconds
+
+    def end_blink(self):
+        self.blink_timer = 0
+        tile = self.find_blink_tile()
+        if tile is not None:
+            self.map_position = tile.map_position
+            self.update_tile_index()
+            self.update_owned_sprites_position()
+        self.facing_direction = util.get_facing_direction(self.map_position, entity_manager.hero.map_position)
+        entity_manager.effect_list.append(Effect(self.tile_index, SUMMON_EFF, self.map_position))
+        sound_player.play_ability_use_sound(TELEPORT_BLUR)
+        self.color[3] = 1
+        self.can_collide_with_player = True
+
+    def find_blink_tile(self):
+        """A free floor tile (flyers: any non-wall tile) BLINKER_DISTANCE px from the hero, beside or behind them
+        as seen from this monster; None if none is found (it reappears where it vanished)."""
+        hero = entity_manager.hero
+        level = entity_manager.level_matrix
+        ground_x = hero.map_position[0] - self.map_position[0]
+        ground_y = (hero.map_position[1] - self.map_position[1]) / GROUND_SQUASH
+        away = math.atan2(ground_y, ground_x)  #from this monster through the hero: 0 = straight behind them
+        for _ in range(BLINKER_TRIES):
+            angle = away + math.radians(random.uniform(-100, 100))
+            distance = random.uniform(*BLINKER_DISTANCE)
+            point = hero.map_position[0] + math.cos(angle) * distance, hero.map_position[1] + math.sin(angle) * distance * GROUND_SQUASH
+            row, col = util.get_tile_index(point)
+            if not (1 <= row < len(level) - 1 and 1 <= col < len(level[0]) - 1) or (row, col) == tuple(hero.tile_index):
+                continue
+            if self.is_free_landing_tile(row, col):
+                return level[row][col]
+        return None
+
+    def is_free_landing_tile(self, row, col):
+        tile_type = entity_manager.level_matrix[row][col].TYPE
+        if tile_type in (WALL_LIKE if self.is_flying else IMPASSABLE_TILES):
+            return False
+        for entity in entity_manager.all_entity_matrix[row][col]:
+            if entity is self:
+                continue
+            if entity.TYPE is ITEM and entity.NAME in [FLAME_PEDESTAL1, SCULPTURE1, STALAG_S, STALAG_L, RUBY_PEDESTAL_EMPTY, RUBY_PEDESTAL_FULL, VASE]:
+                return False
+            if entity.TYPE is MONSTER and entity.is_living:
+                return False
+        return True
+
+    #Phasing
+    def update_phasing(self, seconds):
+        if not self.is_living:
+            if self.is_phased:
+                self.set_phased(False)
+            return
+        self.phase_timer += seconds
+        limit = PHASING_ON[self.affix_rank(elites.PHASING) - 1] if self.is_phased else PHASING_OFF
+        if self.phase_timer >= limit:
+            self.phase_timer = 0
+            self.set_phased(not self.is_phased)
+
+    def set_phased(self, phased):
+        self.is_phased = phased
+        self.color[3] = PHASING_ALPHA if phased else 1  #also fades its silhouette shadows
+
+    #Berserker
+    def go_berserk(self):
+        """Once, below BERSERK_HEALTH: bigger, red, faster attacks, no longer interrupted."""
+        self.is_berserk = True
+        self.set_elite_scale(self.elite_scale * BERSERK_SCALE)
+        self.attack_interruption_chance = 0
+        for weapon in self.weapons.values():
+            weapon.use_cooldown_limit *= BERSERK_COOLDOWN_MULT
+            weapon.attack_speed *= BERSERK_ATTACK_SPEED_MULT
+        self.elite_tint = elites.FAMILY_TINT[elites.ASSAULT]
+        self.elite_tint_strength = BERSERK_TINT_STRENGTH
+        sound_player.play_monster_noise_sound(self.NAME)  #its roar
+        feedback.shake(feedback.SHAKE_KILL)
+
+    #Volley (Ettin)
+    def update_volley_throw(self, seconds):
+        """Ettin Volley: at mid range with the hero in sight, a short hand-glow tell, then a spike ball throw."""
+        if not self.is_living or self.is_stunned or self.is_vanished():
+            self.volley_tell_timer = 0
+            return
+        if self.volley_tell_timer > 0:
+            self.volley_tell_timer -= seconds
+            if self.volley_tell_timer <= 0:
+                self.volley_tell_timer = 0
+                self.throw_spike_ball()
+            return
+        if self.volley_cooldown > 0:
+            self.volley_cooldown -= seconds
+            return
+        hero = entity_manager.hero
+        if not hero.is_living or self.monster_ai.is_idle or self.monster_ai.hero_is_hidden():
+            return
+        if self.is_attacking or self.is_preparing_attack or self.is_recovering:
+            return
+        distance = util.get_absolute_distance(self.map_position, hero.map_position)
+        if not VOLLEY_THROW_RANGE[0] <= distance <= VOLLEY_THROW_RANGE[1]:
+            return
+        if not util.monster_has_line_of_sight(self.map_position):
+            self.volley_cooldown = 0.5  #look again a little later (the sight check is not free)
+            return
+        self.volley_tell_timer = VOLLEY_THROW_TELL
+
+    def throw_spike_ball(self):
+        hero = entity_manager.hero
+        self.facing_direction = util.get_facing_direction(self.map_position, hero.map_position)
+        angle = util.get_total_angle([self.map_position[0], hero.map_position[1]], [hero.map_position[0], self.map_position[1]])
+        combat_manager.launch_projectile(self.tile_index, self.map_position, angle, self.volley_weapon, MONSTER, 0, self.damage_mult)
+        sound_player.play_ranged_attack_sound(SPIKE_BALL_SPELL)
+        self.volley_cooldown = VOLLEY_THROW_COOLDOWN
+
+    #Repulsor
+    def repulse(self):
+        """After REPULSOR_HITS melee hits: a shockwave that throws a close hero back."""
+        entity_manager.effect_list.append(Effect(self.tile_index, SLAM_EFF, self.map_position))
+        sound_player.play_slam_blast_sound()
+        hero = entity_manager.hero
+        offset = hero.map_position[0] - self.map_position[0], hero.map_position[1] - self.map_position[1]
+        if hero.is_living and util.get_absolute_distance(self.map_position, hero.map_position) <= REPULSOR_RADIUS:
+            if offset == (0, 0):
+                offset = (1, 0)
+            hero.apply_knockback(offset, REPULSOR_PUSH, heavy=True)
+
     #Misc
     def activate(self):
         self.active = True
-        self.can_collide = not self.is_sinking  #a body sinking in lava no longer blocks anything
+        self.can_collide = not self.is_sinking and not self.is_vanished()  #a body sinking in lava no longer blocks anything
 
     def deactivate(self):
         self.speed_vector = 0,0

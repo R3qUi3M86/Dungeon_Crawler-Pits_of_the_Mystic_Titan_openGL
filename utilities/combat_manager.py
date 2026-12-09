@@ -14,7 +14,8 @@ def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_ma
     hero.break_cloak()  #a swing that lands reveals the hero, also one started before drinking the elixir
 
     for character_sprite in entity_manager.far_proximity_character_list:
-        if not (character_sprite.is_dead or character_sprite.is_overkilled or getattr(character_sprite, "is_sinking", False)):
+        if not (character_sprite.is_dead or character_sprite.is_overkilled or getattr(character_sprite, "is_sinking", False)
+                or character_sprite.is_untargetable()):  #Blinker vanished / Phasing intangible: the swing goes through
             if is_in_melee_arc(character_sprite, arc_margin, reach):
                 hit_monsters.append(character_sprite)
 
@@ -29,7 +30,7 @@ def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_ma
         
         hero = entity_manager.hero
         for monster in hit_monsters:
-            monster.take_damage(damage, heavy=heavy)
+            monster.take_damage(damage, heavy=heavy, melee=True)
             direction = monster.map_position[0] - hero.map_position[0], monster.map_position[1] - hero.map_position[1]
             monster.apply_knockback(direction, HEAVY_KNOCKBACK_PX if heavy else LIGHT_KNOCKBACK_PX, heavy)
     else:
@@ -85,11 +86,14 @@ def attack_player_with_melee_attack(monster, weapon):
         sound_player.play_melee_attack_sound(monster.NAME, MISS)
     entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
 
-def attack_player_with_ranged_attack(monster, weapon):
+def attack_player_with_ranged_attack(monster, weapon, fan=()):
+    """fan: extra shots at these angle offsets (degrees) from the aimed one (elite Volley)."""
     monster.facing_direction = util.get_facing_direction(monster.map_position, entity_manager.hero.map_position)
     angle = util.get_total_angle([monster.map_position[0], entity_manager.hero.map_position[1]], 
                                  [entity_manager.hero.map_position[0],monster.map_position[1]])
     launch_projectile(monster.tile_index, monster.map_position, angle, weapon, MONSTER, monster.base_damage, monster.damage_mult)
+    for offset in fan:
+        launch_projectile(monster.tile_index, monster.map_position, angle + offset, weapon, MONSTER, monster.base_damage, monster.damage_mult)
     sound_player.play_ranged_attack_sound(weapon.NAME)
     entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
 

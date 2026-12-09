@@ -150,6 +150,8 @@ def projectile_vs_entity_collision(projectile_sprite):
             continue
         if getattr(character, "is_sinking", False):
             continue  #a monster sinking in lava is out of the fight: shots fly over it
+        if getattr(character, "is_untargetable", None) and character.is_untargetable():
+            continue  #elite Blinker vanished / Phasing intangible: shots fly through
         if character is projectile_sprite.ignored_target:
             continue  #a split side bolt flies out of the monster that released it
         if not character.is_summoned and character.entity_collider_omni.rect.colliderect(projectile_sprite.projectile_collider.rect):

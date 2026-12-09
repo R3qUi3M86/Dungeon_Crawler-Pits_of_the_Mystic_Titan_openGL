@@ -37,7 +37,7 @@ class GuiEliteLabel(GuiElement):
 
     def is_shown(self):
         monster = self.monster
-        return monster.is_living and not getattr(monster, "is_fallen", False) and not monster.is_sinking
+        return monster.is_living and not getattr(monster, "is_fallen", False) and not monster.is_sinking and not monster.is_vanished()
 
     def update(self):
         if not self.is_shown():
