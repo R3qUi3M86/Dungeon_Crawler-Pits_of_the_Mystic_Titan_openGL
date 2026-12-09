@@ -816,40 +816,40 @@ No saved data changes. `high_scores` stores only score numbers, so the meaning o
 
 #### Automated
 
-- [x] 3.1 `tools/check_shop.py` passes
-- [x] 3.2 Touched modules compile
+- [x] 3.1 `tools/check_shop.py` passes — 3b3417c
+- [x] 3.2 Touched modules compile — 3b3417c
 
 #### Manual
 
-- [x] 3.3 Game starts with no shader compile error
-- [x] 3.4 Bubble absorbs 3 Ettin hits without HP loss or stagger; the 4th hurts
-- [x] 3.5 Missiles and Lich spells absorbed
-- [x] 3.6 Own black-hole collapse and necrolight splash go through the ward
-- [x] 3.7 Ward charges carry across a floor transition
-- [x] 3.8 Bubble reads well around the hero; walls in front cover it acceptably
-- [x] 3.9 Pressing E again refills to 3
+- [x] 3.3 Game starts with no shader compile error — 3b3417c
+- [x] 3.4 Bubble absorbs 3 Ettin hits without HP loss or stagger; the 4th hurts — 3b3417c
+- [x] 3.5 Missiles and Lich spells absorbed — 3b3417c
+- [x] 3.6 Own black-hole collapse and necrolight splash go through the ward — 3b3417c
+- [x] 3.7 Ward charges carry across a floor transition — 3b3417c
+- [x] 3.8 Bubble reads well around the hero; walls in front cover it acceptably — 3b3417c
+- [x] 3.9 Pressing E again refills to 3 — 3b3417c
 
 ### Phase 4: Invisibility elixir: gameplay and ghost look
 
 #### Automated
 
-- [ ] 4.1 `tools/check_shop.py` passes
-- [ ] 4.2 Touched modules compile
+- [x] 4.1 `tools/check_shop.py` passes
+- [x] 4.2 Touched modules compile
 
 #### Manual
 
-- [ ] 4.3 Chasers stop attacking and keep wandering; no attacks for 15 s
-- [ ] 4.4 Idle monsters in plain sight don't wake while cloaked
-- [ ] 4.5 After the cloak, wanderers re-aggro only on seeing the hero
-- [ ] 4.6 Searching monsters keep wandering after knockback, bumps or re-entering range
-- [ ] 4.7 Monsters that were out of range when drinking don't chase on contact range while cloaked
-- [ ] 4.8 Every chosen trigger breaks the cloak (attack, dash, charge start, pickup, body-vase, bump either way, thunder stone)
-- [ ] 4.9 Non-triggers don't break it (pre-fired bolt vase, flask, ward)
-- [ ] 4.10 Cloak ends at the floor exit
-- [ ] 4.11 Iron Lich and summons lose track too
-- [ ] 4.12 Ghost look: faint, shimmering, shadow faded, lantern dimmed
-- [ ] 4.13 Items and projectiles behind the cloaked hero aren't cut out
-- [ ] 4.14 Dash trail still renders correctly
+- [x] 4.3 Chasers stop attacking and keep wandering; no attacks for 15 s
+- [x] 4.4 Idle monsters in plain sight don't wake while cloaked
+- [x] 4.5 After the cloak, wanderers re-aggro only on seeing the hero
+- [x] 4.6 Searching monsters keep wandering after knockback, bumps or re-entering range
+- [x] 4.7 Monsters that were out of range when drinking don't chase on contact range while cloaked
+- [x] 4.8 Every chosen trigger breaks the cloak (attack, dash, charge start, pickup, body-vase, bump either way, thunder stone)
+- [x] 4.9 Non-triggers don't break it (pre-fired bolt vase, flask, ward)
+- [x] 4.10 Cloak ends at the floor exit
+- [x] 4.11 Iron Lich and summons lose track too
+- [x] 4.12 Ghost look: faint, shimmering, shadow faded, lantern dimmed
+- [x] 4.13 Items and projectiles behind the cloaked hero aren't cut out
+- [x] 4.14 Dash trail still renders correctly
 
 ### Phase 5: Predator distortion
 

@@ -12,6 +12,7 @@ from utilities.lighting import GROUND_SQUASH
 from utilities import entity_manager
 from utilities import collision_manager
 from utilities import feedback
+from utilities import cutscene_manager
 import math
 from images.characters.fighter_images import *
 from entities.colliders.collider import Collider
@@ -28,6 +29,12 @@ scale_vector = [256, 256, 1, 1]
 #Ward stone (gold-shop): a bubble that absorbs the next hits from monsters, no timer, kept across floors
 WARD_CHARGES = 3
 WARD_FLASH_SECONDS = 0.35  #the bubble brightens for this long when it absorbs a hit (or is raised)
+
+#Invisibility elixir (gold-shop): a cloak of INVISIBILITY_SECONDS (utilities/constants.py); monsters lose track of the hero
+#(utilities/entity_manager.drop_all_aggro). The ghost look eases in and out over CLOAK_FADE_SECONDS
+CLOAK_FADE_SECONDS = 0.3
+CLOAK_LANTERN_DIM = 0.7   #the lantern loses this share of its intensity at full cloak
+HERO_LIGHT_INTENSITY = 0.9
 
 #Dash (right mouse, sword only): a short burst of movement, no invulnerability (hits and projectiles land during it);
 #monsters and walls stop it
@@ -103,7 +110,7 @@ class Hero(pygame.sprite.Sprite):
         self.is_light_source = True
         self.light_radius = 650  #lantern: lights the player's surroundings, screen edges stay dark
         self.light_height = 40   #carried at about hip height
-        self.light_intensity = 0.9
+        self.light_intensity = HERO_LIGHT_INTENSITY  #dimmed while cloaked (update_cloak)
         self.light_color = (1.0, 0.95, 0.88)
 
         ### Shadows ###
@@ -197,6 +204,8 @@ class Hero(pygame.sprite.Sprite):
         self.upgrade_stacks = {}  #floor upgrade card id -> stacks taken this run (utilities/upgrades.py)
         self.ward_charges = 0      #ward stone: hits from monsters it still absorbs (0 = no bubble)
         self.ward_flash = 0.0      #1 when the bubble absorbs a hit or is raised, fades over WARD_FLASH_SECONDS
+        self.cloak_timer = 0       #invisibility elixir: seconds of cloak left (0 = visible)
+        self.cloak_strength = 0.0  #ghost look 0..1, eased towards 1 while cloaked and back to 0 after (rendering only)
 
         #Movement
         self.speed = HERO_BASE_SPEED
@@ -289,6 +298,7 @@ class Hero(pygame.sprite.Sprite):
     def update(self):
         self.increment_all_items_cooldown()
         self.update_ward()
+        self.update_cloak()
         self.update_dash()
         self.update_charge()
         self.update_combo()
@@ -405,7 +415,7 @@ class Hero(pygame.sprite.Sprite):
             self.update_texture_no()
 
     def get_shadow_factor(self):
-        return 1
+        return 1 - self.cloak_strength  #the cloak fades the hero's shadows out
 
     def update_texture_no(self):
         self.texture_no[0] = self.texture_layer(self.texture_index[1], self.texture_index[2], self.texture_index[3])
@@ -883,6 +893,39 @@ class Hero(pygame.sprite.Sprite):
     def update_ward(self):
         if self.ward_flash > 0:
             self.ward_flash = max(self.ward_flash - SECONDS_PER_FRAME * t_ctrl.dt / WARD_FLASH_SECONDS, 0.0)
+
+    #Invisibility elixir
+    def is_cloaked(self):
+        return self.cloak_timer > 0
+
+    def start_cloak(self):
+        """Drinking the elixir (entity_manager resets the monsters first): INVISIBILITY_SECONDS of cloak; another elixir
+        restarts the timer."""
+        self.cloak_timer = INVISIBILITY_SECONDS
+
+    def break_cloak(self, silent=False):
+        """End the cloak (an attack, pickup, contact, thunder stone, floor exit or the timer). Does nothing when not
+        cloaked. Monsters keep searching until they see the hero again."""
+        if self.cloak_timer <= 0:
+            return
+        self.cloak_timer = 0
+        if not silent:
+            sound_player.play_cloak_end_sound()
+
+    def update_cloak(self):
+        step = SECONDS_PER_FRAME * t_ctrl.dt
+        if self.cloak_timer > 0 and not cutscene_manager.playing_cutscene:
+            self.cloak_timer -= step
+            if self.cloak_timer <= 0:
+                self.cloak_timer = 0  #ran out
+                sound_player.play_cloak_end_sound()
+        target = 1.0 if self.is_cloaked() else 0.0
+        fade = step / CLOAK_FADE_SECONDS
+        if self.cloak_strength < target:
+            self.cloak_strength = min(self.cloak_strength + fade, target)
+        elif self.cloak_strength > target:
+            self.cloak_strength = max(self.cloak_strength - fade, target)
+        self.light_intensity = HERO_LIGHT_INTENSITY * (1 - CLOAK_LANTERN_DIM * self.cloak_strength)
 
     def increment_all_items_cooldown(self):
         for weapon_name in self.weapons:

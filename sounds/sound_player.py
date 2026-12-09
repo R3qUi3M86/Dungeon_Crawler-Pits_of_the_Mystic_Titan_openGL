@@ -272,6 +272,10 @@ def play_ward_absorb_sound():
     ward_absorb_sound.stop()
     ward_absorb_sound.play()  #a heavy crack: the ward bubble absorbing a hit
 
+def play_cloak_end_sound():
+    bishop_tele_blur_sound.stop()
+    bishop_tele_blur_sound.play()  #a soft whoosh: the invisibility cloak drops
+
 def play_thunder_stone_sound():
     thunder_stone_sound.stop()
     thunder_stone_sound.play()

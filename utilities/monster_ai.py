@@ -39,6 +39,7 @@ class Ai:
         self.is_doing_diagonal_avoidance = False
         self.is_on_final_approach = False
         self.is_using_ability = False
+        self.is_searching = False  #lost the hero (invisibility elixir): wanders until it sees the hero again
         self.path_finding_is_ready = True
         self.obstacle_sector = None
         self.avoidance_direction_sector = None
@@ -71,11 +72,21 @@ class Ai:
             self.path_finding_is_ready = True
             self.pathfinding_prepare_timer = 0
 
+    def hero_is_hidden(self):
+        """Searching, or the hero is cloaked: nothing hero-aware (facing, pathfinding, avoidance sides, attacks)."""
+        return self.is_searching or entity_manager.hero.is_cloaked()
+
     def direction_change(self):
         if self.is_idle:
             decision = random.choice(range(8))
             self.monster.facing_direction = SECTORS[decision]
-        
+
+        elif self.hero_is_hidden():
+            #wandering: a random direction, never the hero's; an obstacle being avoided is forgotten (is_roaming again,
+            #so the next change comes after a random while)
+            self.monster.facing_direction = SECTORS[random.choice(range(8))]
+            self.reset_obstacle_avoidance_flags()
+
         elif self.is_roaming:
             decision = random.choice(range(8))
             if decision == 0:
@@ -145,6 +156,8 @@ class Ai:
 
     def set_avoidance_direction_sector(self, horizontal = False, vertical = False, diagonal_sw_ne = False, diagonal_se_nw = False):
         player_direction_angle = util.get_total_angle(self.monster.map_position, entity_manager.hero.map_position)
+        if self.hero_is_hidden():
+            player_direction_angle = random.uniform(0, 360)  #wandering: either side, not the hero's
         if horizontal:
             if 180 > int(player_direction_angle) >= 0:
                 self.avoidance_direction_sector = SECTOR_N
@@ -218,6 +231,8 @@ class Ai:
 
     #Combat decisions
     def monster_can_melee_attack_player(self):
+        if entity_manager.hero.is_cloaked():
+            return False
         if entity_manager.hero.is_living == True and self.monster.weapons[self.monster.selected_weapon].attack_type is MELEE:
             
             if self.monster.is_preparing_attack or self.monster.is_attacking:
@@ -234,6 +249,8 @@ class Ai:
         return False
 
     def monster_can_range_attack_player(self):
+        if entity_manager.hero.is_cloaked():
+            return False
         if entity_manager.hero.is_living == True and self.monster.weapons[self.monster.selected_weapon].attack_type is RANGED:
             
             if self.monster.is_preparing_attack or self.monster.is_attacking:
@@ -273,8 +290,13 @@ class Ai:
     def increment_waking_up_timer(self):
         self.waking_up_timer += 0.02 * t_ctrl.dt
         if self.waking_up_timer >= self.waking_up_timer_limit:
+            self.waking_up_timer = 0  #a searching monster can wake again later (it used to wake only once)
             self.is_waking_up = False
             self.is_idle = False
             self.is_roaming = True
-            self.monster.facing_direction = util.get_facing_direction(self.monster.map_position, entity_manager.hero.map_position)
+            #seen the hero: no longer searching. A wake-up that ends under the cloak (e.g. a bolt fired before drinking
+            #hit it) can't have seen the hero: it searches instead
+            self.is_searching = entity_manager.hero.is_cloaked()
+            if not self.is_searching:
+                self.monster.facing_direction = util.get_facing_direction(self.monster.map_position, entity_manager.hero.map_position)
             self.direction_change_decision_timer = 0

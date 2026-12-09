@@ -246,6 +246,7 @@ THUNDER_OVERSHOOT_PX = HEAVY_KNOCKBACK_PX  #the blast throws every monster to th
 THUNDER_KNOCKBACK_PX = HEAVY_KNOCKBACK_PX * 1.5  #a chained launch (one monster thrown into another)
 THUNDER_FLASH_STUN_SECONDS = 0.8  #the flash dazzles (stuns) every monster that can see the hero, in the ring or not
 THUNDER_CHAIN = 2            #a thunder-launched monster that hits another launches it heavily too, for this many links
+INVISIBILITY_SECONDS = 15    #invisibility elixir: how long the cloak lasts (it breaks earlier on attacks, pickups, contact...)
 SLAM_BLAST_RADIUS = (100, 55)  #map px (rx, ry): the Slam blast card hurts the other monsters this close to a slam
 STUN_BONUS_MULT = 1.5  #hero projectiles hitting a stunned monster
 SECONDS_PER_FRAME = 0.01667  #t_ctrl.dt is about 1 per frame at 60 fps: timer += SECONDS_PER_FRAME * dt counts seconds

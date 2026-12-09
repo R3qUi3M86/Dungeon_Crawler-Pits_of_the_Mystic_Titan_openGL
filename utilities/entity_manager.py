@@ -1063,6 +1063,7 @@ def remove_item_from_the_map(item):
 def give_item_to_player(item, notify=True):
     if notify:
         gui_manager.append_pickup_items_queue(item)
+        hero.break_cloak()  #picking something up from the floor (notify=False: granted by the shop or at the start)
 
     if item.is_weapon:
         hero.ammo[item.NAME] += item.ammo
@@ -1162,9 +1163,19 @@ def apply_consumable_effect(item):
         if hero.health > hero.maxhealth:
             hero.health = hero.maxhealth
     elif item.NAME is THUNDER_STONE:
+        hero.break_cloak()  #before the blast, so its flash and wake-ups work as usual
         thunder_stone()
     elif item.NAME is WARD_STONE:
         hero.raise_ward()
+    elif item.NAME is INVISIBILITY_ELIXIR:
+        drop_all_aggro()  #first the monsters forget the hero, then the cloak starts
+        hero.start_cloak()
+
+def drop_all_aggro():
+    """Invisibility elixir: every monster on the floor (in update range or not) loses track of the hero."""
+    for monster in all_monsters:
+        if monster.is_living and not monster.is_sinking and not monster.is_dead:
+            monster.drop_aggro()
 
 #The thunder flash's sight range (map px along x and y): a whole screen each way, past the half screen monsters use to
 #spot the hero, so every updated monster that has a clear line to the hero sees it. Kept here, not in constants:
@@ -1238,6 +1249,8 @@ def remove_projectile_from_from_matrices_and_lists(projectile):
 
 #Misc
 def wake_up_any_sleeping_monsters_in_far_proximity_matrix():
+    if hero.is_cloaked():
+        return  #nothing to wake up for: the hero's own attacks break the cloak first, monsters don't attack
     for monster in far_proximity_character_list:
         if monster.monster_ai.is_idle:
             monster.monster_ai.is_waking_up = True

@@ -37,6 +37,7 @@ out float v_shadow_height;  // silhouettes: height above the caster's feet in qu
 out float v_flash;  // hit flash 0..1: characters only (a_color.r); tiles carry colour (1,1,1,1) and must never flash
 out float v_flash_tint;  // hit flash colour: characters only (a_color.b), 0 = white, 1 = hero red
 out float v_charge;  // crossbow charge glow 0..1: characters only (a_color.g)
+out float v_cloak;   // invisibility ghost strength 0..1: the hero only (model[3].z, unused by other characters)
 
 mat4 BuildTranslation(vec3 delta)
 {
@@ -93,6 +94,8 @@ void main()
     v_flash = (a_object_type == 1) ? a_color.r : 0.0;
     v_charge = (a_object_type == 1) ? a_color.g : 0.0;
     v_flash_tint = (a_object_type == 1) ? a_color.b : 0.0;
+    // silhouettes (effect 2) use model[3].zw as their width direction: never a cloak
+    v_cloak = (a_object_type == 1 && a_effect_params.w != 2) ? model[3].z : 0.0;
     effect_params = a_effect_params;
     if (a_object_type == 0){
         z_texture = 20*a_tex_index.x + a_tex_index.y;
@@ -129,6 +132,7 @@ in float v_shadow_height;
 in float v_flash;
 in float v_charge;
 in float v_flash_tint;
+in float v_cloak;
 
 out vec4 out_color;
 
@@ -148,6 +152,10 @@ const vec3 CHARGE_GLOW_COLOR = vec3(0.45f, 1.0f, 0.5f);  // emerald bolt green
 const float CHARGE_GLOW_STRENGTH = 0.55f;
 const vec3 HERO_FLASH_COLOR = vec3(0.8f, 0.1f, 0.1f);  // blood red hit flash on the hero
 const vec3 WARD_COLOR = vec3(0.35f, 0.65f, 1.0f);  // ward stone bubble: cool blue
+const float CLOAK_BODY_ALPHA = 0.15f;              // invisibility ghost: how much of the body still shows
+const float CLOAK_EDGE_ALPHA = 0.55f;              // ... and of its shimmering outline, on top
+const float CLOAK_EDGE_TEXELS = 2.0f;              // outline width
+const vec3 CLOAK_EDGE_COLOR = vec3(0.7f, 0.85f, 1.0f);
 const vec2 SCREEN_SIZE = __SCREEN_SIZE__;          // filled from settings: screenTex covers the whole window
 const vec3 THUNDER_GLOW_COLOR = vec3(1.0f, 0.93f, 0.7f);
 const float THUNDER_WARP_PX = 26.0f;    // how far the shockwave band pushes the picture behind it, at the start
@@ -511,6 +519,20 @@ void main()
         out_color.rgb = mix(out_color.rgb, mix(vec3(1.0f), HERO_FLASH_COLOR, v_flash_tint), v_flash);
         // Crossbow charge glow (characters only, see v_charge): additive green, unaffected by darkness
         out_color.rgb = min(out_color.rgb + CHARGE_GLOW_COLOR * (v_charge * CHARGE_GLOW_STRENGTH), vec3(1.0f));
+
+        // Invisibility cloak (the hero, v_cloak 0..1): a faint ghost whose outline shimmers. The outline is where the
+        // sprite's alpha drops within CLOAK_EDGE_TEXELS; the shimmer runs over the body with time
+        if (v_cloak > 0.0f){
+            vec2 px = CLOAK_EDGE_TEXELS / vec2(textureSize(s_texture, 0).xy);
+            float aroundMin = min(min(texture(s_texture, vec3(v_texture + vec2(px.x, 0.0f), z_texture)).a,
+                                      texture(s_texture, vec3(v_texture - vec2(px.x, 0.0f), z_texture)).a),
+                                  min(texture(s_texture, vec3(v_texture + vec2(0.0f, px.y), z_texture)).a,
+                                      texture(s_texture, vec3(v_texture - vec2(0.0f, px.y), z_texture)).a));
+            float edge = clamp(texel.a - aroundMin, 0.0f, 1.0f);
+            float shimmer = 0.55f + 0.45f * sin(time * 7.0f + crnt_pos.y * 0.15f + crnt_pos.x * 0.05f);
+            out_color.rgb = mix(out_color.rgb, CLOAK_EDGE_COLOR, v_cloak * edge * shimmer);
+            out_color.a *= mix(1.0f, CLOAK_BODY_ALPHA + CLOAK_EDGE_ALPHA * edge * shimmer, v_cloak);
+        }
 
         // Lava sink: once melting (after the drop), a hot self-lit rim on the surface line and a glow climbing the body
         if (effectNo == 5){

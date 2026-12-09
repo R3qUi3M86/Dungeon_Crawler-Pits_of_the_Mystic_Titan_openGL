@@ -60,6 +60,10 @@ merged_tile_inst_arr_len = None
 character_inst_buffer = None
 character_temp_inst_buffer = None
 character_inst_arr_len = None
+#The cloaked hero (invisibility elixir): left out of the character batch and drawn alone after the shadows, depth writes
+#off, so what stands behind the translucent ghost still shows through it (render_cloaked_hero)
+cloaked_hero_inst_buffer = None
+cloaked_hero_inst_arr_len = 0
 
 ###ITEM BUFFERS
 item_inst_buffer = None
@@ -295,15 +299,29 @@ def bind_tile_instance_buffer(wall_drawing_mode):
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[0])
 
 #Characters
+def character_instance(sprite, cloak=0.0):
+    """One character instance (31 floats). cloak: the invisibility ghost strength 0..1, in the model's unused 4th
+    column .z (read by the vertex shader as v_cloak; free next to effect 6, the dash trail)."""
+    return [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0.5, 10000-sprite.map_position[1],
+            sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], sprite.model[8], sprite.model[9], sprite.model[10], sprite.model[11], sprite.map_position[1], 1, cloak, 0,
+            sprite.texture_no[0], sprite.texture_no[1], TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect[0], sprite.shader_effect[1], sprite.shader_effect[2], sprite.shader_effect[3]]
+
 def generate_character_instance_buffer(character_sprites):
     global character_inst_buffer
-    
+    global cloaked_hero_inst_buffer
+    global cloaked_hero_inst_arr_len
+
     character_inst_buffer = []
+    cloaked_hero_inst_arr_len = 0
 
     for sprite in character_sprites:
-        character_inst_buffer += [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0.5, 10000-sprite.map_position[1], 
-                                  sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], sprite.model[8], sprite.model[9], sprite.model[10], sprite.model[11], sprite.map_position[1], 1, 0, 0,
-                                  sprite.texture_no[0], sprite.texture_no[1], TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect[0], sprite.shader_effect[1], sprite.shader_effect[2], sprite.shader_effect[3]]
+        cloak = getattr(sprite, "cloak_strength", 0)
+        if cloak > 0:
+            #the cloaked hero is drawn alone, late and translucent (render_cloaked_hero)
+            cloaked_hero_inst_buffer = np.array(character_instance(sprite, cloak), np.float32)
+            cloaked_hero_inst_arr_len = 1
+            continue
+        character_inst_buffer += character_instance(sprite)
 
     update_character_instance_buffer()
 
@@ -631,6 +649,23 @@ def render_projectiles():
         bind_atrib_pointers()
         glBindTexture(GL_TEXTURE_2D_ARRAY, black_hole_texture)
         glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, black_hole_inst_arr_len)
+
+def render_cloaked_hero():
+    """The cloaked hero alone, after the shadows (and before the ward bubble): depth test on (walls in front still hide
+    it), depth writes off (items, effects and projectiles behind it are not cut out)."""
+    if not cloaked_hero_inst_arr_len:
+        return
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0)
+    glDepthMask(GL_FALSE)
+    try:
+        glBindVertexArray(charVAO)
+        glBufferData(GL_ARRAY_BUFFER, cloaked_hero_inst_buffer.nbytes, cloaked_hero_inst_buffer, GL_STATIC_DRAW)
+        bind_atrib_pointers()
+        glBindTexture(GL_TEXTURE_2D_ARRAY, textures[TYPE_CHARACTER])
+        glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, cloaked_hero_inst_arr_len)
+    finally:
+        glDepthMask(GL_TRUE)
 
 def render_ward():
     """The ward bubble, translucent over the hero: depth test on (walls in front cover it), depth writes off."""

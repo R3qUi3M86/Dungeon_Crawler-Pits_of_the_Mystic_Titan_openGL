@@ -194,6 +194,7 @@ def get_player_mouse_input():
     rmb_was_down = rmb_down
 
     if lmb_down and not mouse_input_pause and not cutscene_manager.playing_cutscene and hero.is_living and not hero.is_charging:
+        hero.break_cloak()  #attacking reveals the hero (before the swing or shot wakes anyone)
         if fresh_press and hero.can_dash_attack():
             hero.start_dash_attack()  #attacking out of a dash lunges
         elif not hero.is_dashing:
@@ -221,6 +222,7 @@ def switch_weapon(weapon_index):
     hero = entity_manager.hero
     if (hero.weapons[weapon_name] and weapon_name in RANGED_WEAPONS and weapon_name != hero.selected_weapon
             and hero.ammo[weapon_name] != 0 and hero.is_living and not hero.is_dashing and hero.can_follow_up()):
+        hero.break_cloak()
         hero.follow_up_with(weapon_name)  #swap follow-up: the new weapon fires at once
         return
     if entity_manager.hero.weapons[weapon_name] and entity_manager.hero.is_attacking == False and not hero.is_dashing:
@@ -245,19 +247,25 @@ def alt_attack_blocked():
 
 def dash():
     if not alt_attack_blocked():
-        entity_manager.hero.start_dash(get_dash_direction())
+        return entity_manager.hero.start_dash(get_dash_direction())
+    return False
 
 def alt_attack():
-    """Right mouse: the selected weapon's alternative attack (sword: dash, crossbow: start charging, necrolight: black hole)."""
-    weapon_name = entity_manager.hero.selected_weapon
+    """Right mouse: the selected weapon's alternative attack (sword: dash, crossbow: start charging, necrolight: black hole).
+    One that starts breaks the invisibility cloak."""
+    hero = entity_manager.hero
+    weapon_name = hero.selected_weapon
+    started = False
     if weapon_name in MELEE_WEAPONS:
-        dash()
+        started = dash()
     elif weapon_name == EMERALD_CROSSBOW:
         if not alt_attack_blocked():
-            entity_manager.hero.start_charge()  #fired on release, see get_player_mouse_input
+            started = hero.start_charge()  #fired on release, see get_player_mouse_input
     elif weapon_name == NECROLIGHT:
         if not alt_attack_blocked():
-            entity_manager.hero.fire_black_hole()
+            started = hero.fire_black_hole()
+    if started:
+        hero.break_cloak()
 
 def use_consumable():
     if entity_manager.can_use_selected_consumable():
@@ -583,6 +591,7 @@ def draw_sprites():
     instance_renderer.render_effects()
     instance_renderer.render_projectiles()
     instance_renderer.render_shadows()
+    instance_renderer.render_cloaked_hero()
     instance_renderer.render_ward()
     instance_renderer.render_thunder_waves()  #last: refracts everything drawn above
            
@@ -639,6 +648,7 @@ def start_new_game():
 def start_next_level():
     global gui_manager
 
+    entity_manager.hero.break_cloak(silent=True)  #the next floor starts visible (on the black fade: no sound)
     entity_manager.clear_all_lists()
     feedback.reset()
     run_state.floor_cleared()

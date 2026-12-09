@@ -475,16 +475,20 @@ class Monster(pygame.sprite.Sprite):
 
             if entity_manager.hero.is_living and self.monster_ai.is_idle:
                 if not self.monster_ai.is_waking_up:
-                    self.monster_ai.increment_los_emmision_timer()
+                    if not entity_manager.hero.is_cloaked():  #a cloaked hero is never seen
+                        self.monster_ai.increment_los_emmision_timer()
                     self.monster_ai.increment_direction_change_decision_timer()
                 else:
                     self.monster_ai.increment_waking_up_timer()
-            
+
             elif not entity_manager.hero.is_living:
                 self.speed_vector = 0,0
                 self.monster_ai.increment_direction_change_decision_timer()
                 self.monster_ai.reset_obstacle_avoidance_flags()
                 self.monster_ai.end_pathfinding()
+
+            elif self.monster_ai.hero_is_hidden():
+                self.wander()
 
             elif self.weapons[self.selected_weapon].is_ready_to_use and not self.monster_ai.is_using_ability and (self.monster_ai.monster_can_melee_attack_player() or self.monster_ai.monster_can_range_attack_player()):
                 self.initialize_attack_sequence()
@@ -705,6 +709,36 @@ class Monster(pygame.sprite.Sprite):
                 self.character_pain_index = sector           
 
     #Walking functions
+    def wander(self):
+        """Lost track of the hero (searching, see entity_manager.drop_all_aggro) or the hero is cloaked: walk on in random
+        directions, with no pathfinding, abilities or attacks. Once the cloak is gone, sight wakes a searching monster
+        again (emit_los_particle_and_wake_up_if_player_is_seen) and it chases as usual."""
+        if self.monster_ai.is_waking_up:
+            self.speed_vector = 0,0  #it has spotted the hero: a short beat, then it turns and chases
+            self.monster_ai.increment_waking_up_timer()
+            return
+        if not entity_manager.hero.is_cloaked():
+            self.monster_ai.increment_los_emmision_timer()
+        self.monster_ai.increment_direction_change_decision_timer()
+        self.set_speed_vector()
+        self.increment_make_noise_timer()
+
+    def drop_aggro(self):
+        """The hero drank the invisibility elixir: cancel the wind-up and attack and stop chasing. A monster that was
+        awake starts searching (it wanders); an idle one stays idle and stops waking up."""
+        was_idle = self.monster_ai.is_idle  #read first: end_pathfinding / reset_obstacle_avoidance_flags set is_roaming
+        self.is_preparing_attack = False
+        self.monster_ai.attack_decision_timer = 0
+        if self.is_attacking:
+            self.interrupt_attack()
+        self.monster_ai.end_pathfinding()
+        self.monster_ai.reset_obstacle_avoidance_flags()
+        if was_idle:
+            self.monster_ai.is_waking_up = False
+            self.monster_ai.waking_up_timer = 0
+        else:
+            self.monster_ai.is_searching = True
+
     def start_walking(self):
         if not self.monster_ai.is_using_ability:
             if not self.monster_ai.is_following_path and not self.monster_ai.is_path_finding:
@@ -780,9 +814,9 @@ class Monster(pygame.sprite.Sprite):
             if with_feedback:
                 feedback.monster_hit(self, killed=self.health <= 0, heavy=heavy)
             
-            if self.monster_ai.is_idle:
-                self.monster_ai.is_waking_up = True
-            
+            if self.monster_ai.is_idle or (self.monster_ai.is_searching and not entity_manager.hero.is_cloaked()):
+                self.monster_ai.is_waking_up = True  #a searching monster hit by a visible hero chases again
+
             if self.health > 0:
                 if not stagger:
                     return
@@ -832,8 +866,8 @@ class Monster(pygame.sprite.Sprite):
     def emit_los_particle_and_wake_up_if_player_is_seen(self):
         if util.monster_has_line_of_sight(self.map_position):
             hero_sector = util.get_facing_direction(self.map_position,entity_manager.hero.map_position)
-            
-            if self.monster_ai.is_idle:
+
+            if self.monster_ai.is_idle or self.monster_ai.is_searching:  #searching: the hero has to be seen again
                 if self.facing_direction+1 == 8 and hero_sector in [7,0,1]:
                     self.monster_ai.direction_change_decision_timer_limit = 50
                     self.monster_ai.is_waking_up = True

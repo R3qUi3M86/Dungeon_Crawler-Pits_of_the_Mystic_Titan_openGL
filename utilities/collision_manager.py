@@ -31,9 +31,10 @@ def player_vs_monster_movement_collision():
                        
             if any_sector_collider_collides(collision_matrix):
                 hero.has_collided = True
+                hero.break_cloak()  #touching a monster, either way (this runs every frame, also while standing still)
                 bump_entity_back(entity_manager.hero, monster, collision_matrix)
                 #slow_down_player()
-                if monster.monster_ai.is_idle:
+                if monster.monster_ai.is_idle or monster.monster_ai.is_searching:  #the cloak broke just above
                     monster.monster_ai.is_waking_up = True
                 
 def character_vs_level_collision(character):
@@ -53,8 +54,13 @@ def character_vs_level_collision(character):
             if any_sector_collider_collides(collision_matrix):
                 correct_character_position_by_vector(character,level_collision_sprite.tile_collider, collision_matrix)
                 character.has_collided = True
-                 
-                if character.TYPE == MONSTER and character.monster_ai.is_path_finding == False and character.monster_ai.path_finding_is_ready:
+
+                if character.TYPE == MONSTER and character.monster_ai.hero_is_hidden():
+                    #searching / hero cloaked: no path to the hero, it just turns away from the wall
+                    collision_matrix = get_collision_matrix(character, level_collision_sprite)
+                    adjust_monster_movement_vector(character, collision_matrix)
+
+                elif character.TYPE == MONSTER and character.monster_ai.is_path_finding == False and character.monster_ai.path_finding_is_ready:
                     character.monster_ai.initialize_monster_path_finding()
                 
                 elif character.TYPE == MONSTER and character.monster_ai.is_following_path:
@@ -197,6 +203,7 @@ def player_vs_item_collision():
             elif item_sprite.is_destructible and not item_sprite.is_falling_apart and not item_sprite.is_destroyed and pygame.sprite.collide_mask(hero.entity_collider_omni, item_sprite.entity_tiny_omni_collider):
                 collision_matrix = get_collision_matrix(entity_manager.hero, item_sprite)
                 bump_entity_back(hero, item_sprite, collision_matrix)
+                hero.break_cloak()  #walking into a vase is noisy
                 item_sprite.destroy_item()
             elif item_sprite.can_collide and not item_sprite.is_pickable and not item_sprite.is_destructible and pygame.sprite.collide_mask(hero.entity_collider_omni, item_sprite.entity_collider_omni):
                 collision_matrix = get_collision_matrix(entity_manager.hero, item_sprite)
@@ -220,7 +227,8 @@ def monster_vs_impassable_item_collison(monster):
                     if monster.is_knocked_back():
                         stop_knocked_back_monster(monster)
                         return
-                    if monster.monster_ai.is_path_finding == False and monster.monster_ai.path_finding_is_ready:
+                    if (monster.monster_ai.is_path_finding == False and monster.monster_ai.path_finding_is_ready
+                            and not monster.monster_ai.hero_is_hidden()):  #searching: no path to the hero
                         monster.monster_ai.initialize_monster_path_finding()
                     else:
                         adjust_monster_movement_vector(monster, collision_matrix)
