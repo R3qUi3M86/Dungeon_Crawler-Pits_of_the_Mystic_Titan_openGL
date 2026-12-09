@@ -27,6 +27,7 @@ yes_or_no_menu = False
 results_menu = False
 map_select_menu = False
 upgrade_menu = False
+shop_menu = False
 selected_button = None
 
 in_game = False
@@ -211,6 +212,20 @@ upgrade_selected = None     #keyboard-selected index into upgrade_buttons
 upgrade_line_counts = []    #value lines shown per card
 upgrade_choice = None       #index of the picked card, read by main after menu() returns
 
+#Shop screen (after the upgrade card on a floor exit): a vertical list of stock entries (name button + detail line) and
+#Leave. It stays open for several purchases; only Leave or ESC fade out. The game logic lives in main (callbacks).
+SHOP_NAME_X = -250
+SHOP_DETAIL_X = 230
+SHOP_LIST_CENTER_Y = 380    #the entry rows are centred on this
+SHOP_ROW_STEP = 66
+SHOP_FADED_ALPHA = 0.4      #entries that can't be bought
+shop_texts = None           #dict of RunicText, see build_shop_texts
+shop_buttons = []           #one RunicButton per stock entry, then Leave (last)
+shop_selected = None        #keyboard-selected index into shop_buttons
+shop_enabled = []           #per stock entry: can it be bought now
+shop_on_buy = None          #main's callback: on_buy(entry index) buys it
+shop_refresh = None         #main's callback: refresh() -> (gold line, [(name, detail, can buy), ...])
+
 #GL object wraping
 def GL_wrap_menu_objects():
     global menu_bg_w
@@ -309,6 +324,9 @@ def draw_menu_elements():
     elif upgrade_menu:
         draw_upgrade_screen()
 
+    elif shop_menu:
+        draw_shop_screen()
+
     elif pause_menu:
         game_paused_text_w.draw_object(1000)
         draw_pause_menu_buttons()
@@ -386,6 +404,16 @@ def draw_upgrade_screen():
             line.draw(1000, highlight=button.highlight)
     upgrade_texts["hint"].draw(1000)
 
+def draw_shop_screen():
+    shop_texts["title"].draw(1000)
+    shop_texts["gold"].draw(1000)
+    for index, enabled in enumerate(shop_enabled):
+        alpha = 1.0 if enabled else SHOP_FADED_ALPHA
+        shop_buttons[index].draw(1000, alpha)
+        shop_texts["details"][index].draw(1000, highlight=shop_buttons[index].highlight, alpha=alpha)
+    shop_texts["hint"].draw(1000)
+    shop_buttons[-1].draw(1000)
+
 CURRENT_MAP_GLOW = 0.65    #the remembered start map always glows a little, whatever the mouse or keyboard selects
 
 def draw_map_select_screen():
@@ -448,7 +476,7 @@ def show_results(summary, rank, ranked, table):
     stats = [f"Floor reached  {summary['floor_reached']}",
              f"Floors cleared  {summary['floors_cleared']}",
              f"Kills  {summary['kills_total']}",
-             f"Gold  {summary['gold']}",
+             f"Gold collected  {summary['gold']}",
              f"Time  {format_time(summary['time_s'])}"]
     if results_won:
         stats.append("Victory  +5000")
@@ -601,6 +629,79 @@ def use_upgrade_button(index):
 
     sound_player.play_menu_push_sound()
     upgrade_choice = index
+    fade_overlay.fading_out = True
+    entering_game = True
+
+#Shop screen
+def build_shop_texts(entry_count):
+    global shop_texts
+    global shop_buttons
+
+    top = SHOP_LIST_CENTER_Y - (entry_count - 1) * SHOP_ROW_STEP // 2
+    shop_texts = {"title": RunicText("The shop", 66, (0, 90)),
+                  "gold": RunicText("", 44, (0, 165)),
+                  "details": [RunicText("", 28, (SHOP_DETAIL_X, top + i*SHOP_ROW_STEP)) for i in range(entry_count)],
+                  "hint": RunicText("Click an item to buy it, Esc or Leave to go on", 30, (0, 610))}
+    shop_buttons = [RunicButton("Item", 44, (SHOP_NAME_X, top + i*SHOP_ROW_STEP)) for i in range(entry_count)]
+    shop_buttons.append(RunicButton("Leave", 56, (0, 670)))
+
+def refresh_shop_texts():
+    """Rewrite the gold line and every entry from main's refresh callback (set_text re-renders only what changed)."""
+    global shop_enabled
+
+    gold_line, entries = shop_refresh()
+    if shop_texts is None or len(shop_texts["details"]) != len(entries):
+        build_shop_texts(len(entries))
+    shop_texts["gold"].set_text(gold_line)
+    shop_enabled = []
+    for index, (name, detail, enabled) in enumerate(entries):
+        shop_buttons[index].set_text(name)
+        shop_texts["details"][index].set_text(detail)
+        shop_enabled.append(enabled)
+
+def show_shop(on_buy, refresh):
+    """Switch the menu to the shop. on_buy(index): buy stock entry `index` (main grants it and plays the sound);
+    refresh() -> (gold line, [(name, detail, can buy), ...]). The run goes on: in_game stays True. Leave or ESC end
+    menu() with a fade to black, like the upgrade screen."""
+    global shop_menu, upgrade_menu, main_menu, pause_menu, settings_menu, yes_or_no_menu, results_menu, map_select_menu
+    global shop_on_buy, shop_refresh, selected_button
+
+    shop_on_buy = on_buy
+    shop_refresh = refresh
+    refresh_shop_texts()
+    selected_button = None
+    clear_shop_selection()
+    for button in shop_buttons:
+        button.highlight = 0.0
+    #pause_menu stays True during play (every menu() exit sets it): left set, the pause screen would take over
+    upgrade_menu = main_menu = pause_menu = settings_menu = yes_or_no_menu = results_menu = map_select_menu = False
+    shop_menu = True
+
+def select_shop_button(index):
+    global shop_selected
+    shop_selected = index % len(shop_buttons)
+    for i, button in enumerate(shop_buttons):
+        button.selected = i == shop_selected
+
+def clear_shop_selection():
+    global shop_selected
+    shop_selected = None
+    for button in shop_buttons:
+        button.selected = False
+
+def use_shop_button(index):
+    """An entry buys (if it can be bought; a faded one does nothing) and the screen stays; Leave fades out."""
+    if index == len(shop_buttons) - 1:
+        leave_shop()
+    elif shop_enabled[index]:
+        shop_on_buy(index)
+        refresh_shop_texts()
+
+def leave_shop():
+    """Fade to black and leave menu() (no new run: settings.starting_new_game is not touched)."""
+    global entering_game
+
+    sound_player.play_menu_push_sound()
     fade_overlay.fading_out = True
     entering_game = True
 
@@ -803,6 +904,9 @@ def cycle_options_up():
     elif upgrade_menu:  #cards run left-to-right; up/down cycle like left/right
         select_upgrade_button(0 if upgrade_selected is None else upgrade_selected - 1)
 
+    elif shop_menu:  #entries run top-to-bottom, Leave last
+        select_shop_button(0 if shop_selected is None else shop_selected - 1)
+
     elif pause_menu:
         if selected_button == None:
             selected_button = RESUME_BUTTON
@@ -849,6 +953,9 @@ def cycle_options_down():
     elif upgrade_menu:
         select_upgrade_button(0 if upgrade_selected is None else upgrade_selected + 1)
 
+    elif shop_menu:
+        select_shop_button(0 if shop_selected is None else shop_selected + 1)
+
     elif pause_menu:
         if selected_button == None:
             selected_button = RESUME_BUTTON
@@ -884,6 +991,9 @@ def decrement_option(m_x,m_y):
 def go_back_or_quit_prompt():
     if upgrade_menu:
         pass  #a card must be picked
+
+    elif shop_menu:
+        leave_shop()
 
     elif main_menu:
         enter_selected_option(QUIT_BUTTON)
@@ -999,6 +1109,7 @@ def menu():
     global results_menu
     global map_select_menu
     global upgrade_menu
+    global shop_menu
 
     while True:
         m_x, m_y = pygame.mouse.get_pos()
@@ -1016,6 +1127,7 @@ def menu():
             results_menu = False
             map_select_menu = False
             upgrade_menu = False
+            shop_menu = False
             break
 
         if going_to_main_menu and fade_overlay.fading_out == False:
@@ -1037,12 +1149,12 @@ def menu():
                     elif event.key == pygame.K_DOWN:
                         cycle_options_down()
                     elif event.key == pygame.K_RIGHT:
-                        if upgrade_menu:
-                            cycle_options_down()  #next card (not the volume under the mouse)
+                        if upgrade_menu or shop_menu:
+                            cycle_options_down()  #next card / entry (not the volume under the mouse)
                         else:
                             increment_option(m_x,m_y)
                     elif event.key == pygame.K_LEFT:
-                        if upgrade_menu:
+                        if upgrade_menu or shop_menu:
                             cycle_options_up()
                         else:
                             decrement_option(m_x,m_y)
@@ -1052,6 +1164,9 @@ def menu():
                         if upgrade_menu:
                             if upgrade_selected is not None:
                                 use_upgrade_button(upgrade_selected)
+                        elif shop_menu:
+                            if shop_selected is not None:
+                                use_shop_button(shop_selected)
                         elif results_menu:
                             if results_selected is not None:
                                 use_results_button(results_selected)
@@ -1140,6 +1255,14 @@ def menu():
                 for index, button in enumerate(upgrade_buttons):
                     if button.update(m_x, m_y) and click:
                         use_upgrade_button(index)
+                        break
+
+            elif shop_menu:
+                if any(button.is_hovered(m_x, m_y) for button in shop_buttons):
+                    clear_shop_selection()  #the mouse takes over from the keyboard, like the image menus
+                for index, button in enumerate(shop_buttons):
+                    if button.update(m_x, m_y) and click:
+                        use_shop_button(index)
                         break
 
             elif pause_menu:

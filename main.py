@@ -23,8 +23,10 @@ from utilities import feedback
 from utilities import run_state
 from utilities import high_scores
 from utilities import upgrades
+from utilities import shop
 from sys import exit
 from entities import cursor
+from entities.items.item import Item
 from sounds.sound_player import *
 from utilities.profile import profile
 
@@ -288,6 +290,8 @@ def check_keyboard_events():
                 toggle_test_build()
             elif event.key == pygame.K_u:
                 debug_upgrade()
+            elif event.key == pygame.K_o:
+                debug_shop()
             elif event.key == pygame.K_ESCAPE:
                 entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
                 menu.menu()
@@ -365,6 +369,7 @@ def check_next_level_travel():
         collision_manager.moving_to_next_level = False
         if entity_manager.hero.is_living:
             offer_upgrade(f"{run_state.floor_label()} cleared")
+            offer_shop()
             start_next_level()
         #else: killed during the fade - stay on this floor (not cleared); the death sequence ends the run here
 
@@ -391,6 +396,7 @@ def offer_upgrade(title):
     if picked == upgrades.GOLD_PURSE:
         gold = upgrades.gold_purse_amount(floor_number)
         hero.currency[GOLD_COINS] += gold
+        run_state.add_gold(gold)  #the score counts gold collected
         result = f"+{gold} gold"
     else:
         hero.upgrade_stacks[picked] = upgrades.apply_card(hero.stats, picked, hero.upgrade_stacks)
@@ -402,6 +408,77 @@ def debug_upgrade():
     if not entity_manager.hero.is_living:
         return
     offer_upgrade("Debug upgrade")
+    t_ctrl.last_time = pygame.time.get_ticks()  #the menu must not become one huge frame (dt) on return
+
+#Gold shop (utilities/shop.py): the visit's bought counts, reset by offer_shop
+shop_bought = {}
+
+def owned_weapons():
+    return {name for name, weapon in entity_manager.hero.weapons.items() if weapon}
+
+def shop_owned_count(item):
+    """What the hero holds of a stock entry: the weapon's ammo, or the consumable stack."""
+    hero = entity_manager.hero
+    if item.is_ammo:
+        return hero.ammo[item.needs_weapon]
+    consumable = hero.consumables.get(item.grants[0])
+    return consumable.quantity if consumable else 0
+
+def shop_entries():
+    """menu.show_shop's refresh callback: (gold line, [(name, detail, can buy), ...]) in stock order."""
+    hero = entity_manager.hero
+    gold = hero.currency[GOLD_COINS]
+    owned = owned_weapons()
+    entries = []
+    for item in shop.STOCK:
+        ok, reason = shop.can_buy(item.id, gold, shop_bought, owned, hero.ammo)
+        name, detail = shop.describe(item.id, gold, shop_bought, shop_owned_count(item), reason)
+        entries.append((name, detail, ok))
+    return shop.gold_line(gold), entries
+
+def buy_from_shop(index):
+    """menu.show_shop's on_buy callback: pay and grant stock entry `index` (the old floor is still loaded, so Items can
+    be built; no pickup text, the HUD is rebuilt on the next floor)."""
+    global shop_bought
+
+    hero = entity_manager.hero
+    item = shop.STOCK[index]
+    gold, shop_bought, grants = shop.buy(item.id, hero.currency[GOLD_COINS], shop_bought, owned_weapons(), hero.ammo)
+    if grants is None:
+        return
+    hero.currency[GOLD_COINS] = gold
+    name, quantity = grants
+    if item.is_ammo:
+        granted = Item((0,0), name)
+        granted.ammo = quantity  #Item derives its ammo from the name (5 or 10): the entry's amount replaces it
+        entity_manager.give_item_to_player(granted, notify=False)
+    else:
+        for _ in range(quantity):
+            granted = Item((0,0), name)
+            entity_manager.give_item_to_player(granted, notify=False)
+    play_item_picked_sound(granted)
+    print(f"[shop] bought {item.id} for {item.price} gold, {gold} left", flush=True)
+
+def offer_shop():
+    """The shop, after the upgrade card on the same black fade (and on debug O mid-floor). Stays open for several
+    purchases; Leave or ESC close it."""
+    global shop_bought
+
+    entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
+    shop_bought = shop.new_visit()
+    #menu() fades with the dt of the last game frame: a hit-stop frame (dt x 0.05) would round its fade step to 0
+    feedback.reset()
+    t_ctrl.dt = 1
+    menu.show_shop(buy_from_shop, shop_entries)
+    menu.menu()
+    pause_mouse_input()  #the click that left must not attack
+
+def debug_shop():
+    """Debug O: the shop mid-floor with 500 extra gold (straight into the purse: not counted as collected)."""
+    if not entity_manager.hero.is_living:
+        return
+    entity_manager.hero.currency[GOLD_COINS] += 500
+    offer_shop()
     t_ctrl.last_time = pygame.time.get_ticks()  #the menu must not become one huge frame (dt) on return
 
 def request_restart():
@@ -430,13 +507,13 @@ def check_hero_death():
 
 def end_run(outcome):
     """Close the run, save it if ranked, show the results screen and request the next run."""
-    summary = run_state.end_run(outcome, entity_manager.hero.currency[GOLD_COINS])
+    summary = run_state.end_run(outcome, run_state.gold_collected)  #collected, not held: shopping never lowers the score
     rank = high_scores.submit(summary) if run_state.is_ranked() else None
     kills = ", ".join(f"{name} {count}" for name, count in summary["kills"].items()) or "none"
     minutes, seconds = divmod(int(summary["time_s"]), 60)
     saved = (f"rank {rank}" if rank else "not in top 5") if run_state.is_ranked() else "practice run, not saved"
     print(f"[run] {outcome.upper()} on {summary['floor_reached']}: score {summary['score']} | floors cleared {summary['floors_cleared']} | "
-          f"kills {summary['kills_total']} ({kills}) | gold {summary['gold']} | time {minutes}:{seconds:02d} | {saved}", flush=True)
+          f"kills {summary['kills_total']} ({kills}) | gold collected {summary['gold']} | time {minutes}:{seconds:02d} | {saved}", flush=True)
 
     play_music(-1)
     menu.show_results(summary, rank, run_state.is_ranked(), high_scores.load())

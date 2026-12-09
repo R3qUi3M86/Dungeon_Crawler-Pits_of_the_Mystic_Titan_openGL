@@ -3,7 +3,7 @@ project: Pits of the Mystic Titan (OpenGL port)
 version: 1
 status: draft                    # draft | active | locked
 created: 2026-12-03
-updated: 2026-12-08
+updated: 2026-12-09
 prd_version: —
 main_goal: market-feedback       # "validate the fun fast" — feedback = the developer's own play-testing
 top_blocker: decisions
@@ -51,7 +51,7 @@ Pits of the Mystic Titan is a top-down action dungeon crawler whose combat recen
 | S-01 | run-loop-permadeath    | die, see a game-over screen with the run's score, and start a fresh run      | —             | MS-01        | done |
 | S-02 | randomized-spawns-loot | start a run and find monsters and loot placed differently on the four maps  | —             | MS-02        | done |
 | S-03 | floor-upgrade-choice   | pick 1 of 3 upgrades after each floor and feel it change their weapons       | F-01          | MS-03, MS-04 | done |
-| S-04 | gold-shop              | spend collected gold in a shop between floors                               | S-03          | MS-05        | proposed |
+| S-04 | gold-shop              | spend collected gold in a shop between floors                               | S-03          | MS-05        | in-progress |
 | S-05 | elite-monsters         | meet tinted, scaled elite monsters with one dangerous modifier each          | —             | MS-06        | ready    |
 | S-06 | arena-encounters       | get locked in a room until every monster in it is dead                       | —             | MS-07        | ready    |
 | S-07 | room-prefab-floors     | play generated floors built from room pieces, ending at the handcrafted boss floor | S-01, S-02    | MS-08        | blocked  |
@@ -144,7 +144,7 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 
 ### S-04: Gold shop between floors
 
-- **Outcome:** user can spend the gold they collected in a shop between floors (healing, ammo, rerolling the upgrade choice, buying an extra upgrade).
+- **Outcome:** user can spend the gold they collected in a shop between floors (healing flasks, crossbow and necrolight ammo, and three new consumables: thunder stone, ward stone, invisibility elixir; no rerolls and no bought upgrades).
 - **Change ID:** gold-shop
 - **PRD refs:** MS-05
 - **Prerequisites:** S-03
@@ -153,7 +153,7 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 - **Unknowns:**
   - Is the shop a screen between floors or a merchant placed inside the level? — Owner: user. Block: no (a screen reuses S-03's choice screen).
 - **Risk:** Placed after S-03 because the shop sells from the same upgrade list and screen. Prices need tuning against how much gold a floor drops.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-05: Elite monsters
 

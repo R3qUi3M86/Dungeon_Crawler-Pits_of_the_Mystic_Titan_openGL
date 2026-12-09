@@ -1,4 +1,4 @@
-#The current run: start map, floors, kills, play time. Also the start-map choice, kept across runs.
+#The current run: start map, floors, kills, gold collected, play time. Also the start-map choice, kept across runs.
 #Pure logic: imports nothing game-related, so main, monster and menu can all use it without import cycles.
 import time
 from utilities import high_scores
@@ -16,9 +16,10 @@ floors_cleared = 0
 kills = {}
 time_s = 0.0
 outcome = None
+gold_collected = 0  #every coin picked up or granted this run, whatever was spent in the shop (the score counts it)
 
 def start_run(start_map):
-    global start, floor_index, floors_cleared, kills, time_s, outcome
+    global start, floor_index, floors_cleared, kills, time_s, outcome, gold_collected
 
     start = start_map
     floor_index = -1 if start_map == TEST_MAP else start_map
@@ -26,6 +27,7 @@ def start_run(start_map):
     kills = {}
     time_s = 0.0
     outcome = None
+    gold_collected = 0
 
 def record_kill(monster_name):
     kills[monster_name] = kills.get(monster_name, 0) + 1
@@ -35,6 +37,10 @@ def floor_cleared():
 
     floors_cleared += 1
     floor_index += 1
+
+def add_gold(amount):
+    global gold_collected
+    gold_collected += amount
 
 def add_time(seconds):
     global time_s
@@ -51,7 +57,8 @@ def is_ranked():
     return start == 0
 
 def end_run(run_outcome, gold):
-    """Close the run (a win also counts the floor it was won on) and return its summary."""
+    """Close the run (a win also counts the floor it was won on) and return its summary. gold: the gold collected
+    (gold_collected), so spending in the shop never lowers the score."""
     global outcome, floors_cleared
 
     outcome = run_outcome

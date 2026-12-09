@@ -9,6 +9,7 @@ from utilities.level_painter import TILE_SIZE
 from utilities import menu
 from utilities import instance_renderer
 from utilities import lighting
+from utilities import run_state
 import time
 shadow_build_seconds = 0.0  #last frame's light collection + shadow buffer build time (smoke run reports it as shadow_ms)
 from utilities.instance_renderer import ADD
@@ -1075,6 +1076,8 @@ def give_item_to_player(item, notify=True):
 
     elif item.is_currency:
         hero.currency[item.NAME] += item.quantity
+        if item.NAME == GOLD_COINS:
+            run_state.add_gold(item.quantity)  #the score counts gold collected, not gold held
 
     elif item.NAME is LICH_EYE:
         hero.items.append(item)
