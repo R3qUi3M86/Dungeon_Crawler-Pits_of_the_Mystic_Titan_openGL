@@ -1,6 +1,26 @@
 import os
+import sys
 import time
 import random
+import faulthandler
+import traceback
+
+#Crash log: a native crash (access violation in a C extension) closes the window with no traceback, so faulthandler
+#writes the Python stack of every thread to crash.log; uncaught Python exceptions go there too. Set up before any
+#pygame/OpenGL import, since the crashes happen during startup loading. *.log is ignored by git
+CRASH_LOG_PATH = 'crash.log'
+CRASH_LOG_MAX_BYTES = 200000
+crash_log = open(CRASH_LOG_PATH, 'w' if os.path.exists(CRASH_LOG_PATH) and os.path.getsize(CRASH_LOG_PATH) > CRASH_LOG_MAX_BYTES else 'a')
+crash_log.write("=== start " + time.strftime("%Y-%m-%d %H:%M:%S") + "\n")
+crash_log.flush()
+faulthandler.enable(crash_log, all_threads=True)
+
+def log_uncaught_exception(exc_type, exc_value, exc_traceback):
+    traceback.print_exception(exc_type, exc_value, exc_traceback, file=crash_log)
+    crash_log.flush()
+    sys.__excepthook__(exc_type, exc_value, exc_traceback)
+sys.excepthook = log_uncaught_exception
+
 import pygame
 import settings
 
