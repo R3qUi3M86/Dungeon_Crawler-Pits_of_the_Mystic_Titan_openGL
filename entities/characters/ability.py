@@ -8,6 +8,7 @@ from utilities.constants import *
 from sounds import sound_player
 from utilities import t_ctrl
 
+SUMMONER_CAP = 3  #monster.SUMMONER_CAP (not imported: monster imports this module)
 USABLE_ABILITIES_DICT = {FLYING:False, TELEPORT_BLUR: True, SUMMON_MONSTER: True}
 SHADER_EFFECT_ENUM = {FLYING: 0, TELEPORT_BLUR: 1, SUMMON_MONSTER: 0}
 
@@ -88,6 +89,8 @@ class Ability():
         sound_player.play_ability_use_sound(self.NAME)
 
     def use_summon_monster_ability(self):
+        if self.monster.elite is not None and self.monster.live_summon_count() >= SUMMONER_CAP:
+            return  #elite Summoner: at most SUMMONER_CAP live summons (the cooldown still runs)
         summon_name = random.choice([ETTIN,DARK_BISHOP])
         summon_monster = entity_manager.get_new_monster(summon_name)
         summon_tile = self.get_summon_tile(summon_monster)

@@ -968,32 +968,32 @@ The user does all play-testing.
 
 #### Automated
 
-- [x] 4.1 `tools/check_elites.py` passes
-- [x] 4.2 py_compile of the touched modules succeeds
-- [x] 4.3 Every monster `take_damage` call site passes `kind=`
+- [x] 4.1 `tools/check_elites.py` passes — 981962b
+- [x] 4.2 py_compile of the touched modules succeeds — 981962b
+- [x] 4.3 Every monster `take_damage` call site passes `kind=` — 981962b
 
 #### Manual
 
-- [x] 4.4 Bulwark blocks frontal sword and bolt hits; takes damage from behind and from slam, thunder and black hole
-- [x] 4.5 Warded bubble, charge stripping and 4 s recharge work; the hero's ward is unchanged
-- [x] 4.6 Thorns hurts the hero on melee; the ward absorbs it
-- [x] 4.7 The win auto-kill still works
+- [x] 4.4 Bulwark blocks frontal sword and bolt hits; takes damage from behind and from slam, thunder and black hole — 981962b
+- [x] 4.5 Warded bubble, charge stripping and 4 s recharge work; the hero's ward is unchanged — 981962b
+- [x] 4.6 Thorns hurts the hero on melee; the ward absorbs it — 981962b
+- [x] 4.7 The win auto-kill still works — 981962b
 
 ### Phase 5: Pack and Death affixes
 
 #### Automated
 
-- [ ] 5.1 `tools/check_elites.py` passes
-- [ ] 5.2 py_compile of the touched modules succeeds
+- [x] 5.1 `tools/check_elites.py` passes
+- [x] 5.2 py_compile of the touched modules succeeds
 
 #### Manual
 
-- [ ] 5.3 Commander speeds up its pack; its death makes them flee
-- [ ] 5.4 Summoner capped at 3; summons give no reward
-- [ ] 5.5 Volatile blast hurts the hero and monsters; chains
-- [ ] 5.6 Splinter's shard ring works
-- [ ] 5.7 Undying rises once; one kill and one reward on the second death; an overkill is final
-- [ ] 5.8 No death affix fires during the win auto-kill
+- [x] 5.3 Commander speeds up its pack; its death makes them flee
+- [x] 5.4 Summoner capped at 3; summons give no reward
+- [x] 5.5 Volatile blast hurts the hero and monsters; chains
+- [x] 5.6 Splinter's shard ring works
+- [x] 5.7 Undying rises once; one kill and one reward on the second death; an overkill is final
+- [x] 5.8 No death affix fires during the win auto-kill
 
 ### Phase 6: Signatures and presets
 

@@ -12,6 +12,7 @@ from utilities import lighting
 from utilities import run_state
 from utilities.shop import GREED_GOLD_MULT
 from utilities import feedback
+from utilities import t_ctrl
 import time
 shadow_build_seconds = 0.0  #last frame's light collection + shadow buffer build time (smoke run reports it as shadow_ms)
 from utilities.instance_renderer import ADD
@@ -50,6 +51,8 @@ far_proximity_entity_matrix = [[[]]]
 #Lists
 effect_list = []
 thunder_waves = []  #thunder stone shockwaves playing (entities/effect.py ThunderWave)
+pending_blasts = []  #elite Volatile corpses on their fuse (register_volatile_blast / update_pending_blasts)
+VOLATILE_FLASH_INTERVAL = 0.2  #s between the corpse's white flashes during the fuse
 far_proximity_character_list = [] #For faster collision type handling
 far_proximity_item_list = [] #For faster collision type handling
 far_proximity_projectile_list = [] #For faster collision type handling
@@ -67,6 +70,7 @@ def clear_all_lists():
     global boss
     global effect_list
     global thunder_waves
+    global pending_blasts
     global far_proximity_character_list
     global far_proximity_item_list
     global far_proximity_projectile_list
@@ -79,6 +83,7 @@ def clear_all_lists():
     all_monsters = []
     effect_list = []
     thunder_waves = []
+    pending_blasts = []
     far_proximity_character_list = []
     far_proximity_item_list = []
     far_proximity_projectile_list = []
@@ -376,6 +381,8 @@ def update_all_objects_in_far_proximity():
         wave.update()
         if wave.is_done():
             thunder_waves.remove(wave)
+
+    update_pending_blasts()
 
     # @profile
     def update_projectiles():
@@ -1048,6 +1055,51 @@ def generate_item(tile_index, item_name):
 
     if item.NAME is RUBY_PEDESTAL_EMPTY:
         usable_objects.append(item)
+
+#Elite death affixes
+def register_volatile_blast(monster, damage, radius, fuse):
+    """An elite Volatile died: its corpse flashes for `fuse` s, then blows up (update_pending_blasts)."""
+    pending_blasts.append({"source": monster, "pos": tuple(monster.map_position), "tile": monster.tile_index,
+                           "timer": fuse, "flash_timer": 0, "damage": damage, "radius": radius})
+    sound_player.play_monster_atk_prep_sound(monster.NAME)  #the fuse starts: its wind-up sound
+
+def update_pending_blasts():
+    seconds = SECONDS_PER_FRAME * t_ctrl.dt
+    for blast in list(pending_blasts):
+        blast["timer"] -= seconds
+        blast["flash_timer"] -= seconds
+        if blast["flash_timer"] <= 0:
+            blast["flash_timer"] = VOLATILE_FLASH_INTERVAL
+            feedback.flash(blast["source"], 0.85, 150)  #the corpse pulses white
+        if blast["timer"] <= 0:
+            pending_blasts.remove(blast)
+            detonate_volatile_blast(blast)
+
+def detonate_volatile_blast(blast):
+    """A thunder wave and a slam blast at the corpse; damage to the hero (the ward absorbs it) and to every living
+    monster within the radius (kind aoe: another Volatile it kills chains)."""
+    x, y = blast["pos"]
+    radius = blast["radius"]
+    thunder_waves.append(ThunderWave((x, y), radius))
+    effect_list.append(Effect(blast["tile"], SLAM_EFF, (x, y)))
+    sound_player.play_slam_blast_sound()
+    feedback.shake(feedback.SHAKE_KILL)
+    def ground_distance(position):
+        return math.hypot(position[0] - x, (position[1] - y) / lighting.GROUND_SQUASH)
+    if hero.is_living and ground_distance(hero.map_position) <= radius:
+        hero.take_damage(blast["damage"], from_monster=True)
+    for monster in list(far_proximity_character_list):
+        if monster is blast["source"] or not monster.is_living or monster.is_summoned or monster.is_sinking:
+            continue
+        if ground_distance(monster.map_position) <= radius:
+            monster.take_damage(blast["damage"], kind=DMG_AOE, direction=(monster.map_position[0] - x, monster.map_position[1] - y))
+
+def launch_shard_ring(map_pos, tile_index, count, launched_by, damage):
+    """`count` spike shards flying out evenly from map_pos (the Lich's spike ball burst, an elite Splinter's death)."""
+    from entities.projectiles.projectile import Projectile  #late: projectile imports this module
+    for i in range(count):
+        shard = Projectile(tile_index, tuple(map_pos), damage, i * 360 / count, SPIKE_SHARD, launched_by)
+        put_projectile_in_matrices_and_lists(shard)
 
 def drop_item(dropping_entity, dropped_item, quantity=None, offset=(0, 1)):
     """quantity: overrides the item's own (e.g. an elite's gold); offset: px from the dropping entity's position."""

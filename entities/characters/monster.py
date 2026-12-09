@@ -124,6 +124,21 @@ WARD_RECHARGE_SECONDS = 4.0         #without being hit, the ward refills
 WARD_FLASH_SECONDS = 0.35
 WARD_BUBBLE = {ETTIN: (124, 140, 46), DARK_BISHOP: (100, 124, 42)}  #width, height, centre lift (px at scale 1)
 THORNS_DAMAGE = (1, 1, 2)
+#Pack affixes
+COMMANDER_RADIUS = 250              #px
+COMMANDER_SCAN_SECONDS = 1.0
+COMMANDED_SECONDS = 1.2             #a scan's boost outlasts the next scan a little
+COMMANDED_MULT = 1.25               #speed and weapon cooldown rate of commanded monsters
+COMMANDER_FLEE_SECONDS = 2.0        #its pack runs from the hero when it dies
+COMMANDER_AURA_BOOST = 1.8          #its aura light is brighter (the tell)
+SUMMONER_CAP = 3                    #live summons of one elite summoner
+#Death affixes
+VOLATILE_FUSE = 0.8                 #s
+VOLATILE_RADIUS = 180               #ground px
+VOLATILE_DAMAGE = (6, 8, 10)
+SPLINTER_SHARDS = 12
+SPLINTER_SHARD_DAMAGE = 2           #x its damage multiplier
+UNDYING_FALL_SECONDS = 2.0          #down before it rises at half health
 BISHOP_HAND_FORWARD = 12     #ground px in front of it, along the facing direction
 
 monster_sheet_index_map = {ETTIN: ettin_sheet_index_map, DARK_BISHOP: bishop_sheet_index_map, IRON_LICH: lich_sheet_index_map}
@@ -165,6 +180,8 @@ class Monster(pygame.sprite.Sprite):
         self.stunnable = STUNNABLE_DICT[name]
         self.recovery_time = RECOVERY_DICT[name]
         self.ability_names = [ability for ability in ABILITIES_DICT[name] if ability]
+        if elite is not None and elites.SUMMONER in elite.affixes and SUMMON_MONSTER not in self.ability_names:
+            self.ability_names.append(SUMMON_MONSTER)  #Summoner: the Lich's summon, capped (Ability.use_summon_monster_ability)
         self.is_flying = FLYING in self.ability_names
         self.summoned_by = None  #the monster whose SUMMON_MONSTER ability made it (persistent, unlike is_summoned)
 
@@ -320,6 +337,12 @@ class Monster(pygame.sprite.Sprite):
         self.ward_charges = 0
         self.ward_flash = 0.0
         self.ward_peace = 0          #s since it was last hit
+        self.commander_scan = 0      #Commander: s to its next scan
+        self.commanded_timer = 0     #> 0 while a Commander drives it (any monster)
+        self.flee_timer = 0          #> 0 while it runs from the hero after its Commander died (any monster)
+        self.is_fallen = False       #Undying: down after its first death, rises after fall_timer
+        self.fall_timer = 0
+        self.undying_used = False
 
         #Telegraph and recovery
         self.windup = WINDUP_DICT[name]
@@ -329,6 +352,7 @@ class Monster(pygame.sprite.Sprite):
         self.lava_landing = 0,0
 
         self.apply_elite_stats()
+        self.base_speed = self.speed  #after the affixes; a Commander's boost is applied on top every frame
 
     #Update functions
     def update(self):
@@ -356,10 +380,11 @@ class Monster(pygame.sprite.Sprite):
                     self.update_position_and_detect_collisions()
                     self.update_decisions()
 
+                self.update_pack_timers()
                 if self.elite is not None and not self.is_sinking:
                     self.update_elite_affixes()
 
-                if self.is_dead and not self.is_corpse:
+                if self.is_dead and not self.is_corpse and not self.is_fallen:  #Undying: a fallen body is no corpse
                     self.is_corpse = True
                     if self.NAME is DARK_BISHOP and self.is_overkilled:
                         entity_manager.remove_monster_from_the_game(self)
@@ -386,6 +411,8 @@ class Monster(pygame.sprite.Sprite):
         if self.elite is not None and self.is_living and not self.is_sinking and not self.is_vanished():
             #a soft glow in the family colour under a living elite: the tell in dark corridors
             radius, intensity, height = ELITE_AURA_LIGHT
+            if self.has_affix(elites.COMMANDER):
+                intensity *= COMMANDER_AURA_BOOST
             self.extra_lights = self.extra_lights + [((self.map_position[0], self.map_position[1], radius, height), (*self.elite_tint, intensity))]
             if self.volley_tell_timer > 0:
                 #Ettin Volley tell: its hand glows just before the spike ball throw
@@ -585,6 +612,9 @@ class Monster(pygame.sprite.Sprite):
                 self.monster_ai.increment_direction_change_decision_timer()
                 self.monster_ai.reset_obstacle_avoidance_flags()
                 self.monster_ai.end_pathfinding()
+
+            elif self.flee_timer > 0:
+                self.flee_from_hero()  #its Commander died
 
             elif self.monster_ai.hero_is_hidden():
                 self.wander()
@@ -911,6 +941,13 @@ class Monster(pygame.sprite.Sprite):
         no direction, e.g. its own slam into a wall). Both are read by the elite affixes."""
         if self.is_sinking:
             return  #already going under in the lava: out of the fight
+        if self.is_fallen:
+            if kind == DMG_AUTO_KILL:
+                #the win auto-kill ends a fallen Undying for good: counted (no rewards or death affixes), stays down
+                self.auto_killed = True
+                self.is_fallen = False
+                self.count_kill()
+            return  #Undying down: no damage, overkill or push until it rises
         if self.is_untargetable():
             return  #Blinker vanished or Phasing intangible: nothing lands
         if not self.is_summoned:
@@ -937,6 +974,9 @@ class Monster(pygame.sprite.Sprite):
                     sound_player.play_monster_pain_sound(self.NAME)
             else:
                 sound_player.stop_monster_pain_sound(self.NAME)
+                if self.can_fall(kind):
+                    self.fall()  #Undying: the first death doesn't count
+                    return
                 self.count_kill()
                 if not self.is_dying:
                     sound_player.play_monster_death_sound(self.NAME)
@@ -962,6 +1002,8 @@ class Monster(pygame.sprite.Sprite):
             run_state.record_kill(self.NAME, self.elite.tier if pays else 0)
             if pays and not self.is_sinking:
                 self.grant_elite_rewards()  #a lava kill still pays the score, but a drop would land in the lava
+            if self.elite is not None and not self.auto_killed:
+                self.trigger_death_affixes()
 
     def elite_pays_rewards(self):
         """An elite pays out when it was not summoned (by an ability) and not removed by the win auto-kill."""
@@ -1009,6 +1051,8 @@ class Monster(pygame.sprite.Sprite):
         for weapon_name in self.weapons:
             weapon = self.weapons[weapon_name]
             if weapon and not weapon.is_ready_to_use:
+                if self.commanded_timer > 0:
+                    weapon.use_cooldown += 0.01667 * t_ctrl.dt * (COMMANDED_MULT - 1)  #a Commander's pack recovers faster
                 weapon.increment_item_cooldown_timer()
 
     def switch_weapons(self):
@@ -1294,7 +1338,19 @@ class Monster(pygame.sprite.Sprite):
     def update_elite_affixes(self):
         """Per-frame affix behaviour (Monster.update, outside the summon animation and the lava sink)."""
         seconds = SECONDS_PER_FRAME * t_ctrl.dt
+        if self.is_fallen:
+            self.fall_timer -= seconds
+            if self.fall_timer <= 0:
+                self.rise()
+            return
         self.update_defense_affixes(seconds)
+        if self.has_affix(elites.COMMANDER) and self.is_living:
+            self.commander_scan -= seconds
+            if self.commander_scan <= 0:
+                self.commander_scan = COMMANDER_SCAN_SECONDS
+                for monster in self.pack_around():
+                    if monster.elite is None:
+                        monster.commanded_timer = COMMANDED_SECONDS
         if self.has_affix(elites.BLINKER):
             self.update_blink(seconds)
         if self.has_affix(elites.PHASING):
@@ -1306,6 +1362,88 @@ class Monster(pygame.sprite.Sprite):
 
     def heal(self, amount):
         self.health = min(self.health + amount, self.maxhealth)
+
+    #Pack
+    def update_pack_timers(self):
+        """Any monster: a Commander's boost and the flight after its death wear off; the speed follows the boost."""
+        seconds = SECONDS_PER_FRAME * t_ctrl.dt
+        if self.commanded_timer > 0:
+            self.commanded_timer -= seconds
+        if self.flee_timer > 0:
+            self.flee_timer -= seconds
+        self.speed = self.base_speed * (COMMANDED_MULT if self.commanded_timer > 0 else 1)
+
+    def pack_around(self):
+        """Living monsters (not this one, not mid-summon) within COMMANDER_RADIUS."""
+        return [monster for monster in entity_manager.far_proximity_character_list
+                if monster is not self and monster.is_living and not monster.is_summoned
+                and util.get_absolute_distance(self.map_position, monster.map_position) <= COMMANDER_RADIUS]
+
+    def flee_from_hero(self):
+        """Run straight away from the hero, no attacks (the Commander that drove it died)."""
+        self.is_preparing_attack = False
+        self.monster_ai.attack_decision_timer = 0
+        if self.is_attacking:
+            self.interrupt_attack()
+        self.monster_ai.end_pathfinding()
+        self.monster_ai.reset_obstacle_avoidance_flags()
+        self.facing_direction = util.get_facing_direction(entity_manager.hero.map_position, self.map_position)
+        self.set_speed_vector()
+
+    def live_summon_count(self):
+        return sum(1 for monster in entity_manager.all_monsters if monster.summoned_by is self and (monster.is_living or monster.is_fallen))
+
+    #Death affixes
+    def trigger_death_affixes(self):
+        """On its final death (count_kill), never on the win auto-kill. A lava sink only breaks up the pack."""
+        if self.has_affix(elites.COMMANDER):
+            for monster in self.pack_around():
+                monster.flee_timer = COMMANDER_FLEE_SECONDS
+        if self.is_sinking:
+            return
+        rank = self.affix_rank(elites.VOLATILE)
+        if rank:
+            entity_manager.register_volatile_blast(self, VOLATILE_DAMAGE[rank - 1], VOLATILE_RADIUS, VOLATILE_FUSE)
+        if self.has_affix(elites.SPLINTER):
+            entity_manager.launch_shard_ring(self.map_position, self.tile_index, SPLINTER_SHARDS, MONSTER, SPLINTER_SHARD_DAMAGE * self.damage_mult)
+
+    #Undying
+    def can_fall(self, kind):
+        """The first death of an Undying elite, unless it is an overkill (a vaporise) or the win auto-kill."""
+        return (self.has_affix(elites.UNDYING) and not self.undying_used and kind != DMG_AUTO_KILL
+                and self.health > -(self.maxhealth // 2))
+
+    def fall(self):
+        """Down for UNDYING_FALL_SECONDS (the death animation plays): not living, not hittable, not counted."""
+        self.is_fallen = True
+        self.undying_used = True
+        self.fall_timer = UNDYING_FALL_SECONDS
+        sound_player.play_monster_death_sound(self.NAME)
+        self.is_living = False
+        self.is_in_pain = False
+        self.is_dying = True
+        self.character_death_index = 0
+        self.is_preparing_attack = False
+        self.monster_ai.attack_decision_timer = 0
+        if self.is_attacking:
+            self.interrupt_attack()
+        self.end_knockback()
+        self.release_black_hole()
+
+    def rise(self):
+        """Back up at half health; the next death is a normal one."""
+        self.is_fallen = False
+        self.fall_timer = 0
+        self.health = self.maxhealth / 2
+        self.is_living = True
+        self.is_dying = False
+        self.is_dead = False
+        self.is_overkilled = False
+        self.character_death_index = 0
+        self.texture_index[1] = self.facing_direction
+        entity_manager.effect_list.append(Effect(self.tile_index, SUMMON_EFF, self.map_position))
+        sound_player.portal_open_sound.play()
+        self.monster_ai.is_waking_up = self.monster_ai.is_idle
 
     def elite_blocks_hit(self, damage, kind, direction, with_feedback, heavy):
         """Thorns answers every melee hit; then Bulwark (front) and Warded (charges) may stop the hit. True = blocked."""
@@ -1369,8 +1507,9 @@ class Monster(pygame.sprite.Sprite):
         return self.blink_timer > 0
 
     def is_untargetable(self):
-        """Vanished (Blinker) or intangible (Phasing): shots fly through, swings miss, nothing pushes it."""
-        return self.blink_timer > 0 or self.is_phased
+        """Vanished (Blinker), intangible (Phasing) or fallen (Undying): shots fly through, swings miss, nothing
+        pushes it."""
+        return self.blink_timer > 0 or self.is_phased or self.is_fallen
 
     #Swift
     def update_swift_trail(self):

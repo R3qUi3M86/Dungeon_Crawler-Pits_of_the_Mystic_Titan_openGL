@@ -618,8 +618,7 @@ class Projectile(pygame.sprite.Sprite):
             entity_manager.put_projectile_in_matrices_and_lists(bolt)
 
     def launch_spike_shards(self):
-        for i in range(18):
-            combat_manager.launch_projectile(self.tile_index, self.prev_map_pos, i*20, self, MONSTER, -4)
+        entity_manager.launch_shard_ring(self.prev_map_pos, self.tile_index, 18, MONSTER, max(0, self.damage - 4))
 
     def deal_aoe_damage(self):
         #hero shots keep the fraction (run-stat upgrades); monster shots stay whole numbers as before
