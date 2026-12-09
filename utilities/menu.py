@@ -183,7 +183,7 @@ music_slider_pip_rect.center = music_slider_bar_rect.center
 #Text objects are built once (build_results_texts) and updated with set_text() for every run.
 RESULTS_LEFT_X = -320
 RESULTS_RIGHT_X = 320
-RESULTS_STAT_LINES = 6
+RESULTS_STAT_LINES = 7
 results_won = False
 results_texts = None        #dict of RunicText, see build_results_texts
 results_buttons = []        #[New run, Main menu]
@@ -454,7 +454,7 @@ def build_results_texts():
     results_texts = {"headline": RunicText("You have fallen", 78, (RESULTS_LEFT_X, 250)),
                      "fell_on": RunicText("", 52, (RESULTS_LEFT_X, 340)),
                      "score": RunicText("", 66, (RESULTS_RIGHT_X, 70)),
-                     "stats": [RunicText("", 38, (RESULTS_RIGHT_X, 140 + i*40)) for i in range(RESULTS_STAT_LINES)],
+                     "stats": [RunicText("", 38, (RESULTS_RIGHT_X, 140 + i*36)) for i in range(RESULTS_STAT_LINES)],
                      "best_title": RunicText("Best runs", 52, (RESULTS_RIGHT_X, 405)),
                      "table": [RunicText("", 36, (RESULTS_RIGHT_X, 455 + i*38)) for i in range(5)],
                      "status": RunicText("", 36, (RESULTS_RIGHT_X, 650))}
@@ -478,6 +478,8 @@ def show_results(summary, rank, ranked, table):
              f"Kills  {summary['kills_total']}",
              f"Gold collected  {summary['gold']}",
              f"Time  {format_time(summary['time_s'])}"]
+    if summary.get("elite_kills"):
+        stats.insert(3, f"Elites slain  {summary['elite_kills']}")
     if results_won:
         stats.append("Victory  +5000")
     for line, text in zip(results_texts["stats"], stats):

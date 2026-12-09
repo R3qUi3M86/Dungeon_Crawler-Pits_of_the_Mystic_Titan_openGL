@@ -83,6 +83,11 @@ BISHOP_HAND_LIGHT_COLOR = (0.45, 1.0, 0.5)
 BISHOP_HAND_LIGHT_RADIUS = 170
 BISHOP_HAND_LIGHT_INTENSITY = 1.15
 BISHOP_HAND_HEIGHT = 55      #px above the Bishop's ground point
+ELITE_AURA_LIGHT = (110, 0.55, 25)  #radius, intensity, height above the ground point; colour = the elite's family tint
+ELITE_GOLD_PER_TIER = 10            #gold coins an elite drops per tier
+ELITE_CONSUMABLE_MIN_TIER = 5       #from this tier an elite also drops one random shop consumable
+ELITE_CONSUMABLE_DROP_OFFSET = (18, 1)  #px from the body, so the consumable doesn't sit under the coins
+ELITE_TINT_STRENGTH = 0.35          #base tint mix (shader.py pulses it by ELITE_TINT_PULSE)
 BISHOP_HAND_FORWARD = 12     #ground px in front of it, along the facing direction
 
 monster_sheet_index_map = {ETTIN: ettin_sheet_index_map, DARK_BISHOP: bishop_sheet_index_map, IRON_LICH: lich_sheet_index_map}
@@ -113,6 +118,9 @@ class Monster(pygame.sprite.Sprite):
         #a bigger quad needs a proportionally bigger offset from its centre to the feet, or it would float
         self.IMAGE_DISPLAY_CORRECTION = MONSTER_IMAGE_DISPLAY_CORRECTION[name] * self.elite_scale
         self.scale_vector = [QUAD_SIZE * self.elite_scale, QUAD_SIZE * self.elite_scale, 1, 0]
+        #instance_renderer.character_instance reads these: None = no tint
+        self.elite_tint = elite.tint if elite else None
+        self.elite_tint_strength = ELITE_TINT_STRENGTH  #Berserker may push it
 
         ###Per-instance stats an affix may change (read here, never from the dicts at use time)###
         self.knockback_resistance = KNOCKBACK_RESISTANCE_DICT[name]
@@ -209,6 +217,7 @@ class Monster(pygame.sprite.Sprite):
         self.is_corpse = False
         self.is_summoned = False
         self.kill_counted = False  #counted in the run's kills once, at the first moment it stops living
+        self.auto_killed = False   #the win auto-kill (cutscene_manager): no elite bonus or drops
         self.has_los = False
         self.can_collide = False
         self.can_collide_with_player = True
@@ -312,6 +321,13 @@ class Monster(pygame.sprite.Sprite):
         self.update_owned_sprites_position()
 
     def update_eye_lights(self):
+        self.update_own_lights()
+        if self.elite is not None and self.is_living and not self.is_sinking:
+            #a soft glow in the family colour under a living elite: the tell in dark corridors
+            radius, intensity, height = ELITE_AURA_LIGHT
+            self.extra_lights = self.extra_lights + [((self.map_position[0], self.map_position[1], radius, height), (*self.elite_tint, intensity))]
+
+    def update_own_lights(self):
         #Iron Lich: eyes glow red towards the aim direction while attacking.
         #Attack index runs 0 -> 2 while charging (eased ramp-up), the spell is cast at 2, then 2 -> 3 (quick fade-out).
         if self.is_sinking:
@@ -826,6 +842,8 @@ class Monster(pygame.sprite.Sprite):
         if self.is_sinking:
             return  #already going under in the lava: out of the fight
         if not self.is_summoned:
+            #the win auto-kill: 2 x max health without feedback (cutscene_manager); Phase 4 gives it a damage kind
+            self.auto_killed = not with_feedback and damage >= 2 * self.maxhealth
             if self.is_recovering:
                 damage = damage * RECOVERY_DAMAGE_MULT  #punished while open after its strike
             self.health -= damage
@@ -865,7 +883,21 @@ class Monster(pygame.sprite.Sprite):
         """Add this monster to the run's kills, once, whatever killed it (player damage, lava, the win auto-kill)."""
         if not self.kill_counted:
             self.kill_counted = True
-            run_state.record_kill(self.NAME)
+            pays = self.elite_pays_rewards()
+            run_state.record_kill(self.NAME, self.elite.tier if pays else 0)
+            if pays and not self.is_sinking:
+                self.grant_elite_rewards()  #a lava kill still pays the score, but a drop would land in the lava
+
+    def elite_pays_rewards(self):
+        """An elite pays out when it was not summoned (by an ability) and not removed by the win auto-kill."""
+        return self.elite is not None and self.summoned_by is None and not self.auto_killed
+
+    def grant_elite_rewards(self):
+        """Gold (ELITE_GOLD_PER_TIER x tier, the greed idol applies) and from ELITE_CONSUMABLE_MIN_TIER a random shop
+        consumable, dropped at the body."""
+        entity_manager.drop_item(self, GOLD_COINS, quantity=ELITE_GOLD_PER_TIER * self.elite.tier)
+        if self.elite.tier >= ELITE_CONSUMABLE_MIN_TIER:
+            entity_manager.drop_item(self, random.choice(CONSUMABLES), offset=ELITE_CONSUMABLE_DROP_OFFSET)
 
     def interrupt_attack(self):
         self.is_attacking = False

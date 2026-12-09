@@ -301,9 +301,17 @@ def bind_tile_instance_buffer(wall_drawing_mode):
 #Characters
 def character_instance(sprite, cloak=0.0):
     """One character instance (31 floats). cloak: the invisibility ghost strength 0..1, in the model's unused 4th
-    column .z (read by the vertex shader as v_cloak; free next to effect 6, the dash trail)."""
+    column .z (read by the vertex shader as v_cloak; free next to effect 6, the dash trail).
+    Elite monsters: the tint rgb rides in the unused .w of the translation, rotation and scale rows (floats 10, 14, 18)
+    and its strength in model[3].w (float 22); all 0 for everything else (v_elite_tint / v_elite_strength)."""
+    tint = getattr(sprite, "elite_tint", None)
+    if tint is None:
+        tint_r = tint_g = tint_b = strength = 0
+    else:
+        tint_r, tint_g, tint_b = tint
+        strength = sprite.elite_tint_strength
     return [sprite.color[0], sprite.color[1], sprite.color[2], sprite.color[3], 0, 0.5, 10000-sprite.map_position[1],
-            sprite.model[0], sprite.model[1], sprite.model[2], sprite.model[3], sprite.model[4], sprite.model[5], sprite.model[6], sprite.model[7], sprite.model[8], sprite.model[9], sprite.model[10], sprite.model[11], sprite.map_position[1], 1, cloak, 0,
+            sprite.model[0], sprite.model[1], sprite.model[2], tint_r, sprite.model[4], sprite.model[5], sprite.model[6], tint_g, sprite.model[8], sprite.model[9], sprite.model[10], tint_b, sprite.map_position[1], 1, cloak, strength,
             sprite.texture_no[0], sprite.texture_no[1], TYPE_CHARACTER, sprite.alpha_thresh, sprite.shader_effect[0], sprite.shader_effect[1], sprite.shader_effect[2], sprite.shader_effect[3]]
 
 def generate_character_instance_buffer(character_sprites):

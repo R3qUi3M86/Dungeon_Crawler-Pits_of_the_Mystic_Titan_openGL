@@ -106,6 +106,10 @@ fonts/                  OTF fonts + fonts.py
 - Effect numbers (`effect_params.w`) in use: 1 blur, 2 silhouette shadow, 3 shadow oval, 4 lava surface,
   5 lava sink, 6 dash trail, 7 black hole, 8 ward bubble, 9 thunder wave. The invisibility cloak is not an effect
   number: its strength rides in the hero instance's unused `model[3].z` (`v_cloak`), so it coexists with the dash trail.
+- Elite monster tint (`character_instance`): the family tint rgb rides in instance floats 10, 14 and 18 (the unused `.w`
+  of the translation, rotation and scale rows, `model[0..2].w`) and its strength in float 22 (`model[3].w`); all 0 for
+  non-elites. The shader ignores them on silhouettes (effect 2 uses `model[3].zw`). Elite labels are world-anchored
+  GUI elements (`gui/gui_elite_label.py`, synced by `GuiManager.sync_elite_labels`).
 - Screen texture: `screenTex` in `fragment_src1` is a 1280x720 copy of the back buffer on **texture unit 1**
   (`instance_renderer.capture_screen`), copied only while a thunder wave plays or the hero is cloaked. All other code
   binds on unit 0 and assumes it, so `capture_screen` restores the active unit.

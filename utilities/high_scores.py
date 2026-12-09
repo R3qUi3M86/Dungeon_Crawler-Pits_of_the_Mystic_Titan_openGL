@@ -12,10 +12,14 @@ WIN_BONUS = 5000
 SCORES_PATH = "scores.json"
 TOP_N = 5
 
-def compute_score(floors_cleared, kills, gold, won):
-    """floors cleared x 1000 + weighted kills + gold (+ 5000 on a win). kills: {monster name: count}."""
-    kill_points = sum(KILL_WEIGHTS.get(name, DEFAULT_KILL_WEIGHT) * count for name, count in kills.items())
-    return floors_cleared * FLOOR_POINTS + kill_points + gold + (WIN_BONUS if won else 0)
+def kill_weight(name):
+    return KILL_WEIGHTS.get(name, DEFAULT_KILL_WEIGHT)
+
+def compute_score(floors_cleared, kills, gold, won, elite_bonus=0):
+    """floors cleared x 1000 + weighted kills + elite bonus + gold (+ 5000 on a win). kills: {monster name: count};
+    elite_bonus: run_state.elite_bonus (kill weight x tier per elite kill)."""
+    kill_points = sum(kill_weight(name) * count for name, count in kills.items())
+    return floors_cleared * FLOOR_POINTS + kill_points + elite_bonus + gold + (WIN_BONUS if won else 0)
 
 def is_number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)

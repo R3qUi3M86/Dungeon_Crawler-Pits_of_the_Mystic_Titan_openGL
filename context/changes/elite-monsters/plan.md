@@ -919,33 +919,33 @@ The user does all play-testing.
 
 #### Automated
 
-- [x] 1.1 `tools/check_elites.py` passes
-- [x] 1.2 `tools/check_spawns.py` passes with 4-tuples
-- [x] 1.3 py_compile of the touched modules succeeds
+- [x] 1.1 `tools/check_elites.py` passes — c9e810f
+- [x] 1.2 `tools/check_spawns.py` passes with 4-tuples — c9e810f
+- [x] 1.3 py_compile of the touched modules succeeds — c9e810f
 
 #### Manual
 
-- [x] 1.4 Floors 1–3 print elites in the `[spawns]` line, roughly matching the chance and tier tables
-- [x] 1.5 G spawns an elite; T and Shift+T change what spawns; the console says what it is
-- [x] 1.6 T7–T9 elites are larger with their feet on the ground (also while sinking in lava)
-- [x] 1.7 Elites are tougher; normal monsters, the Lich, knockback, stun and the Bishop blur are unchanged
+- [x] 1.4 Floors 1–3 print elites in the `[spawns]` line, roughly matching the chance and tier tables — c9e810f
+- [x] 1.5 G spawns an elite; T and Shift+T change what spawns; the console says what it is — c9e810f
+- [x] 1.6 T7–T9 elites are larger with their feet on the ground (also while sinking in lava) — c9e810f
+- [x] 1.7 Elites are tougher; normal monsters, the Lich, knockback, stun and the Bishop blur are unchanged — c9e810f
 
 ### Phase 2: Readability and rewards
 
 #### Automated
 
-- [ ] 2.1 `tools/check_elites.py` and `tools/check_spawns.py` still pass
-- [ ] 2.2 py_compile of the touched modules succeeds
+- [x] 2.1 `tools/check_elites.py` and `tools/check_spawns.py` still pass
+- [x] 2.2 py_compile of the touched modules succeeds
 
 #### Manual
 
-- [ ] 2.3 The game starts to the main menu without shader compile errors
-- [ ] 2.4 Elites are tinted in their family colour with a pulse; others are unchanged
-- [ ] 2.5 The aura light shows; no light count problems in big fights
-- [ ] 2.6 Numerals always shown, names when close; no flicker or leak
-- [ ] 2.7 Elite kills drop gold (10×tier) and from T5 a consumable; summoned elites and lava deaths drop nothing
-- [ ] 2.8 The run results score includes the elite bonus
-- [ ] 2.9 Dropped shop consumables show their icon with a coloured glow and can be picked up
+- [x] 2.3 The game starts to the main menu without shader compile errors
+- [x] 2.4 Elites are tinted in their family colour with a pulse; others are unchanged
+- [x] 2.5 The aura light shows; no light count problems in big fights
+- [x] 2.6 Numerals always shown, names when close; no flicker or leak
+- [x] 2.7 Elite kills drop gold (10×tier) and from T5 a consumable; summoned elites and lava deaths drop nothing
+- [x] 2.8 The run results score includes the elite bonus
+- [x] 2.9 Dropped shop consumables show their icon with a coloured glow and can be picked up
 
 ### Phase 3: Mobility and Assault affixes
 

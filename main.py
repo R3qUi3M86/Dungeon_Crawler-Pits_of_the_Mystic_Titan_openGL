@@ -659,6 +659,7 @@ def draw_sprites():
            
 def draw_gui():
     glUseProgram(shader.gui_shader)
+    gui_renderer.render_static_elements(gui_manager.get_elite_labels())  #world-anchored: under the HUD
     gui_renderer.render_static_elements(gui_manager.gui_static_elements)
 
     if fade_overlay.fading_in:
@@ -702,6 +703,8 @@ def start_new_game():
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
+    if gui_manager:
+        gui_manager.clear_elite_labels()
     gui_manager = GuiManager(entity_manager.hero)
     cutscene_manager.gui_manager = gui_manager
     entity_manager.gui_manager = gui_manager
@@ -718,6 +721,8 @@ def start_next_level():
     level_painter.level_layout = level_painter.levels[next_level_index]
     play_music(next_level_index)
     entity_manager.initialize_game()
+    if gui_manager:
+        gui_manager.clear_elite_labels()
     gui_manager = GuiManager(entity_manager.hero)
     cutscene_manager.gui_manager = gui_manager
     entity_manager.gui_manager = gui_manager

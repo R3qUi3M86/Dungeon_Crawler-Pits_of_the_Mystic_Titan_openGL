@@ -41,6 +41,8 @@ out float v_flash;  // hit flash 0..1: characters only (a_color.r); tiles carry 
 out float v_flash_tint;  // hit flash colour: characters only (a_color.b), 0 = white, 1 = hero red
 out float v_charge;  // crossbow charge glow 0..1: characters only (a_color.g)
 out float v_cloak;   // invisibility ghost strength 0..1: the hero only (model[3].z, unused by other characters)
+out vec3 v_elite_tint;       // elite monsters: family tint rgb in model[0].w, model[1].w, model[2].w
+out float v_elite_strength;  // elite tint strength in model[3].w (0 = not an elite); never on silhouettes (their w)
 
 mat4 BuildTranslation(vec3 delta)
 {
@@ -99,6 +101,8 @@ void main()
     v_flash_tint = (a_object_type == 1) ? a_color.b : 0.0;
     // silhouettes (effect 2) use model[3].zw as their width direction: never a cloak
     v_cloak = (a_object_type == 1 && a_effect_params.w != 2) ? model[3].z : 0.0;
+    v_elite_tint = vec3(model[0].w, model[1].w, model[2].w);
+    v_elite_strength = (a_object_type == 1 && a_effect_params.w != 2) ? model[3].w : 0.0;
     effect_params = a_effect_params;
     if (a_object_type == 0){
         z_texture = 20*a_tex_index.x + a_tex_index.y;
@@ -136,6 +140,8 @@ in float v_flash;
 in float v_charge;
 in float v_flash_tint;
 in float v_cloak;
+in vec3 v_elite_tint;
+in float v_elite_strength;
 
 out vec4 out_color;
 
@@ -153,6 +159,7 @@ uniform sampler2D screenTex;  // texture unit 1: a copy of the world frame (inst
 
 const vec3 CHARGE_GLOW_COLOR = vec3(0.45f, 1.0f, 0.5f);  // emerald bolt green
 const float CHARGE_GLOW_STRENGTH = 0.55f;
+const float ELITE_TINT_PULSE = 0.1f;  // elite tint strength swing (sin(time*3))
 const vec3 HERO_FLASH_COLOR = vec3(0.8f, 0.1f, 0.1f);  // blood red hit flash on the hero
 const vec3 WARD_COLOR = vec3(0.35f, 0.65f, 1.0f);  // ward stone bubble: cool blue
 const float CLOAK_BODY_ALPHA = 0.15f;              // invisibility ghost: how much of the body still shows
@@ -521,6 +528,14 @@ void main()
             diffuse = min(diffuse + LAVA_UNDERGLOW_COLOR * underglow, vec3(1.0f));
         }
         out_color = texel * vec4(diffuse, 1.0f);
+        // Elite tint (see v_elite_strength): recolour towards the family tint, keeping the lit luminance, pulsing
+        if (v_elite_strength > 0.0f){
+            float lum = dot(out_color.rgb, vec3(0.3f, 0.59f, 0.11f));
+            float tintLum = max(dot(v_elite_tint, vec3(0.3f, 0.59f, 0.11f)), 0.01f);
+            vec3 tinted = min(v_elite_tint * (lum / tintLum), vec3(1.0f));
+            float strength = clamp(v_elite_strength + ELITE_TINT_PULSE * sin(time * 3.0f), 0.0f, 1.0f);
+            out_color.rgb = mix(out_color.rgb, tinted, strength);
+        }
         // Hit flash (characters only, see v_flash): mix towards white (monsters) or blood red (hero, v_flash_tint),
         // unaffected by darkness
         out_color.rgb = mix(out_color.rgb, mix(vec3(1.0f), HERO_FLASH_COLOR, v_flash_tint), v_flash);

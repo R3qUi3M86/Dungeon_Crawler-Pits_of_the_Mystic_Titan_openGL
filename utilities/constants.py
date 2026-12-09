@@ -129,9 +129,9 @@ NECROLIGHT_AMMO = [NECRO_SMALL_AMMO, NECRO_LARGE_AMMO]
 
 ###Consumable###
 QUARTZ_FLASK = "quartz flask"
-THUNDER_STONE = "thunder stone"              #shop only (gold-shop): a crowd-control shockwave
-WARD_STONE = "ward stone"                    #shop only: a bubble that absorbs 3 hits
-INVISIBILITY_ELIXIR = "invisibility elixir"  #shop only: a 15 s cloak
+THUNDER_STONE = "thunder stone"              #shop (gold-shop) or an elite's drop: a crowd-control shockwave
+WARD_STONE = "ward stone"                    #shop or elite drop: a bubble that absorbs 3 hits
+INVISIBILITY_ELIXIR = "invisibility elixir"  #shop or elite drop: a 15 s cloak
 
 CONSUMABLES = [QUARTZ_FLASK, THUNDER_STONE, WARD_STONE, INVISIBILITY_ELIXIR]  #also the mouse-wheel cycle order
 
@@ -141,7 +141,8 @@ LICH_EYE = "The Iron Lich Eye"
 KEYS = [LICH_EYE]
 
 ##Pickable items##
-PICKABLES = [QUARTZ_FLASK, GOLD_COINS, EMERALD_CROSSBOW, NECROLIGHT, EMERALD_CROSSBOW_BOLTS, EMERALD_CROSSBOW_QUIVER, NECRO_SMALL_AMMO, NECRO_LARGE_AMMO, LICH_EYE]
+PICKABLES = [QUARTZ_FLASK, GOLD_COINS, EMERALD_CROSSBOW, NECROLIGHT, EMERALD_CROSSBOW_BOLTS, EMERALD_CROSSBOW_QUIVER, NECRO_SMALL_AMMO, NECRO_LARGE_AMMO, LICH_EYE,
+             THUNDER_STONE, WARD_STONE, INVISIBILITY_ELIXIR]  #the last three: shop items, also dropped by elites
 
 ###Decorations###
 DECOR_ITEM = "decor item"

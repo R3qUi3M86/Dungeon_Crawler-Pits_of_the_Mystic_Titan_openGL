@@ -44,9 +44,9 @@ def get_array_texture(object_type=TYPE_TILE):
         sheet_index_map_array = [fighter_sheet_index_map, ettin_sheet_index_map, bishop_sheet_index_map, lich_sheet_index_map]
         sheet_cell_size_array = [fighter_sheet_cell_size, ettin_sheet_cell_size, bishop_sheet_cell_size, lich_sheet_cell_size]
     elif object_type == TYPE_ITEM:
-        img_array = [pickable_item_sprite_sheet, decor_item_sprite_sheet]
-        sheet_index_map_array = [pickable_item_index_map, decor_item_index_map]
-        sheet_cell_size_array = [pickable_item_sheet_cell_size, decor_item_sheet_cell_size]
+        img_array = [pickable_item_sprite_sheet, decor_item_sprite_sheet, consumable_pickup_sprite_sheet]
+        sheet_index_map_array = [pickable_item_index_map, decor_item_index_map, consumable_pickup_index_map]
+        sheet_cell_size_array = [pickable_item_sheet_cell_size, decor_item_sheet_cell_size, consumable_pickup_sheet_cell_size]
     elif object_type == TYPE_EFFECT:
         img_array = [portal_sprite_sheet, effects_sprite_sheet, slam_sprite_sheet]
         sheet_index_map_array = [portal_sheet_index_map, effects_sheet_index_map, slam_sheet_index_map]
@@ -77,7 +77,8 @@ def get_array_texture(object_type=TYPE_TILE):
             create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n])
 
     elif object_type == TYPE_ITEM:
-        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 128, 128, 53, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+        item_layers = sum(pickable_item_index_map) + sum(decor_item_index_map) + sum(consumable_pickup_index_map)
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, 128, 128, item_layers, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
         for n, img in enumerate(img_array):
             create_entity_texture(img, sheet_index_map_array[n], sheet_cell_size_array[n], size=[128,128])
 
