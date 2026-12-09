@@ -11,6 +11,7 @@ def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_ma
     damage = max(0, weapon.damage + damage_modifer)  #a negative run-stat bonus never heals
     hit_monsters = []
     hero = entity_manager.hero
+    hero.break_cloak()  #a swing that lands reveals the hero, also one started before drinking the elixir
 
     for character_sprite in entity_manager.far_proximity_character_list:
         if not (character_sprite.is_dead or character_sprite.is_overkilled or getattr(character_sprite, "is_sinking", False)):
@@ -56,6 +57,7 @@ def is_in_melee_arc(target, arc_margin, reach):
     return left_margin_angle > mouse_angle > right_margin_angle and util.elipses_intersect(hero.map_position,target.map_position,melee_range,target.size)
 
 def attack_monsters_with_ranged_weapon(weapon, damage_modifer):
+    entity_manager.hero.break_cloak()  #a shot reveals the hero (before the wake-up below)
     cursor_location = pygame.mouse.get_pos()
     angle = util.get_total_angle(player_position, cursor_location)
     launch_projectile(entity_manager.hero.tile_index, entity_manager.hero.map_position, angle, weapon, PLAYER, damage_modifer)
@@ -65,6 +67,7 @@ def attack_monsters_with_ranged_weapon(weapon, damage_modifer):
 def launch_alt_projectile(projectile_name, weapon, damage_mult):
     """Hero alt attack: launch a named projectile at the cursor, damage (weapon + ranged modifier) x damage_mult."""
     hero = entity_manager.hero
+    hero.break_cloak()  #the pierce shot (a charge released after drinking) and the black hole reveal the hero
     angle = util.get_total_angle(player_position, pygame.mouse.get_pos())
     damage = max(0, (weapon.damage + hero.ranged_damage_modifier) * damage_mult)
     new_projectile = Projectile(hero.tile_index, hero.map_position, damage, angle, projectile_name, PLAYER)

@@ -691,6 +691,8 @@ def clear_shop_selection():
 
 def use_shop_button(index):
     """An entry buys (if it can be bought; a faded one does nothing) and the screen stays; Leave fades out."""
+    if entering_game:
+        return  #already leaving (fading out): a click must not buy
     if index == len(shop_buttons) - 1:
         leave_shop()
     elif shop_enabled[index]:
@@ -701,6 +703,8 @@ def leave_shop():
     """Fade to black and leave menu() (no new run: settings.starting_new_game is not touched)."""
     global entering_game
 
+    if entering_game:
+        return  #a second Leave / ESC during the fade
     sound_player.play_menu_push_sound()
     fade_overlay.fading_out = True
     entering_game = True

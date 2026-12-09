@@ -5,7 +5,7 @@
 #(entity_manager.give_item_to_player). Imports only constants, so tools/check_shop.py can check it without the window.
 from utilities.constants import QUARTZ_FLASK, THUNDER_STONE, WARD_STONE, INVISIBILITY_ELIXIR,EMERALD_CROSSBOW, NECROLIGHT, EMERALD_CROSSBOW_QUIVER, NECRO_LARGE_AMMO, AMMOTYPES
 
-AMMO_CAP = 200  #mirrors the cap hard-coded in entity_manager.give_item_to_player: keep them in sync
+from utilities.constants import AMMO_CAP  #shared with entity_manager.give_item_to_player
 
 #Refusal reasons (can_buy)
 GOLD = "gold"       #not enough gold

@@ -249,4 +249,5 @@ THUNDER_CHAIN = 2            #a thunder-launched monster that hits another launc
 INVISIBILITY_SECONDS = 15    #invisibility elixir: how long the cloak lasts (it breaks earlier on attacks, pickups, contact...)
 SLAM_BLAST_RADIUS = (100, 55)  #map px (rx, ry): the Slam blast card hurts the other monsters this close to a slam
 STUN_BONUS_MULT = 1.5  #hero projectiles hitting a stunned monster
+AMMO_CAP = 200  #most ammo the hero carries per weapon (pickups and the gold shop)
 SECONDS_PER_FRAME = 0.01667  #t_ctrl.dt is about 1 per frame at 60 fps: timer += SECONDS_PER_FRAME * dt counts seconds

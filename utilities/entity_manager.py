@@ -16,6 +16,7 @@ shadow_build_seconds = 0.0  #last frame's light collection + shadow buffer build
 from utilities.instance_renderer import ADD
 from entities.level.level import *
 from entities.characters.monster import Monster
+from utilities import cutscene_manager  #after Monster: monster.py imports it first (circular with this module)
 from entities.characters.player import Hero, WARD_CHARGES
 from entities.effect import Effect, ThunderWave
 from entities.items.item import Item
@@ -1067,16 +1068,16 @@ def give_item_to_player(item, notify=True):
 
     if item.is_weapon:
         hero.ammo[item.NAME] += item.ammo
-        if hero.ammo[item.NAME] > 200:
-            hero.ammo[item.NAME] = 200
+        if hero.ammo[item.NAME] > AMMO_CAP:
+            hero.ammo[item.NAME] = AMMO_CAP
         if not hero.weapons[item.NAME]:
             hero.weapons[item.NAME] = item
             hero.apply_stats()  #run-stat modifiers taken before the pickup apply to the new weapon
     
     elif item.is_ammo:
         hero.ammo[item.ammo_type] += item.ammo
-        if hero.ammo[item.ammo_type] > 200:
-            hero.ammo[item.ammo_type] = 200
+        if hero.ammo[item.ammo_type] > AMMO_CAP:
+            hero.ammo[item.ammo_type] = AMMO_CAP
 
     elif item.is_consumable:
         if hero.selected_consumable == None:
@@ -1127,7 +1128,9 @@ def select_next_consumable(step, start=None):
 
 def can_use_selected_consumable():
     name = hero.selected_consumable
-    return name is not None and name in hero.consumables and hero.consumables[name].is_ready_to_use and hero.is_living
+    #not during the boss cutscene: attacks are blocked there too
+    return (name is not None and name in hero.consumables and hero.consumables[name].is_ready_to_use and hero.is_living
+            and not cutscene_manager.playing_cutscene)
 
 def use_consumable_of(name):
     """A consumable hotkey: select that type and use it if owned and ready; otherwise nothing happens."""
@@ -1213,7 +1216,7 @@ def thunder_stone():
         if not monster.is_living or monster.is_dead or monster.is_summoned or monster.is_sinking:
             continue
         if util.monster_has_line_of_sight(monster.map_position, max_travel_x=THUNDER_FLASH_SIGHT[0], max_travel_y=THUNDER_FLASH_SIGHT[1]):
-            if monster.monster_ai.is_idle:
+            if monster.monster_ai.is_idle or monster.monster_ai.is_searching:  #the flash shows them the hero
                 monster.monster_ai.is_waking_up = True
             monster.stun(THUNDER_FLASH_STUN_SECONDS)  #a longer stun already running is kept (stun takes the max)
     for projectile in far_proximity_projectile_list:

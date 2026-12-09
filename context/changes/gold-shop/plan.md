@@ -772,6 +772,37 @@ No saved data changes. `high_scores` stores only score numbers, so the meaning o
 - Slam / knockback: `entities/characters/monster.py:873-995`, `utilities/collision_manager.py:64-126`
 - Headless check pattern: `tools/check_upgrades.py`
 
+## Implementation addendum
+
+The build was play-tested and kept these deviations from the phases above (recorded at the implementation review, `reviews/impl-review.md`).
+
+**Shop**
+- Every stock entry has `visit_limit = None` (unlimited). This replaces the planned limits of 2/2/1/1/1/1. `check_shop.py` still checks the limit rule on a temporary limited entry.
+
+**Thunder stone (Phase 2–3)**
+- `THUNDER_RADIUS = (360, 198)`, not (220, 120).
+- Each monster in the ring is launched to the ring's edge plus `THUNDER_OVERSHOOT_PX`. `THUNDER_KNOCKBACK_PX` is used only for chained launches.
+- A flash stuns every monster with line of sight to the hero (`THUNDER_FLASH_STUN_SECONDS`) and wakes the idle ones.
+- Enemy projectiles in the ring are repelled (`Projectile.repel`).
+- Feedback: a `ThunderWave` refraction shockwave (effect 9, `entities/effect.py`, from a screen copy) and a trimmed, boosted thunder sound. These replace the planned SLAM_EFF and slam-blast sound.
+
+**Art**
+- The thunder stone and ward stone have their own icons in `images/ui/gui_consumables.png` (cells 6 and 7). This goes against "No new art". Only the invisibility elixir is still a recoloured flask (cell 8).
+
+**Ward bubble (Phase 3)**
+- Drawn on `shadowVAO` with `TYPE_SHADOW`, its centre 34 px above the hero's ground point (`WARD_TEMPLATE`), not on `charVAO` as type 1 at offset y = 0. The rest is as planned: procedural, unlit, effect 8, depth writes off, after the shadows.
+
+**Invisibility elixir (Phase 4)**
+- While the hero is visible, a searching monster also wakes when it is hit or touched. The waking-up timer resets after each wake-up.
+- A wake-up that ends while the hero is cloaked leaves the monster searching.
+- The floor exit breaks the cloak silently.
+- Hero attacks also break the cloak where they fire (`combat_manager` melee, ranged and alt-projectile functions), so a swing or charge started before drinking still reveals the hero.
+- Consumables can't be used during the boss cutscene.
+
+**Predator distortion (Phase 5)**
+- The screen texture and `capture_screen()` were built in Phase 3 for the thunder wave. It is copied while a wave plays or while the hero is cloaked.
+- No effect 10. The cloak strength rides in the hero instance's `model[3].z` (`v_cloak`), so it coexists with the dash trail. A `CLOAK_DISTORTION` constant injected into the shader picks the distortion or the ghost look.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.

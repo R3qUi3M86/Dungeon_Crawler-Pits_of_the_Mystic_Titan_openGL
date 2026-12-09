@@ -717,6 +717,8 @@ class Monster(pygame.sprite.Sprite):
             self.speed_vector = 0,0  #it has spotted the hero: a short beat, then it turns and chases
             self.monster_ai.increment_waking_up_timer()
             return
+        if self.monster_ai.is_using_ability:
+            return  #an ability started before the hero vanished (e.g. a teleport blur) owns the movement until it ends
         if not entity_manager.hero.is_cloaked():
             self.monster_ai.increment_los_emmision_timer()
         self.monster_ai.increment_direction_change_decision_timer()
@@ -726,17 +728,18 @@ class Monster(pygame.sprite.Sprite):
     def drop_aggro(self):
         """The hero drank the invisibility elixir: cancel the wind-up and attack and stop chasing. A monster that was
         awake starts searching (it wanders); an idle one stays idle and stops waking up."""
-        was_idle = self.monster_ai.is_idle  #read first: end_pathfinding / reset_obstacle_avoidance_flags set is_roaming
         self.is_preparing_attack = False
         self.monster_ai.attack_decision_timer = 0
         if self.is_attacking:
             self.interrupt_attack()
-        self.monster_ai.end_pathfinding()
-        self.monster_ai.reset_obstacle_avoidance_flags()
-        if was_idle:
+        if self.monster_ai.is_idle:
+            #no path or avoidance to drop; resetting them would set is_roaming, and an idle monster with is_roaming
+            #turns far more often (increment_direction_change_decision_timer), sweeping its sight cone
             self.monster_ai.is_waking_up = False
             self.monster_ai.waking_up_timer = 0
         else:
+            self.monster_ai.end_pathfinding()
+            self.monster_ai.reset_obstacle_avoidance_flags()
             self.monster_ai.is_searching = True
 
     def start_walking(self):

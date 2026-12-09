@@ -25,11 +25,15 @@ entry cutscene on level 4.
 - Python **3.10** (the bundled `venv/` was made with pyenv 3.10.9 and already has every dependency installed).
 - Run it from the repo root (asset paths are relative): `./venv/Scripts/python.exe main.py`
 - Checked 2026-12-02: it launches to the main menu with no errors.
-- Dependencies (`requirements.txt`): pygame 2.1.2, PyOpenGL 3.1.6, numpy 1.24.2, pyrr 0.10.3,
+- Dependencies (`requirements.txt`): pygame 2.1.3, PyOpenGL 3.1.6, numpy 1.24.2, pyrr 0.10.3,
   pathfinding 1.0.1, multipledispatch 0.6.0, six. Notes:
   - `requirements.txt` is **UTF-16 encoded** and **not tracked by git** (`.gitignore` has `*.txt`).
-    To rebuild a venv: `py -3.10 -m venv venv` and then install those pins. pygame 2.1.2 has no wheels
-    for newer Pythons, so on a newer Python you would have to bump the versions.
+    To rebuild a venv: `py -3.10 -m venv venv` and then install those pins. On a newer Python you would
+    have to bump the versions.
+  - **Don't go back to pygame 2.1.2.** It reads a str file path after freeing it (`pygame.image.load('...')`,
+    `pygame.mixer.Sound('...')`), so about 1 launch in 4 died silently at startup with an access violation.
+    2.1.3 fixes it. Native crashes and uncaught exceptions are written to `crash.log` (faulthandler, top of
+    `main.py`).
 - Window: 1280x720, OpenGL context created in `settings.py` at import time (importing almost any module
   opens the window, because `settings` is imported everywhere).
 - `main.py:start_new_game` currently loads `level_painter.test_map` (a debug map), not `levels[0]`.
