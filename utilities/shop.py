@@ -3,7 +3,7 @@
 #now), ammo needs its weapon and stops at the ammo cap.
 #Pure logic on plain values (gold, bought counts, owned weapons, ammo): it grants nothing itself, main.py does
 #(entity_manager.give_item_to_player). Imports only constants, so tools/check_shop.py can check it without the window.
-from utilities.constants import QUARTZ_FLASK, THUNDER_STONE, EMERALD_CROSSBOW, NECROLIGHT, EMERALD_CROSSBOW_QUIVER, NECRO_LARGE_AMMO, AMMOTYPES
+from utilities.constants import QUARTZ_FLASK, THUNDER_STONE, WARD_STONE, EMERALD_CROSSBOW, NECROLIGHT, EMERALD_CROSSBOW_QUIVER, NECRO_LARGE_AMMO, AMMOTYPES
 
 AMMO_CAP = 200  #mirrors the cap hard-coded in entity_manager.give_item_to_player: keep them in sync
 
@@ -33,6 +33,7 @@ class ShopItem:
 STOCK = [
     ShopItem("quartz_flask", "Quartz flask", 40, None, (QUARTZ_FLASK, 1)),
     ShopItem("thunder_stone", "Thunder stone", 60, None, (THUNDER_STONE, 1)),
+    ShopItem("ward_stone", "Ward stone", 70, None, (WARD_STONE, 1)),
     ShopItem("bolt_bundle", "Bolt bundle", 60, None, (EMERALD_CROSSBOW_QUIVER, 10), needs_weapon=EMERALD_CROSSBOW),
     ShopItem("rune_pouch", "Rune pouch", 45, None, (NECRO_LARGE_AMMO, 15), needs_weapon=NECROLIGHT),
 ]

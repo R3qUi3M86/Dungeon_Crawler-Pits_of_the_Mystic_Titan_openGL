@@ -563,6 +563,8 @@ def draw_sprites():
     instance_renderer.render_effects()
     instance_renderer.render_projectiles()
     instance_renderer.render_shadows()
+    instance_renderer.render_ward()
+    instance_renderer.render_thunder_waves()  #last: refracts everything drawn above
            
 def draw_gui():
     glUseProgram(shader.gui_shader)

@@ -15,14 +15,23 @@ ambient_sound_timer = 0
 pygame.mixer.pre_init(48000, -16, 1, 512)
 pygame.mixer.init()
 
-def load_boosted_sound(path, gain):
+SOUND_TRIM_FADE_SECONDS = 0.005  #fade-in after a trimmed start, so the cut never clicks
+
+def load_boosted_sound(path, gain, start_seconds=0.0):
     """Load a recording that is quiet next to the rest and amplify its samples by `gain` (in memory, the file is left
     alone). Peaks are soft-limited (tanh), so a boost never clips harshly. The Sound volume can't do this: it tops
-    out at 1.0, which the SFX volume alone already reaches from about 0.4 up."""
+    out at 1.0, which the SFX volume alone already reaches from about 0.4 up. start_seconds: cut the recording's
+    lead-in, so its hit lands when the sound starts."""
     sound = pygame.mixer.Sound(path)
     samples = pygame.sndarray.array(sound)
     peak = np.iinfo(samples.dtype).max
     boosted = np.tanh(samples.astype(np.float32) / peak * gain) * peak
+    if start_seconds > 0:
+        rate = pygame.mixer.get_init()[0]
+        boosted = boosted[int(start_seconds * rate):]
+        fade = min(int(SOUND_TRIM_FADE_SECONDS * rate), len(boosted))
+        ramp = np.linspace(0.0, 1.0, fade, dtype=np.float32)
+        boosted[:fade] *= ramp.reshape((-1,) + (1,) * (boosted.ndim - 1))
     return pygame.sndarray.make_sound(boosted.astype(samples.dtype))
 
 ###Music
@@ -120,6 +129,15 @@ black_hole_collapse_sound = pygame.mixer.Sound('sounds/heretic/SORDEXP.WAV')
 slam_impact_sound = pygame.mixer.Sound('sounds/attack/hit/MUMPUN5.wav')
 slam_blast_sound = pygame.mixer.Sound('sounds/attack/hit/IMPACT3.wav')
 
+#Ward stone: the bubble absorbing a hit. Its own boosted copy of the spike ball hit: it always plays on top of the
+#attacker's hit sound (a monster's melee hit at the same instant would mask the plain recording) and never cuts off
+#a Lich spike ball
+ward_absorb_sound = load_boosted_sound('sounds/attack/hit/SPIKED_BALL.wav', 2)
+#Thunder stone: a 4 s thunder clap and rumble. Its peaks are near full scale but the rumble is quiet (rms 0.13 vs ~0.24
+#for a hit): boosted (soft-limited) to about the ward absorb's loudness. The strike lands 0.385 s in: the lead-in
+#crackle is cut so it hits with the flash
+thunder_stone_sound = load_boosted_sound('sounds/ambient/raw/THNDR1.WAV', 4, start_seconds=0.36)
+
 #Narrator
 game_too_long_sound = pygame.mixer.Sound('sounds/narrator/GAME1.wav')
 ready_to_die_sound = pygame.mixer.Sound('sounds/narrator/READY1.wav')
@@ -151,7 +169,7 @@ all_sounds = [menu_select, menu_push, menu_new_game,
               bishop_noise1_sound,bishop_noise2_sound,bishop_pain_sound,bishop_death_sound,bishop_overkill_sound,bishop_atkprep_sound,bishop_tele_blur_sound,
               lich_noise1_sound, lich_noise2_sound, lich_pain_sound, lich_death_sound,
               portal_open_sound, spell_chant_sound, puzzle_solved_sound, hmm_sound,
-              black_hole_open_sound, black_hole_hum_sound, black_hole_absorb_sound, black_hole_collapse_sound, slam_impact_sound, slam_blast_sound,
+              black_hole_open_sound, black_hole_hum_sound, black_hole_absorb_sound, black_hole_collapse_sound, slam_impact_sound, slam_blast_sound, ward_absorb_sound, thunder_stone_sound,
               game_too_long_sound, ready_to_die_sound,
               water_drop1_sound, water_drop2_sound, rocks1_sound, rocks2_sound, lava1_sound, lava2_sound]
 
@@ -249,6 +267,14 @@ def play_black_hole_collapse_sound(fed):
 def play_slam_impact_sound():
     slam_impact_sound.stop()
     slam_impact_sound.play()
+
+def play_ward_absorb_sound():
+    ward_absorb_sound.stop()
+    ward_absorb_sound.play()  #a heavy crack: the ward bubble absorbing a hit
+
+def play_thunder_stone_sound():
+    thunder_stone_sound.stop()
+    thunder_stone_sound.play()
 
 def play_slam_blast_sound():
     slam_blast_sound.stop()

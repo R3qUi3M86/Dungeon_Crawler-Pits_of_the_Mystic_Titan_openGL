@@ -797,37 +797,37 @@ No saved data changes. `high_scores` stores only score numbers, so the meaning o
 
 #### Automated
 
-- [x] 2.1 `tools/check_shop.py` passes
-- [x] 2.2 `tools/check_upgrades.py` passes
-- [x] 2.3 Touched modules compile
+- [x] 2.1 `tools/check_shop.py` passes — ae99e02
+- [x] 2.2 `tools/check_upgrades.py` passes — ae99e02
+- [x] 2.3 Touched modules compile — ae99e02
 
 #### Manual
 
-- [x] 2.4 Wheel cycles the HUD icon both ways; SPACE uses the shown one
-- [x] 2.5 H/Q select and use their type; hotkeys for unowned types do nothing
-- [x] 2.6 Using the last of a type moves the selection to the next owned type
-- [x] 2.7 J toggles shadows; H doesn't
-- [x] 2.8 Thunder stone launches, chains 2 links then stops, slams into walls, breaks vases
-- [x] 2.9 Normal heavy hits still give a light push to a struck monster
-- [x] 2.10 Iron Lich barely moves under the thunder stone
-- [x] 2.11 New icons look distinct from the flask
+- [x] 2.4 Wheel cycles the HUD icon both ways; SPACE uses the shown one — ae99e02
+- [x] 2.5 H/Q select and use their type; hotkeys for unowned types do nothing — ae99e02
+- [x] 2.6 Using the last of a type moves the selection to the next owned type — ae99e02
+- [x] 2.7 J toggles shadows; H doesn't — ae99e02
+- [x] 2.8 Thunder stone launches, chains 2 links then stops, slams into walls, breaks vases — ae99e02
+- [x] 2.9 Normal heavy hits still give a light push to a struck monster — ae99e02
+- [x] 2.10 Iron Lich barely moves under the thunder stone — ae99e02
+- [x] 2.11 New icons look distinct from the flask — ae99e02
 
 ### Phase 3: Ward stone
 
 #### Automated
 
-- [ ] 3.1 `tools/check_shop.py` passes
-- [ ] 3.2 Touched modules compile
+- [x] 3.1 `tools/check_shop.py` passes
+- [x] 3.2 Touched modules compile
 
 #### Manual
 
-- [ ] 3.3 Game starts with no shader compile error
-- [ ] 3.4 Bubble absorbs 3 Ettin hits without HP loss or stagger; the 4th hurts
-- [ ] 3.5 Missiles and Lich spells absorbed
-- [ ] 3.6 Own black-hole collapse and necrolight splash go through the ward
-- [ ] 3.7 Ward charges carry across a floor transition
-- [ ] 3.8 Bubble reads well around the hero; walls in front cover it acceptably
-- [ ] 3.9 Pressing E again refills to 3
+- [x] 3.3 Game starts with no shader compile error
+- [x] 3.4 Bubble absorbs 3 Ettin hits without HP loss or stagger; the 4th hurts
+- [x] 3.5 Missiles and Lich spells absorbed
+- [x] 3.6 Own black-hole collapse and necrolight splash go through the ward
+- [x] 3.7 Ward charges carry across a floor transition
+- [x] 3.8 Bubble reads well around the hero; walls in front cover it acceptably
+- [x] 3.9 Pressing E again refills to 3
 
 ### Phase 4: Invisibility elixir: gameplay and ghost look
 

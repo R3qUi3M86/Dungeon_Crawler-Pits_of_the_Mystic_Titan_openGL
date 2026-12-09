@@ -99,6 +99,34 @@ SILHOUETTE_EFFECT = 2              #effect_params.w marking a character silhouet
 MIN_SILHOUETTE_OPACITY = 0.01
 SILHOUETTE_TIP_FADE = 0.7          #how much of a silhouette's opacity is gone at its tip (0 = uniform, 1 = fades to nothing)
 
+###WARD BUBBLE (ward stone): one procedural instance around the hero, drawn after the shadows (render_ward)
+WARD_EFFECT = 8                    #effect_params.w: the procedural bubble (shader.py)
+WARD_BUBBLE_SIZE = (96, 104)       #px: the bubble's width and height around the hero's body
+WARD_BUBBLE_LIFT = 34              #px: the bubble's centre above the hero's ground point (about mid-body)
+WARD_DEPTH_OFFSET = 0.5            #just in front of the hero: the hero shows through it, walls in front still cover it
+#Instance template (shadow VAO, no texture): depth 6, centre x/y 7-8, scale w/h 15-16, strength 27, flash 28
+WARD_TEMPLATE = [0, 0, 0, 1, 0, 0, 0,
+                 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+                 0, 0, TYPE_SHADOW, 0, 0, 0, 0, WARD_EFFECT]
+ward_inst_buffer = None
+ward_inst_arr_len = 0
+
+###THUNDER WAVE (thunder stone): one procedural instance per wave, drawn last from a copy of the screen
+THUNDER_WAVE_EFFECT = 9            #effect_params.w: the refracting shockwave + flash (shader.py)
+THUNDER_WAVE_MARGIN = 1.25         #the quad reaches past the ring's edge, so the band can run out of it
+#Instance template (shadow VAO, no texture): centre x/y in the colour rg 0-1 (world px, for the shader's radial
+#direction), centre 7-8, scale w/h 15-16, progress 27, flash 28, ring radius px 29
+THUNDER_WAVE_TEMPLATE = [0, 0, 0, 1, 0, 0, 0,
+                         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+                         0, 0, TYPE_SHADOW, 0, 0, 0, 0, THUNDER_WAVE_EFFECT]
+thunder_wave_inst_buffer = None
+thunder_wave_inst_arr_len = 0
+
+###SCREEN TEXTURE: a copy of the finished world frame on texture unit 1 (fragment_src1 screenTex), for effects that
+#refract what is behind them. Copied only while such an effect plays. Everything else binds on unit 0 and assumes it:
+#capture_screen restores the active unit.
+SCREEN_TEXTURE_UNIT = 1
+
 #Quad buffer bindings and common atrib pointers
 for i, objectVAO in enumerate(VAOlist):
     glBindVertexArray(objectVAO)
@@ -119,6 +147,27 @@ for i, objectVAO in enumerate(VAOlist):
 
 
 black_hole_texture = get_black_hole_texture()  #open black holes draw from their own art array (render_projectiles)
+
+def create_screen_texture():
+    texture = glGenTextures(1)
+    glActiveTexture(GL_TEXTURE0 + SCREEN_TEXTURE_UNIT)
+    glBindTexture(GL_TEXTURE_2D, texture)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, screen_width, screen_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, None)
+    glActiveTexture(GL_TEXTURE0)
+    return texture
+
+screen_texture = create_screen_texture()  #allocated once
+
+def capture_screen():
+    """Copy the back buffer (the world drawn so far this frame) into screen_texture."""
+    glActiveTexture(GL_TEXTURE0 + SCREEN_TEXTURE_UNIT)
+    glBindTexture(GL_TEXTURE_2D, screen_texture)
+    glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, screen_width, screen_height)
+    glActiveTexture(GL_TEXTURE0)
 
 ###Lights
 def set_lights():
@@ -470,6 +519,48 @@ def generate_silhouette_instance_buffer(character_sprites):
     silhouette_inst_arr_len = len(buffer) // 31
     silhouette_inst_buffer = np.array(buffer, np.float32)
 
+#Ward bubble
+def generate_ward_instance_buffer(hero, charges_max):
+    """The ward stone bubble while the hero holds charges: .x strength (charges left / max, the fill thins as they
+    drop), .y the absorb flash 0..1."""
+    global ward_inst_buffer
+    global ward_inst_arr_len
+
+    if hero.ward_charges <= 0 or not hero.is_living:
+        ward_inst_arr_len = 0
+        return
+    x, y = hero.map_position
+    instance = list(WARD_TEMPLATE)
+    instance[6] = 10000 - y + WARD_DEPTH_OFFSET
+    instance[7], instance[8] = x, y + WARD_BUBBLE_LIFT
+    instance[15], instance[16] = WARD_BUBBLE_SIZE
+    instance[27] = hero.ward_charges / charges_max
+    instance[28] = hero.ward_flash
+    ward_inst_buffer = np.array(instance, np.float32)
+    ward_inst_arr_len = 1
+
+#Thunder waves
+def generate_thunder_wave_instance_buffer(waves):
+    global thunder_wave_inst_buffer
+    global thunder_wave_inst_arr_len
+
+    thunder_wave_inst_arr_len = len(waves)
+    if not waves:
+        return
+    buffer = []
+    for wave in waves:
+        x, y = wave.map_position
+        instance = list(THUNDER_WAVE_TEMPLATE)
+        instance[0], instance[1] = x, y
+        instance[7], instance[8] = x, y
+        instance[15] = 2 * wave.radius * THUNDER_WAVE_MARGIN
+        instance[16] = 2 * wave.radius * lighting.GROUND_SQUASH * THUNDER_WAVE_MARGIN
+        instance[27] = wave.progress()
+        instance[28] = wave.flash()
+        instance[29] = wave.radius
+        buffer += instance
+    thunder_wave_inst_buffer = np.array(buffer, np.float32)
+
 ###Atrib pointers
 def bind_atrib_pointers():
     glVertexAttribPointer(2, 4, GL_FLOAT, GL_FALSE, 124, ctypes.c_void_p(0))
@@ -540,6 +631,38 @@ def render_projectiles():
         bind_atrib_pointers()
         glBindTexture(GL_TEXTURE_2D_ARRAY, black_hole_texture)
         glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, black_hole_inst_arr_len)
+
+def render_ward():
+    """The ward bubble, translucent over the hero: depth test on (walls in front cover it), depth writes off."""
+    if not ward_inst_arr_len:
+        return
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0)
+    glDepthMask(GL_FALSE)
+    try:
+        glBindVertexArray(shadowVAO)
+        glBufferData(GL_ARRAY_BUFFER, ward_inst_buffer.nbytes, ward_inst_buffer, GL_STATIC_DRAW)
+        bind_atrib_pointers()
+        glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, ward_inst_arr_len)
+    finally:
+        glDepthMask(GL_TRUE)
+
+def render_thunder_waves():
+    """Last in the world pass: copy the screen, then draw each wave from the copy (it replaces the pixels it covers:
+    refracted in its band, brightened by the flash). No depth test: the wave bends everything, walls in front too."""
+    if not thunder_wave_inst_arr_len:
+        return
+    capture_screen()
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0)
+    glDisable(GL_DEPTH_TEST)
+    try:
+        glBindVertexArray(shadowVAO)
+        glBufferData(GL_ARRAY_BUFFER, thunder_wave_inst_buffer.nbytes, thunder_wave_inst_buffer, GL_STATIC_DRAW)
+        bind_atrib_pointers()
+        glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, thunder_wave_inst_arr_len)
+    finally:
+        glEnable(GL_DEPTH_TEST)
 
 def render_shadows():
     """Silhouettes, then ovals. Draw after all entities with depth writes off: each shadow sits just behind its caster's depth, so the

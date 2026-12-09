@@ -16,8 +16,8 @@ shadow_build_seconds = 0.0  #last frame's light collection + shadow buffer build
 from utilities.instance_renderer import ADD
 from entities.level.level import *
 from entities.characters.monster import Monster
-from entities.characters.player import Hero
-from entities.effect import Effect
+from entities.characters.player import Hero, WARD_CHARGES
+from entities.effect import Effect, ThunderWave
 from entities.items.item import Item
 from utilities.gui_manager import GuiManager
 from utilities.profile import profile
@@ -47,6 +47,7 @@ far_proximity_entity_matrix = [[[]]]
 
 #Lists
 effect_list = []
+thunder_waves = []  #thunder stone shockwaves playing (entities/effect.py ThunderWave)
 far_proximity_character_list = [] #For faster collision type handling
 far_proximity_item_list = [] #For faster collision type handling
 far_proximity_projectile_list = [] #For faster collision type handling
@@ -63,6 +64,7 @@ def clear_all_lists():
     global all_monsters
     global boss
     global effect_list
+    global thunder_waves
     global far_proximity_character_list
     global far_proximity_item_list
     global far_proximity_projectile_list
@@ -74,6 +76,7 @@ def clear_all_lists():
     usable_objects = []
     all_monsters = []
     effect_list = []
+    thunder_waves = []
     far_proximity_character_list = []
     far_proximity_item_list = []
     far_proximity_projectile_list = []
@@ -367,6 +370,11 @@ def update_all_objects_in_far_proximity():
         if effect in effect_list:
             effect.update()    
 
+    for wave in list(thunder_waves):
+        wave.update()
+        if wave.is_done():
+            thunder_waves.remove(wave)
+
     # @profile
     def update_projectiles():
         render_projectile_list = []
@@ -381,12 +389,14 @@ def update_all_objects_in_far_proximity():
 
     global shadow_build_seconds
     shadow_build_start = time.perf_counter()
-    lighting.collect(hero, render_char_list, far_proximity_item_list, render_projectile_list, effect_list)
+    lighting.collect(hero, render_char_list, far_proximity_item_list, render_projectile_list, effect_list + thunder_waves)
     instance_renderer.generate_shadow_instance_buffer(render_char_list, far_proximity_item_list)
     instance_renderer.generate_silhouette_instance_buffer(render_char_list)
     shadow_build_seconds = time.perf_counter() - shadow_build_start
 
     instance_renderer.generate_character_instance_buffer(render_char_list)
+    instance_renderer.generate_ward_instance_buffer(hero, WARD_CHARGES)
+    instance_renderer.generate_thunder_wave_instance_buffer(thunder_waves)
     instance_renderer.generate_item_instance_buffer(far_proximity_item_list)
     instance_renderer.generate_effect_instance_buffer(effect_list)
     instance_renderer.generate_projectile_instance_buffer(render_projectile_list)
@@ -1153,15 +1163,23 @@ def apply_consumable_effect(item):
             hero.health = hero.maxhealth
     elif item.NAME is THUNDER_STONE:
         thunder_stone()
+    elif item.NAME is WARD_STONE:
+        hero.raise_ward()
+
+#The thunder flash's sight range (map px along x and y): a whole screen each way, past the half screen monsters use to
+#spot the hero, so every updated monster that has a clear line to the hero sees it. Kept here, not in constants:
+#constants must import without the window (screen size) for the headless checks
+THUNDER_FLASH_SIGHT = (screen_width, screen_height)
 
 def thunder_stone():
     """A shockwave from the hero: every monster in the THUNDER_RADIUS ground ellipse takes THUNDER_DAMAGE and is launched
     heavily away from the hero to the ring's edge plus THUNDER_OVERSHOOT_PX (so the near ones fly further, catch up with
-    the ones further out and hit them), carrying THUNDER_CHAIN links (a chained flier that hits another monster launches it
+    the ones further out and hit them), carrying THUNDER_CHAIN links. The flash stuns every monster with line of sight
+    to the hero for THUNDER_FLASH_STUN_SECONDS (the Iron Lich can't be stunned) and wakes the idle ones (a chained flier that hits another monster launches it
     heavily too, see collision_manager.knocked_back_monster_vs_monster). Enemy projectiles in flight in the ring are
     turned to fly away from the hero. Vases in the ring smash. Never the hero."""
-    effect_list.append(Effect(hero.tile_index, SLAM_EFF, hero.map_position, scale=THUNDER_RADIUS[0] / SLAM_BLAST_RADIUS[0]))
-    sound_player.play_slam_blast_sound()
+    thunder_waves.append(ThunderWave(hero.map_position, THUNDER_RADIUS[0]))
+    sound_player.play_thunder_stone_sound()
     feedback.shake(feedback.SHAKE_KILL)
     rx, ry = THUNDER_RADIUS
     for monster in list(far_proximity_character_list):
@@ -1180,6 +1198,13 @@ def thunder_stone():
         launch_px = max(edge_distance - ground_distance, 0) + THUNDER_OVERSHOOT_PX
         monster.take_damage(THUNDER_DAMAGE, heavy=True)
         monster.apply_knockback((offset_x, offset_y), launch_px, True, chain=THUNDER_CHAIN)  #a killed body flies too
+    for monster in list(far_proximity_character_list):
+        if not monster.is_living or monster.is_dead or monster.is_summoned or monster.is_sinking:
+            continue
+        if util.monster_has_line_of_sight(monster.map_position, max_travel_x=THUNDER_FLASH_SIGHT[0], max_travel_y=THUNDER_FLASH_SIGHT[1]):
+            if monster.monster_ai.is_idle:
+                monster.monster_ai.is_waking_up = True
+            monster.stun(THUNDER_FLASH_STUN_SECONDS)  #a longer stun already running is kept (stun takes the max)
     for projectile in far_proximity_projectile_list:
         if (projectile.launched_by == PLAYER or projectile.has_impacted or projectile.is_disintegrating
                 or projectile.is_destroyed or projectile.is_black_hole):

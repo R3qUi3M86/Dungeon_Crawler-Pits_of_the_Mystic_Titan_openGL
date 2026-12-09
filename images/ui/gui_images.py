@@ -10,12 +10,11 @@ gui_boss_hp_bar   = pygame.image.load("images/ui/gui_boss_hp_bar.png").convert_a
 gui_inf_sign      = pygame.image.load("images/ui/infinity.png").convert_alpha()
 gui_dmg_overlay   = pygame.image.load("images/ui/damage_overlay.png").convert_alpha()
 
-#The sheet: cell 0 blank, 1-4 ready sparkle, 5 quartz flask, 6 thunder stone. Ward stone and invisibility elixir have no
-#art of their own yet: their HUD icons are the flask cell with its colour channels rearranged, appended after the sheet
-#as cells 7, 8 (gui/gui_consumable.py CONS_TEX0)
+#The sheet: cell 0 blank, 1-4 ready sparkle, 5 quartz flask, 6 thunder stone, 7 ward stone. The invisibility elixir has
+#no art of its own yet: its HUD icon is the flask cell with its colour channels rearranged, appended after the sheet as
+#cell 8 (gui/gui_consumable.py CONS_TEX0)
 GUI_FLASK_CELL = (175, 0, 35, 35)
-GUI_RECOLOURED_FLASKS = [(2, 1, 0),   #ward stone: blue (new r, g, b = old b, g, r; the flask is red)
-                         (1, 0, 2)]   #invisibility elixir: green
+GUI_RECOLOURED_FLASKS = [(1, 0, 2)]   #invisibility elixir: green (new r, g, b = old g, r, b; the flask is red)
 
 def recolour(surface, channel_order):
     """A copy of `surface` whose r, g, b are the old channels at these indices (alpha kept)."""
@@ -43,7 +42,7 @@ gui_player_hp_bar_cell_size = [654,35]
 gui_boss_hp_bar_cell_size = [734, 46]
 
 gui_weapons_index_map = [3]
-gui_consumables_index_map = [9]  #7 cells of the sheet + the 2 recoloured flasks below
+gui_consumables_index_map = [9]  #8 cells of the sheet + the recoloured flask below
 gui_weap_cons_index_map = [2]
 gui_player_hp_bar_index_map = [1, 1, 1, 1]
 gui_boss_hp_bar_index_map = [1, 1, 1]

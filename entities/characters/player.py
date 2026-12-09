@@ -25,6 +25,10 @@ IMAGE_DISPLAY_CORRECTION = 8 + 64
 
 scale_vector = [256, 256, 1, 1]
 
+#Ward stone (gold-shop): a bubble that absorbs the next hits from monsters, no timer, kept across floors
+WARD_CHARGES = 3
+WARD_FLASH_SECONDS = 0.35  #the bubble brightens for this long when it absorbs a hit (or is raised)
+
 #Dash (right mouse, sword only): a short burst of movement, no invulnerability (hits and projectiles land during it);
 #monsters and walls stop it
 DASH_SPEED = 10.5         #px per frame at 60 fps, about 3x run speed (y is squashed by GROUND_SQUASH_Y)
@@ -191,6 +195,8 @@ class Hero(pygame.sprite.Sprite):
         self.ammo = {SWORD:0, EMERALD_CROSSBOW:0, NECROLIGHT:0}
         self.currency = {GOLD_COINS:0}
         self.upgrade_stacks = {}  #floor upgrade card id -> stacks taken this run (utilities/upgrades.py)
+        self.ward_charges = 0      #ward stone: hits from monsters it still absorbs (0 = no bubble)
+        self.ward_flash = 0.0      #1 when the bubble absorbs a hit or is raised, fades over WARD_FLASH_SECONDS
 
         #Movement
         self.speed = HERO_BASE_SPEED
@@ -282,6 +288,7 @@ class Hero(pygame.sprite.Sprite):
     #Update functions
     def update(self):
         self.increment_all_items_cooldown()
+        self.update_ward()
         self.update_dash()
         self.update_charge()
         self.update_combo()
@@ -830,8 +837,17 @@ class Hero(pygame.sprite.Sprite):
         self.end_swing_visuals()
 
     #Combat functions
-    def take_damage(self, damage):
+    def take_damage(self, damage, from_monster=True):
+        """from_monster: False for the hero's own damage (black hole collapse, necrolight splash), which the ward
+        stone lets through."""
         if self.is_invulnerable():
+            return
+        if from_monster and self.ward_charges > 0:
+            #the ward absorbs the hit: no health loss, no pain stagger, the combo goes on (a push that comes with the
+            #hit is applied by the caller as usual)
+            self.ward_charges -= 1
+            self.ward_flash = 1.0
+            sound_player.play_ward_absorb_sound()
             return
         self.health -= damage
         self.has_taken_damage = True
@@ -857,6 +873,16 @@ class Hero(pygame.sprite.Sprite):
                 self.is_living = False
                 self.is_dying = False
                 self.is_overkilled = True
+
+    #Ward stone
+    def raise_ward(self):
+        """Using a ward stone: the bubble absorbs the next WARD_CHARGES hits (another stone refills it, never stacks)."""
+        self.ward_charges = WARD_CHARGES
+        self.ward_flash = 1.0
+
+    def update_ward(self):
+        if self.ward_flash > 0:
+            self.ward_flash = max(self.ward_flash - SECONDS_PER_FRAME * t_ctrl.dt / WARD_FLASH_SECONDS, 0.0)
 
     def increment_all_items_cooldown(self):
         for weapon_name in self.weapons:

@@ -30,10 +30,40 @@ PORTAL_FLICKER = 0.06          #random +- share per frame
 
 scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
 
+#Thunder stone visual (ThunderWave): a bright flash at the hero and a shockwave band that refracts the screen behind it
+#(shader effect 9, instance_renderer.render_thunder_waves), expanding out to the stone's ring
+THUNDER_WAVE_SECONDS = 0.55   #the band's travel from the hero to the ring's edge
+THUNDER_FLASH_SECONDS = 0.28  #the white flash at the centre
+THUNDER_LIGHT = (640, 3.2, (1.0, 0.95, 0.78), 70)  #radius px, peak intensity, colour, height: lights the room for a moment
+THUNDER_LIGHT_SECONDS = 0.5
+
+class ThunderWave:
+    """Not an Effect (no sprite): its own list in entity_manager (thunder_waves), drawn after the world from a copy of
+    the screen. A light source while it lasts (lighting.collect reads it with the effects)."""
+    def __init__(self, map_pos, radius):
+        self.map_position = map_pos
+        self.radius = radius          #ring edge, ground px (the ellipse's rx)
+        self.age = 0.0
+        self.is_light_source = True
+        self.light_radius, self.light_base_intensity, self.light_color, self.light_height = THUNDER_LIGHT
+        self.light_intensity = self.light_base_intensity
+
+    def update(self):
+        self.age += SECONDS_PER_FRAME * t_ctrl.dt
+        self.light_intensity = self.light_base_intensity * max(1 - self.age / THUNDER_LIGHT_SECONDS, 0) ** 2
+
+    def progress(self):
+        return min(self.age / THUNDER_WAVE_SECONDS, 1.0)
+
+    def flash(self):
+        return max(1 - self.age / THUNDER_FLASH_SECONDS, 0.0)
+
+    def is_done(self):
+        return self.age >= THUNDER_WAVE_SECONDS
+
 class Effect(pygame.sprite.Sprite):
-    def __init__(self, tile_index, name, map_pos=None, scale=1.0):
-        """map_pos: where it plays (default: the centre of the tile at tile_index). scale: size multiplier of the
-        sprite (and its light), e.g. the thunder stone's big slam ring."""
+    def __init__(self, tile_index, name, map_pos=None):
+        """map_pos: where it plays (default: the centre of the tile at tile_index)."""
         super().__init__()
         ###Constants###
         self.NAME = name
@@ -69,15 +99,13 @@ class Effect(pygame.sprite.Sprite):
         self.anim_texture_index = 0
         self.alpha_thresh = 0
         self.z_offset = EFFECT_Z_OFFSET.get(self.NAME, 1)
-        #the quad hangs from its bottom edge, so the display correction grows with the scale too
-        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION*scale),0]))
-        self.model = pyrr.matrix44.multiply(pyrr.matrix44.create_from_scale(pyrr.Vector3([256*scale, 256*scale, 1])), self.translation_matrix).flatten()
+        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0]))
+        self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
 
         ### Lights ###
         self.is_light_source = self.NAME in EFFECT_LIGHT_DICT
         if self.is_light_source:
             self.light_radius, self.light_base_intensity, self.light_color, self.light_height = EFFECT_LIGHT_DICT[self.NAME]
-            self.light_radius *= scale
             self.light_intensity = 0
 
     #Updates

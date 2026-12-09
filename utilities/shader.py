@@ -142,10 +142,16 @@ uniform vec4 lightPosRadiusHeight[100];  // ground x, ground y, radius, height a
 uniform vec4 lightColorIntensity[100];   // r, g, b, intensity
 uniform int lightingEnabled;
 uniform float time;  // seconds, animates the lava surface
+uniform sampler2D screenTex;  // texture unit 1: a copy of the world frame (instance_renderer.capture_screen), for refraction
 
 const vec3 CHARGE_GLOW_COLOR = vec3(0.45f, 1.0f, 0.5f);  // emerald bolt green
 const float CHARGE_GLOW_STRENGTH = 0.55f;
 const vec3 HERO_FLASH_COLOR = vec3(0.8f, 0.1f, 0.1f);  // blood red hit flash on the hero
+const vec3 WARD_COLOR = vec3(0.35f, 0.65f, 1.0f);  // ward stone bubble: cool blue
+const vec2 SCREEN_SIZE = __SCREEN_SIZE__;          // filled from settings: screenTex covers the whole window
+const vec3 THUNDER_GLOW_COLOR = vec3(1.0f, 0.93f, 0.7f);
+const float THUNDER_WARP_PX = 26.0f;    // how far the shockwave band pushes the picture behind it, at the start
+const float THUNDER_BAND = 0.13f;       // the band's half width, as a share of the ring radius
 // Black hole (effect 7): the art disc spun and laid on the floor, opening / collapse frames, see blackHole()
 const float BLACK_HOLE_RADIUS_UV = 0.9f;          // disc radius at full strength, in quad-centred units (1 = quad edge)
 const float BLACK_HOLE_CORE = 0.3f;               // event horizon (black), as a fraction of the disc radius
@@ -385,6 +391,53 @@ void main()
             return;
         }
 
+        // Thunder stone wave (effect 9): replaces its pixels with the screen copy, refracted outward along a band that
+        // runs from the centre to the ring's edge, plus a bright flash at the centre. v_color.rg: centre (world px);
+        // effect_params .x progress 0..1, .y flash 0..1, .z ring radius px (the ring is a ground circle: squashed in y)
+        if (effectNo == 9){
+            vec2 fromCentre = crnt_pos.xy - v_color.rg;
+            float r = length(vec2(fromCentre.x, fromCentre.y / GROUND_SQUASH)) / effect_params[2];
+            float progress = effect_params[0];
+            float front = 1.0f - (1.0f - progress) * (1.0f - progress);  // eases out: fast burst, slowing at the edge
+            float band = (r - front) / THUNDER_BAND;
+            float inBand = step(abs(band), 1.0f);
+            float fade = 1.0f - progress;
+            float flash = effect_params[1];
+            float flashGlow = flash * (1.0f - smoothstep(0.0f, 0.8f, r));
+            if (inBand < 0.5f && flashGlow < 0.01f){
+                discard;
+            }
+            // sin over the band: the leading half pushes the picture out, the trailing half pulls it in (a lens ring)
+            float warp = inBand * sin(band * 3.14159f) * THUNDER_WARP_PX * fade;
+            vec2 direction = length(fromCentre) > 0.001f ? normalize(fromCentre) : vec2(0.0f);
+            vec3 scene = texture(screenTex, (gl_FragCoord.xy - direction * warp) / SCREEN_SIZE).rgb;
+            float rim = inBand * (1.0f - abs(band)) * fade;
+            vec3 glow = THUNDER_GLOW_COLOR * (rim * 0.35f + flashGlow * 1.4f);
+            out_color = vec4(min(scene + glow, vec3(1.0f)), 1.0f);
+            return;
+        }
+
+        // Ward bubble (effect 8): procedural translucent ellipse around the hero, never lit. effect_params.x strength
+        // (charges left / max: the fill thins as they drop), .y absorb flash 0..1 (the whole bubble brightens). The rim
+        // is bright and flickers slowly around the edge; a soft highlight sits on the upper left
+        if (effectNo == 8){
+            vec2 p = (v_texture - 0.5f) * 2.0f;
+            float r = length(p);
+            if (r > 1.0f){
+                discard;
+            }
+            float strength = effect_params[0];
+            float flash = effect_params[1];
+            float flicker = 0.8f + 0.2f * sin(time * 5.0f + atan(p.y, p.x) * 3.0f);
+            float rim = smoothstep(0.80f, 0.96f, r) * (1.0f - smoothstep(0.96f, 1.0f, r));
+            float fill = (0.06f + 0.10f * strength) * (0.5f + 0.5f * r * r);
+            float shine = 1.0f - smoothstep(0.0f, 0.3f, length(p - vec2(-0.38f, 0.42f)));
+            float bubbleAlpha = fill + rim * (0.45f + 0.35f * strength) * flicker + shine * 0.22f + flash * (0.25f + 0.5f * rim);
+            vec3 bubbleColor = mix(WARD_COLOR, vec3(1.0f), clamp(rim * 0.35f + shine * 0.7f + flash * 0.6f, 0.0f, 1.0f));
+            out_color = vec4(bubbleColor, min(bubbleAlpha, 1.0f));
+            return;
+        }
+
         // Character silhouette shadow: the animation frame flattened on the floor, black, opacity in effect_params.x,
         // fading towards the tip by up to effect_params.z (feet at d = 0, quad top at d = 1 - f); never lit.
         // The alpha map keeps the boss dissolve in step with the sprite.
@@ -508,6 +561,7 @@ void main()
 }
 """
 fragment_src1 = fragment_src1.replace("__GROUND_SQUASH__", repr(lighting.GROUND_SQUASH))
+fragment_src1 = fragment_src1.replace("__SCREEN_SIZE__", f"vec2({float(screen_width)}, {float(screen_height)})")
 
 vertex_src2 = """
 # version 330 core
@@ -762,6 +816,8 @@ def prepare_GL_env():
     glUniform1f(ambient_lght_loc1, AMBIENT_LIGHT)
     glUniform1f(light_softness_loc1, LIGHT_SOFTNESS)
     glUniform1i(lighting_enabled_loc1, 1)  # GLSL uniforms default to 0 = fullbright
+    # screenTex on unit 1: two sampler types on the same unit (s_texture is on 0) would make every draw invalid
+    glUniform1i(glGetUniformLocation(entity_shader, "screenTex"), 1)
 
     glUseProgram(gui_shader)
 

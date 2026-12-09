@@ -569,7 +569,7 @@ class Projectile(pygame.sprite.Sprite):
                 hero_stored = min(self.black_hole_stored_damage, hero.get_base_necro_shot_damage() * self.black_hole_feeds)
                 damage = int(round(self.get_collapse_damage(distance, core, falloff_edge, hero_stored) * BLACK_HOLE_HERO_DAMAGE_MULT))
                 if damage > 0:
-                    hero.take_damage(damage)  #may kill: the push below still throws the body
+                    hero.take_damage(damage, from_monster=False)  #may kill: the push below still throws the body; the ward lets it through
                 if distance < 1:
                     angle = random.uniform(0, 2 * math.pi)
                     ground_x, ground_y = math.cos(angle), math.sin(angle)
@@ -628,7 +628,7 @@ class Projectile(pygame.sprite.Sprite):
             if self.launched_by == PLAYER:
                 #the hero's own splash stays at the base necro shot: damage upgrades never hurt the hero more
                 hero_damage = min(aoe_damage, entity_manager.hero.get_base_necro_shot_damage() / 2)
-            entity_manager.hero.take_damage(hero_damage)
+            entity_manager.hero.take_damage(hero_damage, from_monster=self.launched_by != PLAYER)  #own splash goes through the ward
         for character in entity_manager.far_proximity_character_list:
             if character is not entity_manager.hero and character is not self.direct_hit_target and not character.is_dead and not character.is_overkilled and not character.is_sinking:
                  if util.elipses_intersect(self.map_position,character.map_position,(100,55), character.size):
