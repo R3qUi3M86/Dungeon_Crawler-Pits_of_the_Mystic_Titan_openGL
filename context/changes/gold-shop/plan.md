@@ -833,36 +833,36 @@ No saved data changes. `high_scores` stores only score numbers, so the meaning o
 
 #### Automated
 
-- [x] 4.1 `tools/check_shop.py` passes
-- [x] 4.2 Touched modules compile
+- [x] 4.1 `tools/check_shop.py` passes — 6612003
+- [x] 4.2 Touched modules compile — 6612003
 
 #### Manual
 
-- [x] 4.3 Chasers stop attacking and keep wandering; no attacks for 15 s
-- [x] 4.4 Idle monsters in plain sight don't wake while cloaked
-- [x] 4.5 After the cloak, wanderers re-aggro only on seeing the hero
-- [x] 4.6 Searching monsters keep wandering after knockback, bumps or re-entering range
-- [x] 4.7 Monsters that were out of range when drinking don't chase on contact range while cloaked
-- [x] 4.8 Every chosen trigger breaks the cloak (attack, dash, charge start, pickup, body-vase, bump either way, thunder stone)
-- [x] 4.9 Non-triggers don't break it (pre-fired bolt vase, flask, ward)
-- [x] 4.10 Cloak ends at the floor exit
-- [x] 4.11 Iron Lich and summons lose track too
-- [x] 4.12 Ghost look: faint, shimmering, shadow faded, lantern dimmed
-- [x] 4.13 Items and projectiles behind the cloaked hero aren't cut out
-- [x] 4.14 Dash trail still renders correctly
+- [x] 4.3 Chasers stop attacking and keep wandering; no attacks for 15 s — 6612003
+- [x] 4.4 Idle monsters in plain sight don't wake while cloaked — 6612003
+- [x] 4.5 After the cloak, wanderers re-aggro only on seeing the hero — 6612003
+- [x] 4.6 Searching monsters keep wandering after knockback, bumps or re-entering range — 6612003
+- [x] 4.7 Monsters that were out of range when drinking don't chase on contact range while cloaked — 6612003
+- [x] 4.8 Every chosen trigger breaks the cloak (attack, dash, charge start, pickup, body-vase, bump either way, thunder stone) — 6612003
+- [x] 4.9 Non-triggers don't break it (pre-fired bolt vase, flask, ward) — 6612003
+- [x] 4.10 Cloak ends at the floor exit — 6612003
+- [x] 4.11 Iron Lich and summons lose track too — 6612003
+- [x] 4.12 Ghost look: faint, shimmering, shadow faded, lantern dimmed — 6612003
+- [x] 4.13 Items and projectiles behind the cloaked hero aren't cut out — 6612003
+- [x] 4.14 Dash trail still renders correctly — 6612003
 
 ### Phase 5: Predator distortion
 
 #### Automated
 
-- [ ] 5.1 Touched modules compile
-- [ ] 5.2 `tools/check_shop.py` passes
+- [x] 5.1 Touched modules compile
+- [x] 5.2 `tools/check_shop.py` passes
 
 #### Manual
 
-- [ ] 5.3 Cloaked hero shows as a rippling distortion with a faint edge
-- [ ] 5.4 Walls in front still hide the cloaked hero
-- [ ] 5.5 Screen shake doesn't misalign the distortion
-- [ ] 5.6 No texture or colour glitches elsewhere (unit 0 restored)
-- [ ] 5.7 Frame rate playable while cloaked
-- [ ] 5.8 `CLOAK_DISTORTION = False` restores the ghost look
+- [x] 5.3 Cloaked hero shows as a rippling distortion with a faint edge
+- [x] 5.4 Walls in front still hide the cloaked hero
+- [x] 5.5 Screen shake doesn't misalign the distortion
+- [x] 5.6 No texture or colour glitches elsewhere (unit 0 restored)
+- [x] 5.7 Frame rate playable while cloaked
+- [x] 5.8 `CLOAK_DISTORTION = False` restores the ghost look

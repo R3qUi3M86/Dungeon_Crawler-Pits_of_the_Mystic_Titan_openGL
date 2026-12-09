@@ -655,6 +655,8 @@ def render_cloaked_hero():
     it), depth writes off (items, effects and projectiles behind it are not cut out)."""
     if not cloaked_hero_inst_arr_len:
         return
+    if shader.CLOAK_DISTORTION:
+        capture_screen()  #the distortion bends what is already drawn behind the hero (only while cloaked)
     glUniform1f(shader.alpha_loc1, 1.0)
     glUniform1i(shader.switcher_loc1, 0)
     glDepthMask(GL_FALSE)

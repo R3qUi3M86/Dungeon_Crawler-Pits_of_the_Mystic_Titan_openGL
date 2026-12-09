@@ -6,6 +6,9 @@ from OpenGL.GL.shaders import compileProgram, compileShader
 from settings import screen_width, screen_height
 from utilities import lighting
 
+#Invisibility cloak look: True = "predator" distortion (the hero's silhouette bends the screen copy behind it,
+#instance_renderer.render_cloaked_hero copies the screen first); False = the faint shimmering ghost
+CLOAK_DISTORTION = True
 
 #Vertex shader definition
 vertex_src1 = """
@@ -156,6 +159,10 @@ const float CLOAK_BODY_ALPHA = 0.15f;              // invisibility ghost: how mu
 const float CLOAK_EDGE_ALPHA = 0.55f;              // ... and of its shimmering outline, on top
 const float CLOAK_EDGE_TEXELS = 2.0f;              // outline width
 const vec3 CLOAK_EDGE_COLOR = vec3(0.7f, 0.85f, 1.0f);
+const bool CLOAK_DISTORTION = __CLOAK_DISTORTION__;  // filled from shader.CLOAK_DISTORTION
+const float CLOAK_LENS_PX = 9.0f;                  // distortion: how far the outline bends the picture behind it
+const float CLOAK_RIPPLE_PX = 2.5f;                // ... and the slow ripple over the body
+const float CLOAK_DISTORTION_EDGE = 0.35f;         // ... and how bright its outline shimmers
 const vec2 SCREEN_SIZE = __SCREEN_SIZE__;          // filled from settings: screenTex covers the whole window
 const vec3 THUNDER_GLOW_COLOR = vec3(1.0f, 0.93f, 0.7f);
 const float THUNDER_WARP_PX = 26.0f;    // how far the shockwave band pushes the picture behind it, at the start
@@ -520,18 +527,30 @@ void main()
         // Crossbow charge glow (characters only, see v_charge): additive green, unaffected by darkness
         out_color.rgb = min(out_color.rgb + CHARGE_GLOW_COLOR * (v_charge * CHARGE_GLOW_STRENGTH), vec3(1.0f));
 
-        // Invisibility cloak (the hero, v_cloak 0..1): a faint ghost whose outline shimmers. The outline is where the
-        // sprite's alpha drops within CLOAK_EDGE_TEXELS; the shimmer runs over the body with time
+        // Invisibility cloak (the hero, v_cloak 0..1). The outline is where the sprite's alpha drops within
+        // CLOAK_EDGE_TEXELS; the shimmer runs over the body with time.
+        // Distortion (CLOAK_DISTORTION): the sprite's shape shows the screen copy behind it (screenTex, captured just
+        // before this draw), bent outward at the outline along the alpha slope like a lens, rippling slowly inside,
+        // with a faint shimmering edge. Ghost: a faint see-through body with a shimmering outline
         if (v_cloak > 0.0f){
             vec2 px = CLOAK_EDGE_TEXELS / vec2(textureSize(s_texture, 0).xy);
-            float aroundMin = min(min(texture(s_texture, vec3(v_texture + vec2(px.x, 0.0f), z_texture)).a,
-                                      texture(s_texture, vec3(v_texture - vec2(px.x, 0.0f), z_texture)).a),
-                                  min(texture(s_texture, vec3(v_texture + vec2(0.0f, px.y), z_texture)).a,
-                                      texture(s_texture, vec3(v_texture - vec2(0.0f, px.y), z_texture)).a));
-            float edge = clamp(texel.a - aroundMin, 0.0f, 1.0f);
+            float alphaE = texture(s_texture, vec3(v_texture + vec2(px.x, 0.0f), z_texture)).a;
+            float alphaW = texture(s_texture, vec3(v_texture - vec2(px.x, 0.0f), z_texture)).a;
+            float alphaN = texture(s_texture, vec3(v_texture + vec2(0.0f, px.y), z_texture)).a;
+            float alphaS = texture(s_texture, vec3(v_texture - vec2(0.0f, px.y), z_texture)).a;
+            float edge = clamp(texel.a - min(min(alphaE, alphaW), min(alphaN, alphaS)), 0.0f, 1.0f);
             float shimmer = 0.55f + 0.45f * sin(time * 7.0f + crnt_pos.y * 0.15f + crnt_pos.x * 0.05f);
-            out_color.rgb = mix(out_color.rgb, CLOAK_EDGE_COLOR, v_cloak * edge * shimmer);
-            out_color.a *= mix(1.0f, CLOAK_BODY_ALPHA + CLOAK_EDGE_ALPHA * edge * shimmer, v_cloak);
+            if (CLOAK_DISTORTION){
+                vec2 slope = vec2(alphaW - alphaE, alphaS - alphaN);  // points out of the body at the outline
+                vec2 ripple = vec2(sin(time * 3.1f + crnt_pos.y * 0.11f), cos(time * 2.7f + crnt_pos.x * 0.09f));
+                vec2 bend = (slope * CLOAK_LENS_PX + ripple * CLOAK_RIPPLE_PX) * v_cloak;
+                vec3 behind = texture(screenTex, (gl_FragCoord.xy + bend) / SCREEN_SIZE).rgb;
+                vec3 cloaked = mix(behind, CLOAK_EDGE_COLOR, edge * shimmer * CLOAK_DISTORTION_EDGE);
+                out_color.rgb = mix(out_color.rgb, cloaked, v_cloak);  // eases back to the sprite as the cloak ends
+            } else {
+                out_color.rgb = mix(out_color.rgb, CLOAK_EDGE_COLOR, v_cloak * edge * shimmer);
+                out_color.a *= mix(1.0f, CLOAK_BODY_ALPHA + CLOAK_EDGE_ALPHA * edge * shimmer, v_cloak);
+            }
         }
 
         // Lava sink: once melting (after the drop), a hot self-lit rim on the surface line and a glow climbing the body
@@ -584,6 +603,7 @@ void main()
 """
 fragment_src1 = fragment_src1.replace("__GROUND_SQUASH__", repr(lighting.GROUND_SQUASH))
 fragment_src1 = fragment_src1.replace("__SCREEN_SIZE__", f"vec2({float(screen_width)}, {float(screen_height)})")
+fragment_src1 = fragment_src1.replace("__CLOAK_DISTORTION__", "true" if CLOAK_DISTORTION else "false")
 
 vertex_src2 = """
 # version 330 core

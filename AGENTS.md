@@ -93,7 +93,17 @@ fonts/                  OTF fonts + fonts.py
   far-proximity window moves; characters/items/effects/projectiles are regenerated every frame in
   `entity_manager.update_all_objects_in_far_proximity()`.
 - Frame order (`main.draw_sprites`): `set_lights()` -> render tiles, characters, items, effects,
-  projectiles -> `reset_lights()`; then `draw_gui()`.
+  projectiles, shadows -> the late one-instance passes: the cloaked hero (`render_cloaked_hero`), the ward bubble
+  (`render_ward`), then the thunder waves (`render_thunder_waves`, last: they refract everything); then `draw_gui()`.
+  The late passes keep the depth test on (walls in front still cover them) and turn depth writes off.
+- Effect numbers (`effect_params.w`) in use: 1 blur, 2 silhouette shadow, 3 shadow oval, 4 lava surface,
+  5 lava sink, 6 dash trail, 7 black hole, 8 ward bubble, 9 thunder wave. The invisibility cloak is not an effect
+  number: its strength rides in the hero instance's unused `model[3].z` (`v_cloak`), so it coexists with the dash trail.
+- Screen texture: `screenTex` in `fragment_src1` is a 1280x720 copy of the back buffer on **texture unit 1**
+  (`instance_renderer.capture_screen`), copied only while a thunder wave plays or the hero is cloaked. All other code
+  binds on unit 0 and assumes it, so `capture_screen` restores the active unit.
+- `shader.CLOAK_DISTORTION`: True = the "predator" cloak (the hero's silhouette bends the screen copy behind it),
+  False = the faint shimmering ghost look.
 
 ## Lights & shadows: unfinished work in progress
 
