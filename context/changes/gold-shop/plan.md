@@ -855,14 +855,14 @@ No saved data changes. `high_scores` stores only score numbers, so the meaning o
 
 #### Automated
 
-- [x] 5.1 Touched modules compile
-- [x] 5.2 `tools/check_shop.py` passes
+- [x] 5.1 Touched modules compile — 39646f4
+- [x] 5.2 `tools/check_shop.py` passes — 39646f4
 
 #### Manual
 
-- [x] 5.3 Cloaked hero shows as a rippling distortion with a faint edge
-- [x] 5.4 Walls in front still hide the cloaked hero
-- [x] 5.5 Screen shake doesn't misalign the distortion
-- [x] 5.6 No texture or colour glitches elsewhere (unit 0 restored)
-- [x] 5.7 Frame rate playable while cloaked
-- [x] 5.8 `CLOAK_DISTORTION = False` restores the ghost look
+- [x] 5.3 Cloaked hero shows as a rippling distortion with a faint edge — 39646f4
+- [x] 5.4 Walls in front still hide the cloaked hero — 39646f4
+- [x] 5.5 Screen shake doesn't misalign the distortion — 39646f4
+- [x] 5.6 No texture or colour glitches elsewhere (unit 0 restored) — 39646f4
+- [x] 5.7 Frame rate playable while cloaked — 39646f4
+- [x] 5.8 `CLOAK_DISTORTION = False` restores the ghost look — 39646f4
