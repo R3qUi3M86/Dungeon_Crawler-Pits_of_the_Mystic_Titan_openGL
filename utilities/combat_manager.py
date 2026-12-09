@@ -80,7 +80,7 @@ def attack_player_with_melee_attack(monster, weapon):
     hero = entity_manager.hero
     if monster.facing_direction == util.get_facing_direction(monster.map_position,hero.map_position) and util.elipses_intersect(monster.map_position,hero.map_position,monster.melee_range,hero.size):
         sound_player.play_melee_attack_sound(monster.NAME, HIT)
-        hero.take_damage(weapon.damage + monster.base_damage)
+        hero.take_damage((weapon.damage + monster.base_damage) * monster.damage_mult)
     else:
         sound_player.play_melee_attack_sound(monster.NAME, MISS)
     entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
@@ -89,12 +89,13 @@ def attack_player_with_ranged_attack(monster, weapon):
     monster.facing_direction = util.get_facing_direction(monster.map_position, entity_manager.hero.map_position)
     angle = util.get_total_angle([monster.map_position[0], entity_manager.hero.map_position[1]], 
                                  [entity_manager.hero.map_position[0],monster.map_position[1]])
-    launch_projectile(monster.tile_index, monster.map_position, angle, weapon, MONSTER, monster.base_damage)
+    launch_projectile(monster.tile_index, monster.map_position, angle, weapon, MONSTER, monster.base_damage, monster.damage_mult)
     sound_player.play_ranged_attack_sound(weapon.NAME)
     entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
 
-def launch_projectile(launching_tile_index, launching_map_pos, angle, weapon, launching_entity_type, damage_modifer):
+def launch_projectile(launching_tile_index, launching_map_pos, angle, weapon, launching_entity_type, damage_modifer, damage_mult=1):
+    """damage_mult: an elite monster's damage multiplier, on the whole shot (weapon + modifier)."""
     projectile_name = PROJECTILE_DICT[weapon.NAME]
-    damage = max(0, weapon.damage + damage_modifer)
+    damage = max(0, (weapon.damage + damage_modifer) * damage_mult)
     new_projectile = Projectile(launching_tile_index, launching_map_pos, damage, angle, projectile_name, launching_entity_type)
     entity_manager.put_projectile_in_matrices_and_lists(new_projectile)

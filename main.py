@@ -44,6 +44,7 @@ from utilities import run_state
 from utilities import high_scores
 from utilities import upgrades
 from utilities import shop
+from utilities import elites
 from sys import exit
 from entities import cursor
 from entities.items.item import Item
@@ -329,6 +330,10 @@ def check_keyboard_events():
                 debug_upgrade()
             elif event.key == pygame.K_o:
                 debug_shop()
+            elif event.key == pygame.K_g:
+                debug_spawn_elite()
+            elif event.key == pygame.K_t:
+                cycle_debug_elite(backwards=bool(event.mod & pygame.KMOD_SHIFT))
             elif event.key == pygame.K_ESCAPE:
                 entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
                 menu.menu()
@@ -522,6 +527,58 @@ def debug_shop():
     entity_manager.hero.currency[GOLD_COINS] += 500
     offer_shop()
     t_ctrl.last_time = pygame.time.get_ticks()  #the menu must not become one huge frame (dt) on return
+
+#Elite debug keys: G spawns an elite next to the hero (Ettin and Dark Bishop in turn) at the debug tier; T cycles the
+#tier 1-9, Shift+T cycles the forced affix or preset (None = a normal roll). Debug elites are not summons: they give rewards
+debug_elite_tier = 1
+debug_elite_forced = 0     #index into elites.debug_choices()
+debug_elite_types = [ETTIN, DARK_BISHOP]
+debug_elite_next_type = 0
+
+def cycle_debug_elite(backwards=False):
+    """T: next tier. Shift+T: next forced affix or preset."""
+    global debug_elite_tier, debug_elite_forced
+    if backwards:
+        debug_elite_forced = (debug_elite_forced + 1) % len(elites.debug_choices())
+    else:
+        debug_elite_tier = debug_elite_tier % elites.MAX_TIER + 1
+    forced = elites.debug_choices()[debug_elite_forced]
+    print(f"[elite debug] tier T{debug_elite_tier}, forced: {forced or 'random roll'}", flush=True)
+
+def debug_spawn_elite():
+    """G: an elite of the debug tier next to the hero (the free floor tile around the hero nearest to it)."""
+    global debug_elite_next_type
+    hero = entity_manager.hero
+    if not hero.is_living:
+        return
+    tile = free_tile_next_to_hero()
+    if not tile:
+        print("[elite debug] no free tile next to the hero", flush=True)
+        return
+    monster_type = debug_elite_types[debug_elite_next_type]
+    debug_elite_next_type = (debug_elite_next_type + 1) % len(debug_elite_types)
+    elite = elites.roll_elite(debug_elite_tier, monster_type, random, elites.debug_choices()[debug_elite_forced])
+    monster = entity_manager.summon_new_monster(monster_type, tile, summon_mode=None, elite=elite)
+    print(f"[elite debug] spawned {monster.elite_text()} at {tile}", flush=True)
+
+def free_tile_next_to_hero():
+    """A passable tile around the hero (not its own), with no blocking item or living monster, nearest to it first."""
+    hero = entity_manager.hero
+    candidates = []
+    for row in hero.direct_proximity_index_matrix:
+        for cell in row:
+            if tuple(cell) == tuple(hero.tile_index) or entity_manager.level_matrix[cell[0]][cell[1]].TYPE in IMPASSABLE_TILES:
+                continue
+            blocked = False
+            for entity in entity_manager.all_entity_matrix[cell[0]][cell[1]]:
+                if (entity.TYPE is ITEM and entity.can_collide) or (entity.TYPE is MONSTER and entity.is_living):
+                    blocked = True
+                    break
+            if not blocked:
+                candidates.append(cell)
+    if not candidates:
+        return None
+    return min(candidates, key=lambda cell: util.get_absolute_distance(entity_manager.level_matrix[cell[0]][cell[1]].map_position, hero.map_position))
 
 def request_restart():
     global restart_requested

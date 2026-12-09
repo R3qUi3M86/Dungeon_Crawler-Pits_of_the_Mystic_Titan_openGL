@@ -17,7 +17,8 @@ crossbow: hold to charge a piercing shot; necrolight: black hole), 1/2/3 to swit
 selected consumable (mouse wheel cycles the owned types; H / Q / E / R select and use flask / thunder stone / ward stone /
 invisibility elixir), F to use a puzzle object (e.g. a ruby pedestal), ESC for the menu. Debug keys: TAB toggles
 the wall-hiding mode, P resurrects the player, L toggles lighting, J toggles shadows, I prints render stats, K toggles the run-stats test build (debug modifiers on hero/weapon/alt stats), U opens the floor upgrade screen mid-floor (stack cards for testing), O opens the gold shop mid-floor with 500 extra gold
-to the console. There are four levels plus a boss (Iron Lich) with an
+to the console, G spawns an elite next to the hero (Ettin and Dark Bishop in turn), T cycles its tier T1-T9 and Shift+T
+cycles a forced affix or preset (both print to the console). There are four levels plus a boss (Iron Lich) with an
 entry cutscene on level 4.
 
 ## Running it
@@ -62,6 +63,8 @@ utilities/              "Managers" (modules used as singletons via module global
   level_painter.py        Builds the level from the ASCII map, pathfinding matrices
   collision_manager.py    All collision resolution (player/monster/projectile/item vs level and each other)
   combat_manager.py       Damage
+  elites.py               Elite monsters: tiers T1-T9, affixes, presets, the seeded roll and the depth curve (pure logic,
+                          checked headlessly by tools/check_elites.py; spawn_planner rolls one per pack)
   run_stats.py            Run stats: base values + source-tagged modifiers for hero/weapon/alt numbers (hero.stats);
                           pure logic, importable headlessly
   monster_ai.py, pathfinder.py   Monster behaviour + A* (pathfinding lib)

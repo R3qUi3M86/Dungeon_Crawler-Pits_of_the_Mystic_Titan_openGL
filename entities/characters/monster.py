@@ -95,15 +95,32 @@ monster_death = {ETTIN:ettin_death, DARK_BISHOP:dark_bishop_death, IRON_LICH:iro
 monster_overkill = {ETTIN:ettin_overkill, DARK_BISHOP:dark_bishop_overkill, IRON_LICH:iron_lich_overkill}
 monster_pain = {ETTIN:ettin_pain, DARK_BISHOP:dark_bishop_pain, IRON_LICH:iron_lich_pain}
 
-scale_vector = [256, 256, 1, 0]
+QUAD_SIZE = 256  #px: a monster sprite's quad at scale 1
 
 class Monster(pygame.sprite.Sprite):
-    def __init__(self,tile_index, name, facing_direction=SECTOR_S):
+    def __init__(self,tile_index, name, facing_direction=SECTOR_S, elite=None, ghost=False):
+        """elite: an elites.Elite (tier, affixes) or None. ghost: a throwaway instance (entity_manager.get_new_monster,
+        only asked about its abilities): no elite side effects."""
         super().__init__()
         ###Constants###
-        self.IMAGE_DISPLAY_CORRECTION = MONSTER_IMAGE_DISPLAY_CORRECTION[name]
         self.NAME = name
         self.TYPE = MONSTER
+
+        ###Elite###
+        self.elite = elite
+        self.is_ghost = ghost
+        self.elite_scale = elite.scale if elite else 1.0
+        #a bigger quad needs a proportionally bigger offset from its centre to the feet, or it would float
+        self.IMAGE_DISPLAY_CORRECTION = MONSTER_IMAGE_DISPLAY_CORRECTION[name] * self.elite_scale
+        self.scale_vector = [QUAD_SIZE * self.elite_scale, QUAD_SIZE * self.elite_scale, 1, 0]
+
+        ###Per-instance stats an affix may change (read here, never from the dicts at use time)###
+        self.knockback_resistance = KNOCKBACK_RESISTANCE_DICT[name]
+        self.stunnable = STUNNABLE_DICT[name]
+        self.recovery_time = RECOVERY_DICT[name]
+        self.ability_names = [ability for ability in ABILITIES_DICT[name] if ability]
+        self.is_flying = FLYING in self.ability_names
+        self.summoned_by = None  #the monster whose SUMMON_MONSTER ability made it (persistent, unlike is_summoned)
 
         ###Position variables###
         self.tile_index = tile_index
@@ -124,7 +141,7 @@ class Monster(pygame.sprite.Sprite):
         self.texture_no = [self.texture_index[1] * monster_sheet_index_map[self.NAME][0] + char_tex_index_start[self.NAME], 0]
         self.alpha_thresh = 0
         self.translation_vector = [self.map_position[0],self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION,0,0]
-        self.model = np.array([self.translation_vector, [0,0,0,0], scale_vector, [0,0,0,0]], np.float32).flatten()
+        self.model = np.array([self.translation_vector, [0,0,0,0], self.scale_vector, [0,0,0,0]], np.float32).flatten()
 
         ### Lights ###
         self.is_light_source = False
@@ -200,12 +217,13 @@ class Monster(pygame.sprite.Sprite):
         
         ###Character properties###
         #General
-        self.maxhealth = MAX_HEALTH_DICT[name]
+        self.maxhealth = MAX_HEALTH_DICT[name] * (elite.hp_mult if elite else 1)
         self.health = self.maxhealth
 
 
         #Combat
         self.base_damage = BASE_DAMAGE_DICT[name]
+        self.damage_mult = elite.dmg_mult if elite else 1  #on the whole hit (weapon + base damage), melee and ranged
         self.x_melee_range = X_MELEE_RANGE_DICT[name]
         self.y_melee_range = Y_MELEE_RANGE_DICT[name]
         self.melee_range = self.x_melee_range, self.y_melee_range
@@ -381,7 +399,7 @@ class Monster(pygame.sprite.Sprite):
 
     def update_render_model(self):
         self.translation_vector = [self.map_position[0]+self.sink_drift[0],self.map_position[1]+self.sink_drift[1]-self.IMAGE_DISPLAY_CORRECTION,0,0]
-        self.model = [self.translation_vector[0], self.translation_vector[1], self.translation_vector[2], 0, 0,0,0,0, scale_vector[0],scale_vector[1],scale_vector[2],0,0,0,0,0]
+        self.model = [self.translation_vector[0], self.translation_vector[1], self.translation_vector[2], 0, 0,0,0,0, self.scale_vector[0],self.scale_vector[1],self.scale_vector[2],0,0,0,0,0]
     
     def update_position_and_detect_collisions(self):
         traveled_distance_x = 0
@@ -597,7 +615,7 @@ class Monster(pygame.sprite.Sprite):
     def get_monster_ai(self):
         pathfinding_matrix = None
         
-        if FLYING in ABILITIES_DICT[self.NAME]:
+        if self.is_flying:
             pathfinding_matrix = level_painter.pathfinding_flying_matrix
         else:
             pathfinding_matrix = level_painter.pathfinding_matrix
@@ -621,13 +639,10 @@ class Monster(pygame.sprite.Sprite):
         return weapons_dict
 
     def get_abilities_dict(self):
-        ability_names_list = ABILITIES_DICT[self.NAME]
         abilities_dict = {}
 
-        for ability_name in ability_names_list:
-            if ability_name:
-                ability = Ability(self, ability_name)
-                abilities_dict[ability_name] = ability
+        for ability_name in self.ability_names:
+            abilities_dict[ability_name] = Ability(self, ability_name)
 
         return abilities_dict
 
@@ -673,7 +688,7 @@ class Monster(pygame.sprite.Sprite):
         if self.character_attack_index[1] >= 3:
             self.interrupt_attack()
             self.is_recovering = True
-            self.recovery_timer = RECOVERY_DICT[self.NAME]
+            self.recovery_timer = self.recovery_time
         else: 
             if self.character_attack_index[1] >= 2 and weapon.chainfire > 0:
                 if weapon.chainfire_cooldown >= weapon.chainfire_cooldown_limit:
@@ -920,7 +935,7 @@ class Monster(pygame.sprite.Sprite):
         length = math.hypot(ground_x, ground_y)
         if length == 0:
             return
-        distance *= KNOCKBACK_RESISTANCE_DICT[self.NAME]
+        distance *= self.knockback_resistance
         duration = HEAVY_KNOCKBACK_DURATION if heavy else LIGHT_KNOCKBACK_DURATION
         initial_speed = 2 * distance / (duration * 60)  #linear decay to 0 covers `distance` over `duration`
         self.knockback_vector = ground_x / length * initial_speed, ground_y / length * initial_speed * GROUND_SQUASH
@@ -957,7 +972,7 @@ class Monster(pygame.sprite.Sprite):
         knockback resistance, on top of the monster's own movement (it still walks, attacks and casts)."""
         if self.is_summoned or self.is_sinking or self.is_dead or not self.is_living:
             return
-        resistance = KNOCKBACK_RESISTANCE_DICT[self.NAME]
+        resistance = self.knockback_resistance
         self.bh_pull_vector = vector[0] * resistance, vector[1] * resistance
         self.bh_held_timer = BLACK_HOLE_HOLD_REFRESH
 
@@ -983,7 +998,7 @@ class Monster(pygame.sprite.Sprite):
         return self.knockback_timer > 0
 
     def is_stunnable(self):
-        return STUNNABLE_DICT[self.NAME]
+        return self.stunnable
 
     def stun(self, seconds=STUN_DURATION):
         if not self.is_stunnable() or not self.is_living:
@@ -1110,7 +1125,7 @@ class Monster(pygame.sprite.Sprite):
         #from the moment it crosses the lava border: a quick drop while it slides on, then (once dropped and landed) melting
         #while it slowly goes under. The lava surface stays at its feet line; depth is how far the body is below it, as a
         #fraction of the quad
-        quad = scale_vector[1]
+        quad = self.scale_vector[1]
         feet = self.IMAGE_DISPLAY_CORRECTION / quad
         drop = min(self.sink_timer / self.lava_fall_duration, 1) ** 2  #falls with gravity, lands as the slide ends
         melting = max(self.sink_timer - self.get_lava_melt_start(), 0)
@@ -1128,6 +1143,18 @@ class Monster(pygame.sprite.Sprite):
             self.shader_effect = [0, 0, 0, 0]
             self.extra_lights = []
             entity_manager.remove_monster_from_the_game(self)
+
+    #Elite
+    def has_affix(self, affix):
+        return self.elite is not None and affix in self.elite.affixes
+
+    def affix_rank(self, affix):
+        """The affix's rank (1-3), or 0 if this monster doesn't have it."""
+        return self.elite.affixes.get(affix, 0) if self.elite is not None else 0
+
+    def elite_text(self):
+        """Console text, e.g. 'T3 Swift Ettin (swift 2)'; the plain name for a normal monster."""
+        return self.elite.describe(self.NAME) if self.elite is not None else self.NAME
 
     #Misc
     def activate(self):

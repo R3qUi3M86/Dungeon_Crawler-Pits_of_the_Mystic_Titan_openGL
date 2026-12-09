@@ -99,7 +99,8 @@ class Item(pygame.sprite.Sprite):
         ###Item properties###
         #General
         self.damage = self.get_weapon_damage()
-        self.chainfire = self.get_chainfire()
+        self.base_chainfire = self.get_chainfire()  #shots per attack, restored on every cooldown (an elite affix may raise it)
+        self.chainfire = self.base_chainfire
         self.chainfire_cooldown_limit = self.get_chainfire_cooldown()
         self.chainfire_cooldown = self.chainfire_cooldown_limit
         self.size = self.get_item_size()
@@ -448,7 +449,7 @@ class Item(pygame.sprite.Sprite):
             self.use_cooldown = 0
             if self.is_weapon:
                 self.chainfire_cooldown = self.chainfire_cooldown_limit
-                self.chainfire = WEAPON_CHAINFIRE_DICT[self.NAME]
+                self.chainfire = self.base_chainfire
 
     def make_ready(self):
         """Skip the remaining cooldown (weapon-swap follow-up): ready, with a full chainfire."""
@@ -456,7 +457,7 @@ class Item(pygame.sprite.Sprite):
         self.use_cooldown = 0
         if self.is_weapon:
             self.chainfire_cooldown = self.chainfire_cooldown_limit
-            self.chainfire = WEAPON_CHAINFIRE_DICT[self.NAME]
+            self.chainfire = self.base_chainfire
 
     def increment_chainfire_cooldown(self):
         self.chainfire_cooldown += 0.01667 * t_ctrl.dt

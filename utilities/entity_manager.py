@@ -959,14 +959,15 @@ def generate_random_spawns():
             if entities:
                 taken_tiles.add((row_index, col_index))
 
-    plan = spawn_planner.plan_floor(level_painter.level_layout, LEVEL_SPAWN_TABLE[level_key], taken_tiles, random.Random(seed))
-    for tile_index, monster_type, facing_dir in plan["monsters"]:
-        generate_monster(tile_index, monster_type, facing_dir)
+    depth = run_state.floor_index + 1  #elite chance and tiers grow with depth (utilities/elites.py)
+    plan = spawn_planner.plan_floor(level_painter.level_layout, LEVEL_SPAWN_TABLE[level_key], taken_tiles, random.Random(seed), depth)
+    for tile_index, monster_type, facing_dir, elite in plan["monsters"]:
+        generate_monster(tile_index, monster_type, facing_dir, elite)
     for tile_index, item_name in plan["items"]:
         generate_item(tile_index, item_name)
 
     monster_counts = {}
-    for _, monster_type, _ in plan["monsters"]:
+    for _, monster_type, _, _ in plan["monsters"]:
         monster_counts[monster_type] = monster_counts.get(monster_type, 0) + 1
     item_counts = {}
     for _, item_name in plan["items"]:
@@ -974,29 +975,34 @@ def generate_random_spawns():
     monster_text = ", ".join(f"{count} {name}" for name, count in monster_counts.items())
     item_text = ", ".join(f"{count} {name}" for name, count in item_counts.items())
     print(f"[spawns] {level_key} seed={seed}: {len(plan['monsters'])} monsters ({monster_text}) in {len(plan['anchors'])} packs; items: {item_text}")
+    elite_text = ", ".join(elite.describe(monster_type) for _, monster_type, _, elite in plan["monsters"] if elite)
+    print(f"[spawns] elites: {elite_text or 'none'}")
     for warning in plan["warnings"]:
         print(f"[spawns] warning: {warning}")
 
-def generate_monster(tile_index, monster_type, facing_dir):
+def generate_monster(tile_index, monster_type, facing_dir, elite=None):
     global all_entity_matrix
     global all_monsters
 
-    monster = Monster(tile_index, monster_type, facing_dir)
+    monster = Monster(tile_index, monster_type, facing_dir, elite)
 
     all_entity_matrix[tile_index[0]][tile_index[1]].append(monster)
     all_monsters.append(monster)
 
 def get_new_monster(monster_type):
-    return Monster((0,0), monster_type)
+    """A throwaway monster, only asked about its abilities (FLYING) when picking a summon tile."""
+    return Monster((0,0), monster_type, ghost=True)
 
-def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER):
+def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER, elite=None, summoner=None):
+    """summon_mode SUMMON_MONSTER: a summon (portal effect, summoned_by = summoner: no elite rewards, counts towards
+    the summoner's cap); BOSS_ENTRY: the boss; anything else (the elite debug key): a plain arrival."""
     global all_entity_matrix
     global all_monsters
     global boss
     global far_proximity_entity_matrix
     global far_proximity_character_list
 
-    new_monster = Monster(tile_index, monster_type)
+    new_monster = Monster(tile_index, monster_type, elite=elite)
     new_monster.update_position()
     new_monster.facing_direction = util.get_facing_direction(new_monster.map_position, hero.map_position)
     
@@ -1004,6 +1010,7 @@ def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER):
         effect_list.append(Effect(tile_index, SUMMON_EFF))
         sound_player.portal_open_sound.play()
         new_monster.is_summoned = True
+        new_monster.summoned_by = summoner
     
     elif summon_mode == BOSS_ENTRY:
         boss = new_monster
@@ -1013,6 +1020,7 @@ def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER):
   
     if entity_is_in_far_proximity_matrix(tile_index):
         far_proximity_character_list.append(new_monster)
+    return new_monster
 
 def remove_monster_from_the_game(monster):
     tile_index = monster.tile_index

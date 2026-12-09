@@ -58,13 +58,13 @@ class Ability():
             self.use_summon_monster_ability()
 
     def apply_blur_visual_effect(self):
-        self.monster.shader_effect = self.shader_effect
         if self.use_speed_timer <= (self.use_speed / 2):
             self.shader_effect[0] = (int)(self.shader_effect[1]*(self.use_speed_timer / (self.use_speed / 2)))
         else:
             self.shader_effect[0] = (int)(self.shader_effect[1]*(self.use_speed - self.use_speed_timer) / (self.use_speed / 2))
         if self.shader_effect[0] == 0:
             self.shader_effect[0] = 1
+        self.monster.shader_effect = list(self.shader_effect)  #a copy: the monster's slot must not alias the ability's list
 
     def use_teleport_blur_ability(self):
         self.monster.can_collide_with_player = False
@@ -92,7 +92,7 @@ class Ability():
         summon_monster = entity_manager.get_new_monster(summon_name)
         summon_tile = self.get_summon_tile(summon_monster)
         if summon_tile:
-            entity_manager.summon_new_monster(summon_name,summon_tile)
+            entity_manager.summon_new_monster(summon_name, summon_tile, summoner=self.monster)
 
     #Getters
     def get_summon_tile(self, summon_monster):

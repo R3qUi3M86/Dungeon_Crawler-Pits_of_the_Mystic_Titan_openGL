@@ -2,6 +2,7 @@
 #Pure logic: standard library only, so it imports without opening the game window (tools/check_spawns.py runs it headlessly).
 #All randomness comes from the rng passed in: the same layout, table, taken tiles and seed always give the same result.
 import random
+from utilities import elites
 
 FORCED_SEED = None  #set to a seed printed in the console ("[spawns] ... seed=...") to replay that roll
 
@@ -95,14 +96,16 @@ def pick_weighted(weights, rng):
 def roll_count(count_range, rng):
     return rng.randint(count_range[0], count_range[1])
 
-def plan_floor(layout, table, taken_tiles, rng):
+def plan_floor(layout, table, taken_tiles, rng, depth=None):
     """Place one floor's random monsters and items.
 
     table: one LEVEL_SPAWN_TABLE row: "monsters": (min, max), "monster_types": {name: weight}, "pack_size": (min, max),
     "items": {pickup name: (min, max)}, "wall_items": {name: (min, max)} (placed in clusters against walls).
     taken_tiles: tiles already holding something (fixed items, list monsters).
-    Returns {"monsters": [((row, col), name, facing)], "items": [((row, col), name)], "anchors": [(row, col)],
-    "relaxed_anchors": int, "warnings": [str]}."""
+    depth: the floor number (1-based) for elite rolls; None = no elites.
+    Returns {"monsters": [((row, col), name, facing, elite)], "items": [((row, col), name)], "anchors": [(row, col)],
+    "packs": [[monster index]], "elites": int, "relaxed_anchors": int, "warnings": [str]}. elite is an
+    elites.Elite or None."""
     start = find_start_tile(layout)
     exits = find_exit_tiles(layout)
     taken = set(taken_tiles)
@@ -110,7 +113,7 @@ def plan_floor(layout, table, taken_tiles, rng):
                   if tile != start and tile not in taken and cell_at(layout, tile) in FLOOR_LIKE)
     free_set = set(free)
     occupied = set()
-    result = {"monsters": [], "items": [], "anchors": [], "relaxed_anchors": 0, "warnings": []}
+    result = {"monsters": [], "items": [], "anchors": [], "packs": [], "elites": 0, "relaxed_anchors": 0, "warnings": []}
 
     ### Monsters, in packs ###
     monster_tiles = [tile for tile in free if is_monster_tile(layout, tile, start, exits)]
@@ -139,9 +142,12 @@ def plan_floor(layout, table, taken_tiles, rng):
         nearby = [tile for tile in monster_tiles if tile not in occupied and tile != anchor
                   and abs(tile[0] - anchor[0]) <= PACK_RADIUS and abs(tile[1] - anchor[1]) <= PACK_RADIUS]
         members += nearby[:pack_size - 1]  #monster_tiles is shuffled, so this is a random pick
+        pack = []
         for tile in members:
             occupied.add(tile)
-            result["monsters"].append((tile, pick_weighted(table["monster_types"], rng), rng.randrange(8)))
+            pack.append(len(result["monsters"]))
+            result["monsters"].append((tile, pick_weighted(table["monster_types"], rng), rng.randrange(8), None))
+        result["packs"].append(pack)
         placed += len(members)
 
     ### Pickups: about half near a pack ###
@@ -199,4 +205,28 @@ def plan_floor(layout, table, taken_tiles, rng):
                     break
                 cluster.append(rng.choice(options))
 
+    ### Elites: last, so every placement draw above is the same with or without them (seeds keep their layouts) ###
+    if depth is not None:
+        roll_floor_elites(result, depth, rng)
+
     return result
+
+def roll_floor_elites(result, depth, rng):
+    """At most one elite per pack (a random member), elite_chance of the packs; at most MAX_CHAMPIONS_PER_FLOOR at
+    T7+ (a further champion roll is lowered to T6)."""
+    chance = elites.floor_elite_chance(depth)
+    low, high = elites.floor_tier_range(depth)
+    champions = 0
+    for pack in result["packs"]:
+        if rng.random() >= chance:
+            continue
+        index = rng.choice(pack)
+        tile, name, facing, _ = result["monsters"][index]
+        tier = rng.randint(low, high)
+        if tier >= elites.CHAMPION_TIER:
+            if champions >= elites.MAX_CHAMPIONS_PER_FLOOR:
+                tier = elites.CHAMPION_TIER - 1
+            else:
+                champions += 1
+        result["monsters"][index] = (tile, name, facing, elites.roll_elite(tier, name, rng))
+        result["elites"] += 1
