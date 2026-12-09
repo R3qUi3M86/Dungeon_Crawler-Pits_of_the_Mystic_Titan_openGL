@@ -97,7 +97,6 @@ DASH_TRAIL_EFFECT = 6
 ANCHORED_EXTRA_SCALE = 0.1          #over its tier scale
 BLINKER_COOLDOWN = (4.0, 3.5, 3.0)  #s
 BLINKER_VANISH = 0.4                #s out of the world before it reappears
-BLINKER_RANGED_DISTANCE = 150       #px: a hit while the hero is farther than this counts as a ranged hit
 BLINKER_DISTANCE = (60, 90)         #ground px from the hero where it reappears, beside or behind
 BLINKER_TRIES = 16
 PHASING_OFF = 4.0                   #s solid between phases
@@ -117,6 +116,14 @@ VOLLEY_TELL_LIGHT = (140, 1.1, (1.0, 0.35, 0.2), 55)  #radius, intensity, colour
 REPULSOR_HITS = {1: 3, 2: 3, 3: 2}  #melee hits taken before the shockwave
 REPULSOR_RADIUS = 120               #px: the hero within it is thrown back
 REPULSOR_PUSH = 150                 #px, heavy
+#Defense affixes
+BULWARK_BLOCKED = (DMG_MELEE, DMG_PROJECTILE)  #hit kinds its front stops; slam, thunder, black hole and aoe get through
+BLOCK_FLASH_SECONDS = 0.3           #blue flash when Bulwark blocks
+WARD_CHARGES_BY_RANK = (3, 4, 5)
+WARD_RECHARGE_SECONDS = 4.0         #without being hit, the ward refills
+WARD_FLASH_SECONDS = 0.35
+WARD_BUBBLE = {ETTIN: (124, 140, 46), DARK_BISHOP: (100, 124, 42)}  #width, height, centre lift (px at scale 1)
+THORNS_DAMAGE = (1, 1, 2)
 BISHOP_HAND_FORWARD = 12     #ground px in front of it, along the facing direction
 
 monster_sheet_index_map = {ETTIN: ettin_sheet_index_map, DARK_BISHOP: bishop_sheet_index_map, IRON_LICH: lich_sheet_index_map}
@@ -149,7 +156,9 @@ class Monster(pygame.sprite.Sprite):
         self.scale_vector = [QUAD_SIZE * self.elite_scale, QUAD_SIZE * self.elite_scale, 1, 0]
         #instance_renderer.character_instance reads these: None = no tint
         self.elite_tint = elite.tint if elite else None
-        self.elite_tint_strength = ELITE_TINT_STRENGTH  #Berserker may push it
+        self.elite_tint_strength = ELITE_TINT_STRENGTH
+        self.base_tint = self.elite_tint                 #Berserker turns it red; the elite_* pair above is what is drawn
+        self.base_tint_strength = ELITE_TINT_STRENGTH    #(update_defense_affixes may flash it blue)
 
         ###Per-instance stats an affix may change (read here, never from the dicts at use time)###
         self.knockback_resistance = KNOCKBACK_RESISTANCE_DICT[name]
@@ -306,6 +315,11 @@ class Monster(pygame.sprite.Sprite):
         self.volley_tell_timer = 0   #> 0 while the hand glows before a throw
         self.volley_weapon = None
         self.repulsor_hits = 0
+        self.block_flash = 0         #Bulwark: 1 when it blocks, fades over BLOCK_FLASH_SECONDS
+        self.ward_charges_max = 0    #Warded (set in apply_elite_stats)
+        self.ward_charges = 0
+        self.ward_flash = 0.0
+        self.ward_peace = 0          #s since it was last hit
 
         #Telegraph and recovery
         self.windup = WINDUP_DICT[name]
@@ -891,16 +905,18 @@ class Monster(pygame.sprite.Sprite):
         if self.is_attacking and self.is_in_pain and self.attack_can_be_interrupted and self.attack_interupted():
                 self.interrupt_attack()
 
-    def take_damage(self, damage, with_feedback=True, heavy=False, stagger=True, melee=False):
+    def take_damage(self, damage, with_feedback=True, heavy=False, stagger=True, kind=None, direction=None):
         """stagger=False (black hole bites): the damage, wake-up and death, but no pain state, stop or pain sound.
-        melee: a hero melee hit (combat_manager), counted by Repulsor. Phase 4 replaces it with a damage kind."""
+        kind: a DMG_* constant (what the hit is); direction: map-space vector from its source to this monster (None:
+        no direction, e.g. its own slam into a wall). Both are read by the elite affixes."""
         if self.is_sinking:
             return  #already going under in the lava: out of the fight
         if self.is_untargetable():
             return  #Blinker vanished or Phasing intangible: nothing lands
         if not self.is_summoned:
-            #the win auto-kill: 2 x max health without feedback (cutscene_manager); Phase 4 gives it a damage kind
-            self.auto_killed = not with_feedback and damage >= 2 * self.maxhealth
+            self.auto_killed = kind == DMG_AUTO_KILL
+            if self.elite is not None and not self.auto_killed and self.elite_blocks_hit(damage, kind, direction, with_feedback, heavy):
+                return  #Bulwark front or a Warded charge took it
             if self.is_recovering:
                 damage = damage * RECOVERY_DAMAGE_MULT  #punished while open after its strike
             self.health -= damage
@@ -912,7 +928,7 @@ class Monster(pygame.sprite.Sprite):
 
             if self.health > 0:
                 if self.elite is not None:
-                    self.on_elite_hit(melee)
+                    self.on_elite_hit(kind)
                 if not stagger or self.has_affix(elites.SWIFT) or self.is_vanished():
                     return  #Swift: never staggered by hits
                 self.is_in_pain = True
@@ -1108,7 +1124,7 @@ class Monster(pygame.sprite.Sprite):
         """Heavy launch ended against a wall or another monster: damage, stun, stop."""
         self.end_knockback()
         sound_player.play_slam_impact_sound()
-        self.take_damage(SLAM_DAMAGE, heavy=True)
+        self.take_damage(SLAM_DAMAGE, heavy=True, kind=DMG_SLAM)
         self.stun()
         self.slam_blast()
 
@@ -1122,7 +1138,7 @@ class Monster(pygame.sprite.Sprite):
             return
         entity_manager.effect_list.append(Effect(self.tile_index, SLAM_EFF, self.map_position))
         sound_player.play_slam_blast_sound()
-        self.take_damage(blast, with_feedback=False)  #the slam itself already flashed heavy
+        self.take_damage(blast, with_feedback=False, kind=DMG_SLAM)  #the slam itself already flashed heavy
         rx, ry = SLAM_BLAST_RADIUS
         for monster in list(entity_manager.far_proximity_character_list):
             if monster is self or not monster.is_living or monster.is_summoned or monster.is_sinking or monster.is_dead:
@@ -1131,7 +1147,7 @@ class Monster(pygame.sprite.Sprite):
             offset_y = monster.map_position[1] - self.map_position[1]
             if (offset_x / rx) ** 2 + (offset_y / ry) ** 2 > 1:
                 continue
-            monster.take_damage(blast)
+            monster.take_damage(blast, kind=DMG_SLAM, direction=(offset_x, offset_y))
             if not monster.is_living:
                 continue
             monster.stun()
@@ -1266,10 +1282,19 @@ class Monster(pygame.sprite.Sprite):
             self.stunnable = False
         if self.has_affix(elites.VOLLEY) and self.NAME is ETTIN:
             self.volley_weapon = Item(self.tile_index, SPIKE_BALL_SPELL)  #the Lich's spike ball, thrown at mid range
+        rank = self.affix_rank(elites.WARDED)
+        if rank:
+            self.ward_charges_max = self.ward_charges = WARD_CHARGES_BY_RANK[rank - 1]
+
+    def get_ward_bubble(self):
+        """(width, height, centre lift) of its ward bubble, scaled with the sprite."""
+        width, height, lift = WARD_BUBBLE.get(self.NAME, WARD_BUBBLE[ETTIN])
+        return width * self.elite_scale, height * self.elite_scale, lift * self.elite_scale
 
     def update_elite_affixes(self):
         """Per-frame affix behaviour (Monster.update, outside the summon animation and the lava sink)."""
         seconds = SECONDS_PER_FRAME * t_ctrl.dt
+        self.update_defense_affixes(seconds)
         if self.has_affix(elites.BLINKER):
             self.update_blink(seconds)
         if self.has_affix(elites.PHASING):
@@ -1279,16 +1304,65 @@ class Monster(pygame.sprite.Sprite):
         if self.has_affix(elites.SWIFT):
             self.update_swift_trail()
 
-    def on_elite_hit(self, melee):
+    def heal(self, amount):
+        self.health = min(self.health + amount, self.maxhealth)
+
+    def elite_blocks_hit(self, damage, kind, direction, with_feedback, heavy):
+        """Thorns answers every melee hit; then Bulwark (front) and Warded (charges) may stop the hit. True = blocked."""
+        rank = self.affix_rank(elites.THORNS)
+        if rank and kind == DMG_MELEE and entity_manager.hero.is_living:
+            entity_manager.hero.take_damage(THORNS_DAMAGE[rank - 1], from_monster=True)  #the hero's ward absorbs it
+        if self.has_affix(elites.WARDED):
+            self.ward_peace = 0  #any hit attempt restarts the recharge wait
+        if self.has_affix(elites.BULWARK) and kind in BULWARK_BLOCKED and direction is not None and self.hit_from_front(direction):
+            self.block_flash = 1.0
+            sound_player.play_ward_absorb_sound()
+            return True
+        if self.ward_charges > 0 and damage > 0:
+            self.ward_charges -= 1
+            self.ward_flash = 1.0
+            sound_player.play_ward_absorb_sound()
+            if with_feedback:
+                feedback.monster_hit(self, killed=False, heavy=heavy)
+            return True
+        return False
+
+    def hit_from_front(self, direction):
+        """The hit's source (back along direction) lies in the facing sector or one either side."""
+        if direction[0] == 0 and direction[1] == 0:
+            return False
+        source = self.map_position[0] - direction[0], self.map_position[1] - direction[1]
+        sector = util.get_facing_direction(self.map_position, source)
+        return (sector - self.facing_direction) % 8 in (0, 1, 7)
+
+    def update_defense_affixes(self, seconds):
+        if self.block_flash > 0:
+            self.block_flash = max(self.block_flash - seconds / BLOCK_FLASH_SECONDS, 0)
+        if self.ward_flash > 0:
+            self.ward_flash = max(self.ward_flash - seconds / WARD_FLASH_SECONDS, 0)
+        if self.has_affix(elites.WARDED) and self.is_living and self.ward_charges < self.ward_charges_max:
+            self.ward_peace += seconds
+            if self.ward_peace >= WARD_RECHARGE_SECONDS:
+                self.ward_charges = self.ward_charges_max
+                self.ward_flash = 1.0
+        #the tint the renderer reads: the base one, pushed to the defense blue while a block flashes
+        if self.block_flash > 0:
+            self.elite_tint = elites.FAMILY_TINT[elites.DEFENSE]
+            self.elite_tint_strength = self.base_tint_strength + (0.9 - self.base_tint_strength) * self.block_flash
+        else:
+            self.elite_tint = self.base_tint
+            self.elite_tint_strength = self.base_tint_strength
+
+    def on_elite_hit(self, kind):
         """A hit it survived (take_damage, health still above 0)."""
         if self.has_affix(elites.BERSERKER) and not self.is_berserk and self.health < self.maxhealth * BERSERK_HEALTH:
             self.go_berserk()
-        if self.has_affix(elites.REPULSOR) and melee:
+        if self.has_affix(elites.REPULSOR) and kind == DMG_MELEE:
             self.repulsor_hits += 1
             if self.repulsor_hits >= REPULSOR_HITS[self.affix_rank(elites.REPULSOR)]:
                 self.repulsor_hits = 0
                 self.repulse()
-        if self.has_affix(elites.BLINKER):
+        if self.has_affix(elites.BLINKER) and kind == DMG_PROJECTILE:
             self.try_blink()
 
     def is_vanished(self):
@@ -1312,11 +1386,9 @@ class Monster(pygame.sprite.Sprite):
 
     #Blinker
     def try_blink(self):
-        """Hit from range (the hero farther than BLINKER_RANGED_DISTANCE) and off cooldown: vanish, then reappear
+        """Hit by a projectile and off cooldown: vanish, then reappear
         beside or behind the hero (update_blink -> end_blink)."""
         if self.blink_timer > 0 or self.blink_cooldown > 0 or not self.is_living:
-            return
-        if util.get_absolute_distance(self.map_position, entity_manager.hero.map_position) <= BLINKER_RANGED_DISTANCE:
             return
         self.blink_timer = BLINKER_VANISH
         self.blink_cooldown = BLINKER_COOLDOWN[self.affix_rank(elites.BLINKER) - 1]
@@ -1413,8 +1485,8 @@ class Monster(pygame.sprite.Sprite):
         for weapon in self.weapons.values():
             weapon.use_cooldown_limit *= BERSERK_COOLDOWN_MULT
             weapon.attack_speed *= BERSERK_ATTACK_SPEED_MULT
-        self.elite_tint = elites.FAMILY_TINT[elites.ASSAULT]
-        self.elite_tint_strength = BERSERK_TINT_STRENGTH
+        self.base_tint = self.elite_tint = elites.FAMILY_TINT[elites.ASSAULT]
+        self.base_tint_strength = self.elite_tint_strength = BERSERK_TINT_STRENGTH
         sound_player.play_monster_noise_sound(self.NAME)  #its roar
         feedback.shake(feedback.SHAKE_KILL)
 

@@ -251,4 +251,13 @@ INVISIBILITY_SECONDS = 15    #invisibility elixir: how long the cloak lasts (it 
 SLAM_BLAST_RADIUS = (100, 55)  #map px (rx, ry): the Slam blast card hurts the other monsters this close to a slam
 STUN_BONUS_MULT = 1.5  #hero projectiles hitting a stunned monster
 AMMO_CAP = 200  #most ammo the hero carries per weapon (pickups and the gold shop)
+#Damage kinds: what a hero -> monster hit is (Monster.take_damage kind=), read by the elite defense affixes
+DMG_MELEE = "melee"
+DMG_PROJECTILE = "projectile"
+DMG_SLAM = "slam"
+DMG_THUNDER = "thunder"
+DMG_BLACK_HOLE = "black_hole"
+DMG_AOE = "aoe"
+DMG_AUTO_KILL = "auto_kill"  #the win auto-kill (cutscene_manager): no elite rewards or death affixes
+
 SECONDS_PER_FRAME = 0.01667  #t_ctrl.dt is about 1 per frame at 60 fps: timer += SECONDS_PER_FRAME * dt counts seconds

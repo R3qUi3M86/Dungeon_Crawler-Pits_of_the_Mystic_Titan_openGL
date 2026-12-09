@@ -161,7 +161,6 @@ const vec3 CHARGE_GLOW_COLOR = vec3(0.45f, 1.0f, 0.5f);  // emerald bolt green
 const float CHARGE_GLOW_STRENGTH = 0.55f;
 const float ELITE_TINT_PULSE = 0.1f;  // elite tint strength swing (sin(time*3))
 const vec3 HERO_FLASH_COLOR = vec3(0.8f, 0.1f, 0.1f);  // blood red hit flash on the hero
-const vec3 WARD_COLOR = vec3(0.35f, 0.65f, 1.0f);  // ward stone bubble: cool blue
 const float CLOAK_BODY_ALPHA = 0.15f;              // invisibility ghost: how much of the body still shows
 const float CLOAK_EDGE_ALPHA = 0.55f;              // ... and of its shimmering outline, on top
 const float CLOAK_EDGE_TEXELS = 2.0f;              // outline width
@@ -439,7 +438,8 @@ void main()
             return;
         }
 
-        // Ward bubble (effect 8): procedural translucent ellipse around the hero, never lit. effect_params.x strength
+        // Ward bubble (effect 8): procedural translucent ellipse around the hero or a Warded elite, never lit; its colour
+        // is v_color.rgb (instance_renderer HERO_WARD_COLOR / ELITE_WARD_COLOR). effect_params.x strength
         // (charges left / max: the fill thins as they drop), .y absorb flash 0..1 (the whole bubble brightens). The rim
         // is bright and flickers slowly around the edge; a soft highlight sits on the upper left
         if (effectNo == 8){
@@ -455,7 +455,7 @@ void main()
             float fill = (0.06f + 0.10f * strength) * (0.5f + 0.5f * r * r);
             float shine = 1.0f - smoothstep(0.0f, 0.3f, length(p - vec2(-0.38f, 0.42f)));
             float bubbleAlpha = fill + rim * (0.45f + 0.35f * strength) * flicker + shine * 0.22f + flash * (0.25f + 0.5f * rim);
-            vec3 bubbleColor = mix(WARD_COLOR, vec3(1.0f), clamp(rim * 0.35f + shine * 0.7f + flash * 0.6f, 0.0f, 1.0f));
+            vec3 bubbleColor = mix(v_color.rgb, vec3(1.0f), clamp(rim * 0.35f + shine * 0.7f + flash * 0.6f, 0.0f, 1.0f));
             out_color = vec4(bubbleColor, min(bubbleAlpha, 1.0f));
             return;
         }

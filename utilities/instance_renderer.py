@@ -103,12 +103,14 @@ SILHOUETTE_EFFECT = 2              #effect_params.w marking a character silhouet
 MIN_SILHOUETTE_OPACITY = 0.01
 SILHOUETTE_TIP_FADE = 0.7          #how much of a silhouette's opacity is gone at its tip (0 = uniform, 1 = fades to nothing)
 
-###WARD BUBBLE (ward stone): one procedural instance around the hero, drawn after the shadows (render_ward)
+###WARD BUBBLES (ward stone on the hero, Warded elites): procedural instances drawn after the shadows (render_ward)
 WARD_EFFECT = 8                    #effect_params.w: the procedural bubble (shader.py)
 WARD_BUBBLE_SIZE = (96, 104)       #px: the bubble's width and height around the hero's body
 WARD_BUBBLE_LIFT = 34              #px: the bubble's centre above the hero's ground point (about mid-body)
 WARD_DEPTH_OFFSET = 0.5            #just in front of the hero: the hero shows through it, walls in front still cover it
-#Instance template (shadow VAO, no texture): depth 6, centre x/y 7-8, scale w/h 15-16, strength 27, flash 28
+HERO_WARD_COLOR = (0.35, 0.65, 1.0)   #cool blue (the shader takes the bubble colour from the instance colour)
+ELITE_WARD_COLOR = (0.25, 0.45, 1.0)  #a deeper blue on Warded elites
+#Instance template (shadow VAO, no texture): colour 0-2, depth 6, centre x/y 7-8, scale w/h 15-16, strength 27, flash 28
 WARD_TEMPLATE = [0, 0, 0, 1, 0, 0, 0,
                  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
                  0, 0, TYPE_SHADOW, 0, 0, 0, 0, WARD_EFFECT]
@@ -545,25 +547,36 @@ def generate_silhouette_instance_buffer(character_sprites):
     silhouette_inst_arr_len = len(buffer) // 31
     silhouette_inst_buffer = np.array(buffer, np.float32)
 
-#Ward bubble
-def generate_ward_instance_buffer(hero, charges_max):
-    """The ward stone bubble while the hero holds charges: .x strength (charges left / max, the fill thins as they
-    drop), .y the absorb flash 0..1."""
+#Ward bubbles
+def ward_instance(position, size, lift, strength, flash, color):
+    """One bubble: .x strength (charges left / max, the fill thins as they drop), .y the absorb flash 0..1."""
+    x, y = position
+    instance = list(WARD_TEMPLATE)
+    instance[0], instance[1], instance[2] = color
+    instance[6] = 10000 - y + WARD_DEPTH_OFFSET
+    instance[7], instance[8] = x, y + lift
+    instance[15], instance[16] = size
+    instance[27] = strength
+    instance[28] = flash
+    return instance
+
+def generate_ward_instance_buffer(hero, charges_max, characters=()):
+    """The hero's ward stone bubble while it holds charges, plus one per Warded elite in `characters` holding charges."""
     global ward_inst_buffer
     global ward_inst_arr_len
 
-    if hero.ward_charges <= 0 or not hero.is_living:
-        ward_inst_arr_len = 0
-        return
-    x, y = hero.map_position
-    instance = list(WARD_TEMPLATE)
-    instance[6] = 10000 - y + WARD_DEPTH_OFFSET
-    instance[7], instance[8] = x, y + WARD_BUBBLE_LIFT
-    instance[15], instance[16] = WARD_BUBBLE_SIZE
-    instance[27] = hero.ward_charges / charges_max
-    instance[28] = hero.ward_flash
-    ward_inst_buffer = np.array(instance, np.float32)
-    ward_inst_arr_len = 1
+    buffer = []
+    if hero.ward_charges > 0 and hero.is_living:
+        buffer += ward_instance(hero.map_position, WARD_BUBBLE_SIZE, WARD_BUBBLE_LIFT, hero.ward_charges / charges_max, hero.ward_flash, HERO_WARD_COLOR)
+    for character in characters:
+        if getattr(character, "elite", None) is None:
+            continue  #the hero (drawn above) and plain monsters
+        if character.ward_charges > 0 and character.is_living and not character.is_untargetable():
+            width, height, lift = character.get_ward_bubble()
+            buffer += ward_instance(character.map_position, (width, height), lift, character.ward_charges / character.ward_charges_max,
+                                    character.ward_flash, ELITE_WARD_COLOR)
+    ward_inst_arr_len = len(buffer) // 31
+    ward_inst_buffer = np.array(buffer, np.float32) if buffer else None
 
 #Thunder waves
 def generate_thunder_wave_instance_buffer(waves):
@@ -678,7 +691,8 @@ def render_cloaked_hero():
         glDepthMask(GL_TRUE)
 
 def render_ward():
-    """The ward bubble, translucent over the hero: depth test on (walls in front cover it), depth writes off."""
+    """The ward bubbles (hero and Warded elites), translucent over their bodies: depth test on (walls in front cover
+    them), depth writes off."""
     if not ward_inst_arr_len:
         return
     glUniform1f(shader.alpha_loc1, 1.0)

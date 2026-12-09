@@ -127,7 +127,7 @@ def knocked_back_monster_vs_monster(monster, struck):
         direction = monster.knockback_vector
         chain = monster.knockback_chain  #read before slam(): end_knockback clears both
         monster.slam()
-        struck.take_damage(SLAM_DAMAGE, heavy=True)
+        struck.take_damage(SLAM_DAMAGE, heavy=True, kind=DMG_SLAM, direction=direction)
         struck.stun()
         if chain > 0:
             struck.apply_knockback(direction, THUNDER_KNOCKBACK_PX, True, chain=chain - 1)
@@ -172,10 +172,10 @@ def projectile_vs_entity_collision(projectile_sprite):
                 if projectile_sprite.opens_black_hole:
                     continue  #the black hole ball only opens on a monster: no damage, no push (its damage comes from fed shots)
                 if character.TYPE == MONSTER and projectile_sprite.launched_by == PLAYER:
-                    character.take_damage(damage, heavy=projectile_sprite.is_heavy)  #heavy shots: heavy flash, hit-stop and shake
+                    character.take_damage(damage, heavy=projectile_sprite.is_heavy, kind=DMG_PROJECTILE, direction=projectile_sprite.travel_speed)  #heavy shots: heavy flash, hit-stop and shake
                     character.apply_knockback(projectile_sprite.travel_speed, projectile_knockback_px(projectile_sprite), projectile_sprite.is_heavy)
                 else:
-                    character.take_damage(damage)  #the hero (take_damage has no heavy) or a monster hit by a monster's shot
+                    character.take_damage(damage)  #the hero (monster shots only target the hero: get_direct_proximity_characters_list)
 
     if projectile_sprite.NAME is not WHIRLWIND:
         for item in projectile_sprite.direct_proximity_coolidable_items:

@@ -397,7 +397,7 @@ def update_all_objects_in_far_proximity():
     shadow_build_seconds = time.perf_counter() - shadow_build_start
 
     instance_renderer.generate_character_instance_buffer(render_char_list)
-    instance_renderer.generate_ward_instance_buffer(hero, WARD_CHARGES)
+    instance_renderer.generate_ward_instance_buffer(hero, WARD_CHARGES, render_char_list)
     instance_renderer.generate_thunder_wave_instance_buffer(thunder_waves)
     instance_renderer.generate_item_instance_buffer(far_proximity_item_list)
     instance_renderer.generate_effect_instance_buffer(effect_list)
@@ -1224,7 +1224,7 @@ def thunder_stone():
         ground_distance = math.hypot(offset_x, offset_y / lighting.GROUND_SQUASH)
         edge_distance = ground_distance / math.sqrt((offset_x / rx) ** 2 + (offset_y / ry) ** 2)
         launch_px = max(edge_distance - ground_distance, 0) + THUNDER_OVERSHOOT_PX
-        monster.take_damage(THUNDER_DAMAGE, heavy=True)
+        monster.take_damage(THUNDER_DAMAGE, heavy=True, kind=DMG_THUNDER, direction=(offset_x, offset_y))
         monster.apply_knockback((offset_x, offset_y), launch_px, True, chain=THUNDER_CHAIN)  #a killed body flies too
     for monster in list(far_proximity_character_list):
         if not monster.is_living or monster.is_dead or monster.is_summoned or monster.is_sinking:

@@ -951,33 +951,33 @@ The user does all play-testing.
 
 #### Automated
 
-- [x] 3.1 `tools/check_elites.py` passes
-- [x] 3.2 py_compile of the touched modules succeeds
+- [x] 3.1 `tools/check_elites.py` passes — 5723f8b
+- [x] 3.2 py_compile of the touched modules succeeds — 5723f8b
 
 #### Manual
 
-- [x] 3.3 Each of the 7 affixes behaves as described and shows its tell
-- [x] 3.4 Swift not stunlocked; Anchored ignores thunder, pull and slam and doesn't sink
-- [x] 3.5 Blinker reappears on legal tiles only
-- [x] 3.6 Phasing lets bolts through only while faded
-- [x] 3.7 Berserker triggers once at 50%
-- [x] 3.8 Volley works for both types
-- [x] 3.9 Repulsor knocks the hero back without trapping them
+- [x] 3.3 Each of the 7 affixes behaves as described and shows its tell — 5723f8b
+- [x] 3.4 Swift not stunlocked; Anchored ignores thunder, pull and slam and doesn't sink — 5723f8b
+- [x] 3.5 Blinker reappears on legal tiles only — 5723f8b
+- [x] 3.6 Phasing lets bolts through only while faded — 5723f8b
+- [x] 3.7 Berserker triggers once at 50% — 5723f8b
+- [x] 3.8 Volley works for both types — 5723f8b
+- [x] 3.9 Repulsor knocks the hero back without trapping them — 5723f8b
 
 ### Phase 4: Damage context and Defense affixes
 
 #### Automated
 
-- [ ] 4.1 `tools/check_elites.py` passes
-- [ ] 4.2 py_compile of the touched modules succeeds
-- [ ] 4.3 Every monster `take_damage` call site passes `kind=`
+- [x] 4.1 `tools/check_elites.py` passes
+- [x] 4.2 py_compile of the touched modules succeeds
+- [x] 4.3 Every monster `take_damage` call site passes `kind=`
 
 #### Manual
 
-- [ ] 4.4 Bulwark blocks frontal sword and bolt hits; takes damage from behind and from slam, thunder and black hole
-- [ ] 4.5 Warded bubble, charge stripping and 4 s recharge work; the hero's ward is unchanged
-- [ ] 4.6 Thorns hurts the hero on melee; the ward absorbs it
-- [ ] 4.7 The win auto-kill still works
+- [x] 4.4 Bulwark blocks frontal sword and bolt hits; takes damage from behind and from slam, thunder and black hole
+- [x] 4.5 Warded bubble, charge stripping and 4 s recharge work; the hero's ward is unchanged
+- [x] 4.6 Thorns hurts the hero on melee; the ward absorbs it
+- [x] 4.7 The win auto-kill still works
 
 ### Phase 5: Pack and Death affixes
 

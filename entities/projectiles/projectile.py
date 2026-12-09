@@ -510,7 +510,8 @@ class Projectile(pygame.sprite.Sprite):
                 continue
             distance = math.hypot(monster.map_position[0] - self.map_position[0], (monster.map_position[1] - self.map_position[1]) / GROUND_SQUASH)
             if distance <= core:
-                monster.take_damage(bite, with_feedback=False, stagger=False)
+                monster.take_damage(bite, with_feedback=False, stagger=False, kind=DMG_BLACK_HOLE,
+                                    direction=(monster.map_position[0] - self.map_position[0], monster.map_position[1] - self.map_position[1]))
                 feedback.monster_tick(monster, killed=not monster.is_living)
                 bitten = True
         if bitten:
@@ -550,12 +551,12 @@ class Projectile(pygame.sprite.Sprite):
                 #falloff ring: damage only (no launch), full at the core edge down to 0 at falloff_edge
                 damage = self.get_collapse_damage(distance, core, falloff_edge)
                 if damage > 0:
-                    monster.take_damage(damage)
+                    monster.take_damage(damage, kind=DMG_BLACK_HOLE, direction=(ground_x, ground_y * GROUND_SQUASH))
                 continue
             if distance < 1:
                 angle = random.uniform(0, 2 * math.pi)  #dead centre: apply_knockback ignores a zero direction
                 ground_x, ground_y = math.cos(angle), math.sin(angle)
-            monster.take_damage(self.black_hole_stored_damage, heavy=True)
+            monster.take_damage(self.black_hole_stored_damage, heavy=True, kind=DMG_BLACK_HOLE, direction=(ground_x, ground_y * GROUND_SQUASH))
             monster.apply_knockback((ground_x, ground_y * GROUND_SQUASH), launch_px, True)
         hero = entity_manager.hero
         if fed and hero.is_living and not hero.is_dead and not hero.is_invulnerable():
@@ -632,7 +633,7 @@ class Projectile(pygame.sprite.Sprite):
         for character in entity_manager.far_proximity_character_list:
             if character is not entity_manager.hero and character is not self.direct_hit_target and not character.is_dead and not character.is_overkilled and not character.is_sinking:
                  if util.elipses_intersect(self.map_position,character.map_position,(100,55), character.size):
-                    character.take_damage(aoe_damage)
+                    character.take_damage(aoe_damage, kind=DMG_AOE, direction=(character.map_position[0] - self.map_position[0], character.map_position[1] - self.map_position[1]))
 
         for item in self.direct_proximity_coolidable_items:
             if item.is_destructible:

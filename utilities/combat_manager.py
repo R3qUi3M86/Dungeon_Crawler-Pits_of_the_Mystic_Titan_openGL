@@ -30,8 +30,8 @@ def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_ma
         
         hero = entity_manager.hero
         for monster in hit_monsters:
-            monster.take_damage(damage, heavy=heavy, melee=True)
             direction = monster.map_position[0] - hero.map_position[0], monster.map_position[1] - hero.map_position[1]
+            monster.take_damage(damage, heavy=heavy, kind=DMG_MELEE, direction=direction)
             monster.apply_knockback(direction, HEAVY_KNOCKBACK_PX if heavy else LIGHT_KNOCKBACK_PX, heavy)
     else:
         sound_player.play_melee_attack_sound(PLAYER, MISS)

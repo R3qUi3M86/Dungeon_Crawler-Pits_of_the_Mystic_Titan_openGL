@@ -101,7 +101,7 @@ fonts/                  OTF fonts + fonts.py
   `entity_manager.update_all_objects_in_far_proximity()`.
 - Frame order (`main.draw_sprites`): `set_lights()` -> render tiles, characters, items, effects,
   projectiles, shadows -> the late one-instance passes: the cloaked hero (`render_cloaked_hero`), the ward bubble
-  (`render_ward`), then the thunder waves (`render_thunder_waves`, last: they refract everything); then `draw_gui()`.
+  (`render_ward`: N bubbles, the hero's plus every Warded elite's, colour per instance in `v_color.rgb`), then the thunder waves (`render_thunder_waves`, last: they refract everything); then `draw_gui()`.
   The late passes keep the depth test on (walls in front still cover them) and turn depth writes off.
 - Effect numbers (`effect_params.w`) in use: 1 blur, 2 silhouette shadow, 3 shadow oval, 4 lava surface,
   5 lava sink, 6 dash trail, 7 black hole, 8 ward bubble, 9 thunder wave. The invisibility cloak is not an effect
