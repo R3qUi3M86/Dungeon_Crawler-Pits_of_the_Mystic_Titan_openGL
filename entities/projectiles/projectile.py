@@ -638,6 +638,17 @@ class Projectile(pygame.sprite.Sprite):
             if item.is_destructible:
                 item.smash((item.map_position[0] - self.map_position[0], item.map_position[1] - self.map_position[1]), HEAVY_KNOCKBACK_PX)
 
+    def repel(self, direction):
+        """Thunder stone: turn a flying projectile to fly along the map-space direction (any length) at its own speed.
+        It keeps its owner: an enemy shot flies away from the hero and still can't hit monsters."""
+        if direction[0] == 0 and direction[1] == 0:
+            return
+        self.angle = math.degrees(math.atan2(-direction[1], direction[0]))  #get_travel_speed moves along (cos, -sin)
+        self.travel_speed = util.get_travel_speed(self.angle, self.speed)
+        self.delta_travel_speed = 0,0
+        if self.ASSET_NAME in [CROSSBOW_BOLT, SPIKE_SHARD]:
+            self.rotation_vector[2] = self.angle  #sprites drawn along their flight (set_image)
+
     def rotate_speed_vector(self):
         self.angle += random.choice(range(10))*t_ctrl.dt
         self.delta_travel_speed = util.get_travel_speed(self.angle,5)

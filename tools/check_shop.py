@@ -1,6 +1,7 @@
 #Headless check of the gold shop rules (utilities/shop.py) and of the collected-gold score (utilities/run_state.py),
 #without opening the game window: every text is runic-safe, refusal reasons are right, random purchase sequences never
-#make gold negative nor pass a visit limit, and spending gold doesn't lower the score.
+#make gold negative nor pass a visit limit (unlimited entries never refuse for it), and spending gold doesn't lower the
+#score.
 #Run from the repo root: ./venv/Scripts/python.exe tools/check_shop.py [random sequences, default 5000]
 #Exits 1 on the first broken rule.
 import os
@@ -33,9 +34,10 @@ def check_texts():
     check_text(shop.gold_line(0), "gold line")
     check_text(shop.gold_line(12345), "gold line")
     for item in shop.STOCK:
-        reasons = (None, shop.GOLD, shop.LIMIT) + ((shop.FULL,) if item.is_ammo else ()) + ((shop.WEAPON,) if item.needs_weapon else ())
+        reasons = ((None, shop.GOLD) + ((shop.LIMIT,) if item.visit_limit is not None else ())
+                   + ((shop.FULL,) if item.is_ammo else ()) + ((shop.WEAPON,) if item.needs_weapon else ()))
         for reason in reasons:
-            for bought in (0, item.visit_limit):
+            for bought in (0, item.visit_limit or 99):
                 name, detail = shop.describe(item.id, 0, {item.id: bought}, 37, reason)
                 check_text(name, f"{item.id} name")
                 check_text(detail, f"{item.id} detail ({reason})")
@@ -55,7 +57,10 @@ def check_reasons():
         rich = item.price
         expect(item.id, rich, none_bought, ALL_WEAPONS, some_ammo, None)
         expect(item.id, item.price - 1, none_bought, ALL_WEAPONS, some_ammo, shop.GOLD)
-        expect(item.id, rich, {item.id: item.visit_limit}, ALL_WEAPONS, some_ammo, shop.LIMIT)
+        if item.visit_limit is not None:
+            expect(item.id, rich, {item.id: item.visit_limit}, ALL_WEAPONS, some_ammo, shop.LIMIT)
+        else:
+            expect(item.id, rich, {item.id: 999}, ALL_WEAPONS, some_ammo, None)  #unlimited: any number bought
         if item.needs_weapon:
             expect(item.id, rich, none_bought, {SWORD}, some_ammo, shop.WEAPON)
         if item.is_ammo:
@@ -63,7 +68,17 @@ def check_reasons():
             expect(item.id, rich, none_bought, ALL_WEAPONS, {**full_ammo, item.needs_weapon: shop.AMMO_CAP - 1}, None)
         else:
             expect(item.id, rich, none_bought, ALL_WEAPONS, full_ammo, None)  #the ammo cap doesn't touch consumables
-    print(f"  refusal reasons right for {len(shop.STOCK)} entries")
+    #the limit rule itself, on a temporary limited entry (the real stock is unlimited for now)
+    limited = shop.ShopItem("check_limited", "Limited", 10, 2, shop.STOCK[0].grants)
+    shop.ITEMS[limited.id] = limited
+    expect(limited.id, 100, {limited.id: 1}, ALL_WEAPONS, some_ammo, None)
+    expect(limited.id, 100, {limited.id: 2}, ALL_WEAPONS, some_ammo, shop.LIMIT)
+    name, detail = shop.describe(limited.id, 100, {limited.id: 1}, 0, None)
+    if "1 left" not in detail:
+        fail(f"limited entry detail {detail!r} doesn't show what's left")
+    check_text(detail, "limited entry detail")
+    del shop.ITEMS[limited.id]
+    print(f"  refusal reasons right for {len(shop.STOCK)} entries (and the visit limit rule)")
 
 def check_sequences(count):
     """Random visits: buy random entries until nothing can be bought; gold never goes negative, limits hold, a refused
@@ -93,7 +108,7 @@ def check_sequences(count):
             if item.is_ammo:
                 ammo[item.needs_weapon] = min(ammo[item.needs_weapon] + grants[1], shop.AMMO_CAP)  #as give_item_to_player
         for item in shop.STOCK:
-            if bought[item.id] > item.visit_limit:
+            if item.visit_limit is not None and bought[item.id] > item.visit_limit:
                 fail(f"sequence {sequence}: {item.id} bought {bought[item.id]} times, limit {item.visit_limit}")
     print(f"  {count} random visits: gold never negative, limits held")
 

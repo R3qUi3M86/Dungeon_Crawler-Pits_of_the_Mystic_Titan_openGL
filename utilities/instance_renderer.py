@@ -4,7 +4,7 @@ import pygame
 from utilities import shader
 from utilities import lighting
 from utilities import level_painter
-from utilities.constants import HIDDEN, PLAYER, TYPE_CHARACTER, TYPE_EFFECT, TYPE_ITEM, TYPE_PROJECTILE, TYPE_SHADOW, TYPE_TILE, VISIBLE, SHADOW_OVAL_SIZE
+from utilities.constants import HIDDEN, PLAYER, TYPE_CHARACTER, TYPE_EFFECT, TYPE_ITEM, TYPE_PROJECTILE, TYPE_SHADOW, TYPE_TILE, VISIBLE, SHADOW_OVAL_SIZE, SLAM_EFF
 from utilities.texture_array_loader import get_array_texture, get_black_hole_texture
 from primitives.quad import *
 from utilities.profile import profile
@@ -70,6 +70,8 @@ item_inst_arr_len = None
 BLACK_HOLE_SHADER_EFFECT = 7  #entities/projectiles/projectile.py BLACK_HOLE_EFFECT
 BLACK_HOLE_FLOOR_DEPTH = 12   #above the base floor tiles (z_offset 10), below the primary overlays (15: lower wall bases)
                               #and everything standing on the floor
+FLOOR_EFFECTS = [SLAM_EFF]    #effects that lie flat on the floor (ground rings): drawn at BLACK_HOLE_FLOOR_DEPTH too, so
+                              #nothing north of them is covered by their tall quad
 black_hole_inst_buffer = None
 black_hole_inst_arr_len = 0
 
@@ -307,13 +309,19 @@ def bind_item_instance_buffer():
     glBindTexture(GL_TEXTURE_2D_ARRAY, textures[2])
 
 #Effects
+def effect_depth(sprite):
+    """A floor effect lies under everything standing on the floor; the others sort by their ground point."""
+    if sprite.NAME in FLOOR_EFFECTS:
+        return BLACK_HOLE_FLOOR_DEPTH
+    return 10000-sprite.map_position[1]+sprite.z_offset
+
 def generate_effect_instance_buffer(effect_sprites):
     global effect_temp_inst_buffer
     
     effect_temp_inst_buffer = {}
 
     for sprite in effect_sprites:
-        effect_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, 10000-sprite.map_position[1]+sprite.z_offset], 
+        effect_temp_inst_buffer[sprite.id] = np.hstack([sprite.color, [0, 0.5, effect_depth(sprite)], 
                                                         sprite.model, sprite.texture_no, TYPE_EFFECT, sprite.alpha_thresh, [0, 0, 0, 0]])
                                      
     update_effect_instance_buffer()
@@ -326,7 +334,7 @@ def update_effect_temp_instance_buffer(effect_sprite, flag):
         del effect_temp_inst_buffer[effect_sprite.id]
     
     elif flag == ADD:
-        effect_temp_inst_buffer[effect_sprite.id] = np.hstack([effect_sprite.color, [0, 0.5, 10000-effect_sprite.map_position[1]+effect_sprite.z_offset], 
+        effect_temp_inst_buffer[effect_sprite.id] = np.hstack([effect_sprite.color, [0, 0.5, effect_depth(effect_sprite)], 
                                                                effect_sprite.model, effect_sprite.texture_no, TYPE_EFFECT, effect_sprite.alpha_thresh, [0, 0, 0, 0]])
 
 def update_effect_instance_buffer():

@@ -10,6 +10,7 @@ from utilities import menu
 from utilities import instance_renderer
 from utilities import lighting
 from utilities import run_state
+from utilities import feedback
 import time
 shadow_build_seconds = 0.0  #last frame's light collection + shadow buffer build time (smoke run reports it as shadow_ms)
 from utilities.instance_renderer import ADD
@@ -1091,8 +1092,39 @@ def use_consumable_item():
     item.is_ready_to_use = False
     item.quantity -= 1
     if item.quantity == 0:
-        hero.selected_consumable = None
         del hero.consumables[item.NAME]
+        hero.selected_consumable = None
+        select_next_consumable(1, start=item.NAME)  #the selection moves on to the next owned type (or stays None)
+
+def select_next_consumable(step, start=None):
+    """Select the next owned consumable type in CONSUMABLES order, `step` = 1 forwards or -1 backwards, wrapping
+    around (the mouse wheel). start: the name to count from (default: the selected one). None if nothing is owned."""
+    owned = [name for name in CONSUMABLES if name in hero.consumables]
+    if not owned:
+        hero.selected_consumable = None
+        return
+    current = start if start is not None else hero.selected_consumable
+    if current is None:
+        hero.selected_consumable = owned[0]
+        return
+    index = CONSUMABLES.index(current)
+    for offset in range(1, len(CONSUMABLES) + 1):
+        name = CONSUMABLES[(index + offset * step) % len(CONSUMABLES)]
+        if name in hero.consumables:
+            hero.selected_consumable = name
+            return
+
+def can_use_selected_consumable():
+    name = hero.selected_consumable
+    return name is not None and name in hero.consumables and hero.consumables[name].is_ready_to_use and hero.is_living
+
+def use_consumable_of(name):
+    """A consumable hotkey: select that type and use it if owned and ready; otherwise nothing happens."""
+    if name not in hero.consumables:
+        return
+    hero.selected_consumable = name
+    if can_use_selected_consumable():
+        use_consumable_item()
 
 def use_puzzle():
     puzzle_object = None
@@ -1119,6 +1151,49 @@ def apply_consumable_effect(item):
         hero.health += math.floor(hero.maxhealth * hero.stats.get("flask_heal"))
         if hero.health > hero.maxhealth:
             hero.health = hero.maxhealth
+    elif item.NAME is THUNDER_STONE:
+        thunder_stone()
+
+def thunder_stone():
+    """A shockwave from the hero: every monster in the THUNDER_RADIUS ground ellipse takes THUNDER_DAMAGE and is launched
+    heavily away from the hero to the ring's edge plus THUNDER_OVERSHOOT_PX (so the near ones fly further, catch up with
+    the ones further out and hit them), carrying THUNDER_CHAIN links (a chained flier that hits another monster launches it
+    heavily too, see collision_manager.knocked_back_monster_vs_monster). Enemy projectiles in flight in the ring are
+    turned to fly away from the hero. Vases in the ring smash. Never the hero."""
+    effect_list.append(Effect(hero.tile_index, SLAM_EFF, hero.map_position, scale=THUNDER_RADIUS[0] / SLAM_BLAST_RADIUS[0]))
+    sound_player.play_slam_blast_sound()
+    feedback.shake(feedback.SHAKE_KILL)
+    rx, ry = THUNDER_RADIUS
+    for monster in list(far_proximity_character_list):
+        if not monster.is_living or monster.is_dead or monster.is_summoned or monster.is_sinking:
+            continue
+        offset_x = monster.map_position[0] - hero.map_position[0]
+        offset_y = monster.map_position[1] - hero.map_position[1]
+        if (offset_x / rx) ** 2 + (offset_y / ry) ** 2 > 1:
+            continue
+        if offset_x == 0 and offset_y == 0:
+            angle = random.uniform(0, 2 * math.pi)  #dead centre: apply_knockback ignores a zero direction
+            offset_x, offset_y = math.cos(angle), math.sin(angle) * lighting.GROUND_SQUASH
+        #ground distance to the hero and to the ring's edge along the same line (the ellipse norm scales linearly)
+        ground_distance = math.hypot(offset_x, offset_y / lighting.GROUND_SQUASH)
+        edge_distance = ground_distance / math.sqrt((offset_x / rx) ** 2 + (offset_y / ry) ** 2)
+        launch_px = max(edge_distance - ground_distance, 0) + THUNDER_OVERSHOOT_PX
+        monster.take_damage(THUNDER_DAMAGE, heavy=True)
+        monster.apply_knockback((offset_x, offset_y), launch_px, True, chain=THUNDER_CHAIN)  #a killed body flies too
+    for projectile in far_proximity_projectile_list:
+        if (projectile.launched_by == PLAYER or projectile.has_impacted or projectile.is_disintegrating
+                or projectile.is_destroyed or projectile.is_black_hole):
+            continue
+        offset_x = projectile.map_position[0] - hero.map_position[0]
+        offset_y = projectile.map_position[1] - hero.map_position[1]
+        if (offset_x / rx) ** 2 + (offset_y / ry) ** 2 <= 1:
+            projectile.repel((offset_x, offset_y))
+    for item in far_proximity_item_list:
+        if getattr(item, "is_destructible", False) and not item.is_falling_apart and not item.is_destroyed:
+            offset_x = item.map_position[0] - hero.map_position[0]
+            offset_y = item.map_position[1] - hero.map_position[1]
+            if (offset_x / rx) ** 2 + (offset_y / ry) ** 2 <= 1:
+                item.smash((offset_x, offset_y), HEAVY_KNOCKBACK_PX)
 
 
 #Projectiles

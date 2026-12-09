@@ -49,6 +49,9 @@ run_ending = False          #the run-ending fade has started: gameplay keys and 
 restart_requested = False   #main_game_loop returns at the end of the frame; main() starts the next run
 MAX_RUN_FRAME_TIME = 0.25   #a frame that ran a menu adds at most this much to the run clock
 upgrade_rng = random.Random()  #floor upgrade offers (utilities/upgrades.py)
+#Consumable hotkeys: select that type and use it (SPACE uses the selected one, the mouse wheel cycles). Kept here, not in
+#constants: constants must stay importable without pygame for the headless checks
+CONSUMABLE_HOTKEYS = {pygame.K_h: QUARTZ_FLASK, pygame.K_q: THUNDER_STONE, pygame.K_e: WARD_STONE, pygame.K_r: INVISIBILITY_ELIXIR}
 
 #Smoke run: PITS_SMOKE=<frames> skips the menu, plays <frames> frames of a new game and exits 0
 SMOKE_FRAMES = int(os.environ.get("PITS_SMOKE", "0") or 0)
@@ -237,7 +240,7 @@ def alt_attack():
             entity_manager.hero.fire_black_hole()
 
 def use_consumable():
-    if entity_manager.hero.selected_consumable and entity_manager.hero.consumables[entity_manager.hero.selected_consumable].is_ready_to_use and entity_manager.hero.is_living:
+    if entity_manager.can_use_selected_consumable():
         entity_manager.use_consumable_item()
 
 def pause_mouse_input():
@@ -265,6 +268,10 @@ def check_keyboard_events():
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 3 and not mouse_input_pause and not menu.game_won:
             alt_attack()
 
+        if event.type == pygame.MOUSEWHEEL and not collision_manager.moving_to_next_level and not menu.game_won and not run_ending:
+            if event.y != 0:
+                entity_manager.select_next_consumable(-1 if event.y > 0 else 1)  #wheel down: next type (one step per event)
+
         if event.type == pygame.KEYDOWN and not collision_manager.moving_to_next_level and not menu.game_won and not run_ending:
             if event.key == pygame.K_TAB:
                 toggle_wall_drawing_mode()
@@ -278,11 +285,13 @@ def check_keyboard_events():
                 entity_manager.use_puzzle()
             elif event.key == pygame.K_SPACE:
                 use_consumable()
+            elif event.key in CONSUMABLE_HOTKEYS:
+                entity_manager.use_consumable_of(CONSUMABLE_HOTKEYS[event.key])
             elif event.key == pygame.K_p:
                 resurrect_player()
             elif event.key == pygame.K_l:
                 toggle_lighting()
-            elif event.key == pygame.K_h:
+            elif event.key == pygame.K_j:
                 toggle_shadows()
             elif event.key == pygame.K_i:
                 print_render_stats()

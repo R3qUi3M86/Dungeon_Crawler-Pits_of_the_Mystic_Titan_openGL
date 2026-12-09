@@ -12,7 +12,7 @@ CONS_OFFSET = 17, 0
 CONS_ELEM_POS_X = BOX_POS_LEFT_X + CONS_OFFSET[0]
 CONS_ELEM_POS_Y = BOX_POS_Y + CONS_OFFSET[1]
 
-CONS_TEX0 = {QUARTZ_FLASK: 5}
+CONS_TEX0 = {QUARTZ_FLASK: 5, THUNDER_STONE: 6, WARD_STONE: 7, INVISIBILITY_ELIXIR: 8}  #layers of images/ui/gui_images.py
 
 class GuiConsumable(GuiElement):
     def __init__(self, hero: Hero):

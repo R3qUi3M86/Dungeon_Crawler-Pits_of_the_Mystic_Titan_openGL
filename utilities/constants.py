@@ -129,8 +129,11 @@ NECROLIGHT_AMMO = [NECRO_SMALL_AMMO, NECRO_LARGE_AMMO]
 
 ###Consumable###
 QUARTZ_FLASK = "quartz flask"
+THUNDER_STONE = "thunder stone"              #shop only (gold-shop): a crowd-control shockwave
+WARD_STONE = "ward stone"                    #shop only: a bubble that absorbs 3 hits
+INVISIBILITY_ELIXIR = "invisibility elixir"  #shop only: a 15 s cloak
 
-CONSUMABLES = [QUARTZ_FLASK]
+CONSUMABLES = [QUARTZ_FLASK, THUNDER_STONE, WARD_STONE, INVISIBILITY_ELIXIR]  #also the mouse-wheel cycle order
 
 ###Keys###
 LICH_EYE = "The Iron Lich Eye"
@@ -235,6 +238,13 @@ SUMMON_MONSTER = "Summon Monster"
 LIGHT_KNOCKBACK_PX = 20
 HEAVY_KNOCKBACK_PX = 120
 SLAM_DAMAGE = 3
+THUNDER_RADIUS = (360, 198)  #map px (rx, ry) ground ellipse: the thunder stone hits every monster and repels every enemy
+                             #projectile this close to the hero (about half the screen width)
+THUNDER_DAMAGE = 3
+THUNDER_OVERSHOOT_PX = HEAVY_KNOCKBACK_PX  #the blast throws every monster to the ring's edge plus this (ground px): near
+                                          #ones fly further, catch the ones further out and chain into them
+THUNDER_KNOCKBACK_PX = HEAVY_KNOCKBACK_PX * 1.5  #a chained launch (one monster thrown into another)
+THUNDER_CHAIN = 2            #a thunder-launched monster that hits another launches it heavily too, for this many links
 SLAM_BLAST_RADIUS = (100, 55)  #map px (rx, ry): the Slam blast card hurts the other monsters this close to a slam
 STUN_BONUS_MULT = 1.5  #hero projectiles hitting a stunned monster
 SECONDS_PER_FRAME = 0.01667  #t_ctrl.dt is about 1 per frame at 60 fps: timer += SECONDS_PER_FRAME * dt counts seconds

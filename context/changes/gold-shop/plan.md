@@ -780,37 +780,37 @@ No saved data changes. `high_scores` stores only score numbers, so the meaning o
 
 #### Automated
 
-- [x] 1.1 Shop rules check passes: `tools/check_shop.py`
-- [x] 1.2 Upgrade check still passes: `tools/check_upgrades.py`
-- [x] 1.3 Touched modules compile
+- [x] 1.1 Shop rules check passes: `tools/check_shop.py` — ab358a2
+- [x] 1.2 Upgrade check still passes: `tools/check_upgrades.py` — ab358a2
+- [x] 1.3 Touched modules compile — ab358a2
 
 #### Manual
 
-- [x] 1.4 Shop appears after the upgrade card with gold, entries and Leave; ammo faded until the weapon is owned
-- [x] 1.5 Buying a flask works; visit limit of 2 enforced
-- [x] 1.6 Unaffordable entries faded and inert
-- [x] 1.7 ESC/Leave close the shop; next floor loads; fade matches the upgrade screen
-- [x] 1.8 Debug O opens the shop with 500 gold without a dt jump
-- [x] 1.9 Results show "Gold collected" and spending doesn't lower the score
+- [x] 1.4 Shop appears after the upgrade card with gold, entries and Leave; ammo faded until the weapon is owned — ab358a2
+- [x] 1.5 Buying a flask works; visit limit of 2 enforced — ab358a2
+- [x] 1.6 Unaffordable entries faded and inert — ab358a2
+- [x] 1.7 ESC/Leave close the shop; next floor loads; fade matches the upgrade screen — ab358a2
+- [x] 1.8 Debug O opens the shop with 500 gold without a dt jump — ab358a2
+- [x] 1.9 Results show "Gold collected" and spending doesn't lower the score — ab358a2
 
 ### Phase 2: Consumable system and thunder stone
 
 #### Automated
 
-- [ ] 2.1 `tools/check_shop.py` passes
-- [ ] 2.2 `tools/check_upgrades.py` passes
-- [ ] 2.3 Touched modules compile
+- [x] 2.1 `tools/check_shop.py` passes
+- [x] 2.2 `tools/check_upgrades.py` passes
+- [x] 2.3 Touched modules compile
 
 #### Manual
 
-- [ ] 2.4 Wheel cycles the HUD icon both ways; SPACE uses the shown one
-- [ ] 2.5 H/Q select and use their type; hotkeys for unowned types do nothing
-- [ ] 2.6 Using the last of a type moves the selection to the next owned type
-- [ ] 2.7 J toggles shadows; H doesn't
-- [ ] 2.8 Thunder stone launches, chains 2 links then stops, slams into walls, breaks vases
-- [ ] 2.9 Normal heavy hits still give a light push to a struck monster
-- [ ] 2.10 Iron Lich barely moves under the thunder stone
-- [ ] 2.11 New icons look distinct from the flask
+- [x] 2.4 Wheel cycles the HUD icon both ways; SPACE uses the shown one
+- [x] 2.5 H/Q select and use their type; hotkeys for unowned types do nothing
+- [x] 2.6 Using the last of a type moves the selection to the next owned type
+- [x] 2.7 J toggles shadows; H doesn't
+- [x] 2.8 Thunder stone launches, chains 2 links then stops, slams into walls, breaks vases
+- [x] 2.9 Normal heavy hits still give a light push to a struck monster
+- [x] 2.10 Iron Lich barely moves under the thunder stone
+- [x] 2.11 New icons look distinct from the flask
 
 ### Phase 3: Ward stone
 

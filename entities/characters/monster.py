@@ -232,6 +232,7 @@ class Monster(pygame.sprite.Sprite):
         self.knockback_timer = 0
         self.knockback_duration = 0
         self.knockback_heavy = False
+        self.knockback_chain = 0        #thunder stone: heavy launches this flier still passes on to monsters it hits
         self.is_stunned = False
         self.stun_timer = 0
         self.is_sinking = False
@@ -870,10 +871,11 @@ class Monster(pygame.sprite.Sprite):
         self.selected_weapon = smallest_eta_use_weap_name
 
     #Knockback, stun, lava sink
-    def apply_knockback(self, direction, distance, heavy=False):
+    def apply_knockback(self, direction, distance, heavy=False, chain=0):
         """Push the monster along a map-space direction (any length) by `distance` ground px, scaled by its resistance.
         Light pushes leave a running attack alone; heavy launches cancel it and can slam into walls, monsters or lava.
-        A monster the hit just killed (dying or overkilled) still flies: its body slides during the death animation."""
+        A monster the hit just killed (dying or overkilled) still flies: its body slides during the death animation.
+        chain: thunder stone links left (a heavy flier hitting a monster launches it heavily with chain - 1)."""
         if self.is_summoned or self.is_sinking or self.is_dead:
             return
         ground_x = direction[0]
@@ -888,6 +890,7 @@ class Monster(pygame.sprite.Sprite):
         self.knockback_duration = duration
         self.knockback_timer = duration
         self.knockback_heavy = heavy and self.is_stunnable()
+        self.knockback_chain = chain if self.knockback_heavy else 0
         if self.knockback_heavy:
             self.is_preparing_attack = False
             self.monster_ai.attack_decision_timer = 0
@@ -908,6 +911,7 @@ class Monster(pygame.sprite.Sprite):
     def end_knockback(self):
         self.knockback_timer = 0
         self.knockback_heavy = False
+        self.knockback_chain = 0
         self.speed_vector = 0,0
 
     #Black hole

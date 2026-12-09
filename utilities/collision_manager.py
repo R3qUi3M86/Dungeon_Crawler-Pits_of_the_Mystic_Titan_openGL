@@ -115,13 +115,18 @@ def monster_vs_monster_collision(monster):
                     adjust_monster_movement_vector(monster, collision_matrix)
 
 def knocked_back_monster_vs_monster(monster, struck):
-    """A heavy launch into another monster slams both (damage + stun) and passes a light push on; light pushes just stop."""
+    """A heavy launch into another monster slams both (damage + stun) and passes a light push on; light pushes just stop.
+    A thunder stone flier with chain links left passes a heavy launch on instead (one link fewer)."""
     if monster.knockback_heavy and not struck.is_dead and not struck.is_sinking:
         direction = monster.knockback_vector
+        chain = monster.knockback_chain  #read before slam(): end_knockback clears both
         monster.slam()
         struck.take_damage(SLAM_DAMAGE, heavy=True)
         struck.stun()
-        struck.apply_knockback(direction, LIGHT_KNOCKBACK_PX)
+        if chain > 0:
+            struck.apply_knockback(direction, THUNDER_KNOCKBACK_PX, True, chain=chain - 1)
+        else:
+            struck.apply_knockback(direction, LIGHT_KNOCKBACK_PX)
     else:
         monster.end_knockback()
 

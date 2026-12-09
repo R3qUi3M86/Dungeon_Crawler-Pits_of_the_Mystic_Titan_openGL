@@ -13,9 +13,10 @@ everywhere, no tests, no type checking. Treat it as an old personal project, not
 Keep changes small and match the existing style unless asked to refactor.
 
 Gameplay: WSAD to move, the mouse to aim, LMB to attack, RMB for the weapon's alternative attack (sword: dash;
-crossbow: hold to charge a piercing shot; necrolight: black hole), 1/2/3 to switch weapon, SPACE to use a
-consumable, F to use a puzzle object (e.g. a ruby pedestal), ESC for the menu. Debug keys: TAB toggles
-the wall-hiding mode, P resurrects the player, L toggles lighting, H toggles shadows, I prints render stats, K toggles the run-stats test build (debug modifiers on hero/weapon/alt stats), U opens the floor upgrade screen mid-floor (stack cards for testing), O opens the gold shop mid-floor with 500 extra gold
+crossbow: hold to charge a piercing shot; necrolight: black hole), 1/2/3 to switch weapon, SPACE to use the
+selected consumable (mouse wheel cycles the owned types; H / Q / E / R select and use flask / thunder stone / ward stone /
+invisibility elixir), F to use a puzzle object (e.g. a ruby pedestal), ESC for the menu. Debug keys: TAB toggles
+the wall-hiding mode, P resurrects the player, L toggles lighting, J toggles shadows, I prints render stats, K toggles the run-stats test build (debug modifiers on hero/weapon/alt stats), U opens the floor upgrade screen mid-floor (stack cards for testing), O opens the gold shop mid-floor with 500 extra gold
 to the console. There are four levels plus a boss (Iron Lich) with an
 entry cutscene on level 4.
 

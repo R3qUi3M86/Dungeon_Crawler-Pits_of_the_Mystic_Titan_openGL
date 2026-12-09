@@ -15,7 +15,7 @@ portal_tex_index_map = {PORTAL_EFF: 0}
 effect_tex_index_map = {SUMMON_EFF: 0, SLAM_EFF: sum(effects_sheet_index_map)}
 effect_anim_len = {PORTAL_EFF: sum(portal_sheet_index_map), SUMMON_EFF: 9, SLAM_EFF: sum(slam_sheet_index_map)}
 EFFECT_ANIM_SPEED = {SLAM_EFF: 0.2}  #frames per frame at 60 fps (default 0.1): the slam ring plays in about 0.65 s
-EFFECT_Z_OFFSET = {SLAM_EFF: -1}     #slam: a ground ring, drawn just behind the bodies standing at its centre
+EFFECT_Z_OFFSET = {}  #per-effect depth nudge (default 1); the slam ring lies on the floor instead (instance_renderer.FLOOR_EFFECTS)
 effect_tex_index_start = sum(portal_sheet_index_map)
 
 #Light emitting effects: name -> (light_radius in px, light_intensity, light_color (r, g, b), light_height in px)
@@ -31,8 +31,9 @@ PORTAL_FLICKER = 0.06          #random +- share per frame
 scale_matrix = pyrr.matrix44.create_from_scale(pyrr.Vector3([256, 256, 1]))
 
 class Effect(pygame.sprite.Sprite):
-    def __init__(self, tile_index, name, map_pos=None):
-        """map_pos: where it plays (default: the centre of the tile at tile_index)."""
+    def __init__(self, tile_index, name, map_pos=None, scale=1.0):
+        """map_pos: where it plays (default: the centre of the tile at tile_index). scale: size multiplier of the
+        sprite (and its light), e.g. the thunder stone's big slam ring."""
         super().__init__()
         ###Constants###
         self.NAME = name
@@ -68,13 +69,15 @@ class Effect(pygame.sprite.Sprite):
         self.anim_texture_index = 0
         self.alpha_thresh = 0
         self.z_offset = EFFECT_Z_OFFSET.get(self.NAME, 1)
-        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION),0]))
-        self.model = pyrr.matrix44.multiply(scale_matrix, self.translation_matrix).flatten()
+        #the quad hangs from its bottom edge, so the display correction grows with the scale too
+        self.translation_matrix = pyrr.matrix44.create_from_translation(pyrr.Vector3([math.floor(self.map_position[0]),math.floor(self.map_position[1]-self.IMAGE_DISPLAY_CORRECTION*scale),0]))
+        self.model = pyrr.matrix44.multiply(pyrr.matrix44.create_from_scale(pyrr.Vector3([256*scale, 256*scale, 1])), self.translation_matrix).flatten()
 
         ### Lights ###
         self.is_light_source = self.NAME in EFFECT_LIGHT_DICT
         if self.is_light_source:
             self.light_radius, self.light_base_intensity, self.light_color, self.light_height = EFFECT_LIGHT_DICT[self.NAME]
+            self.light_radius *= scale
             self.light_intensity = 0
 
     #Updates
