@@ -10,6 +10,7 @@ from utilities import menu
 from utilities import instance_renderer
 from utilities import lighting
 from utilities import run_state
+from utilities.shop import GREED_GOLD_MULT
 from utilities import feedback
 import time
 shadow_build_seconds = 0.0  #last frame's light collection + shadow buffer build time (smoke run reports it as shadow_ms)
@@ -1042,6 +1043,8 @@ def generate_item(tile_index, item_name):
 
 def drop_item(dropping_entity, dropped_item):
     item = Item(dropping_entity.tile_index,dropped_item)
+    if dropped_item is GOLD_COINS and run_state.greed_active:  #greed idol (gold shop): only vases drop gold
+        item.quantity *= GREED_GOLD_MULT
     item.map_position = dropping_entity.map_position[0], dropping_entity.map_position[1]+1
     item.update_position()
     put_item_in_matrices_and_lists(item)

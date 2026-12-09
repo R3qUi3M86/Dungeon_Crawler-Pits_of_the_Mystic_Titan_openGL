@@ -456,6 +456,8 @@ def owned_weapons():
 def shop_owned_count(item):
     """What the hero holds of a stock entry: the weapon's ammo, or the consumable stack."""
     hero = entity_manager.hero
+    if item.is_charm:
+        return 1 if run_state.greed_pending else 0
     if item.is_ammo:
         return hero.ammo[item.needs_weapon]
     consumable = hero.consumables.get(item.grants[0])
@@ -485,7 +487,10 @@ def buy_from_shop(index):
         return
     hero.currency[GOLD_COINS] = gold
     name, quantity = grants
-    if item.is_ammo:
+    if item.is_charm:
+        run_state.greed_pending = True  #the only charm: works on the next floor (run_state.floor_cleared)
+        granted = Item((0,0), GOLD_COINS)  #only for the coin sound
+    elif item.is_ammo:
         granted = Item((0,0), name)
         granted.ammo = quantity  #Item derives its ammo from the name (5 or 10): the entry's amount replaces it
         entity_manager.give_item_to_player(granted, notify=False)

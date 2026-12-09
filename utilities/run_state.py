@@ -17,9 +17,11 @@ kills = {}
 time_s = 0.0
 outcome = None
 gold_collected = 0  #every coin picked up or granted this run, whatever was spent in the shop (the score counts it)
+greed_pending = False  #greed idol bought in the shop: works on the next floor
+greed_active = False   #greed idol working on this floor: vases drop more gold (shop.GREED_GOLD_MULT)
 
 def start_run(start_map):
-    global start, floor_index, floors_cleared, kills, time_s, outcome, gold_collected
+    global start, floor_index, floors_cleared, kills, time_s, outcome, gold_collected, greed_pending, greed_active
 
     start = start_map
     floor_index = -1 if start_map == TEST_MAP else start_map
@@ -28,15 +30,19 @@ def start_run(start_map):
     time_s = 0.0
     outcome = None
     gold_collected = 0
+    greed_pending = False
+    greed_active = False
 
 def record_kill(monster_name):
     kills[monster_name] = kills.get(monster_name, 0) + 1
 
 def floor_cleared():
-    global floors_cleared, floor_index
+    global floors_cleared, floor_index, greed_pending, greed_active
 
     floors_cleared += 1
     floor_index += 1
+    greed_active = greed_pending  #an idol bought on this exit works on the floor being entered, and only there
+    greed_pending = False
 
 def add_gold(amount):
     global gold_collected

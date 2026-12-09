@@ -160,7 +160,9 @@ Roadmap S-04 (`gold-shop`). Research: `context/changes/gold-shop/research.md` (i
 
 - **Shop items:** no reroll of the upgrade offer, no "buy an extra upgrade", no permanent stat items. Roadmap S-04's wording is updated to say so.
 - **Weapons:** no early weapon purchase (crossbow, necrolight).
-- **Dropped item ideas:** no field dressing (heal service), void phial, fury draught, greed idol or bloodstone.
+- **Dropped item ideas:** no field dressing (heal service), void phial, fury draught or bloodstone. (The greed idol was
+  added after the epilogue: 40 gold, 1 per visit, next floor's vases drop ×2 gold, sold on every visit, last one included,
+  because collected gold adds to the score.)
 - **Stock and inventory:**
   - No rotating or random stock: the stock is fixed, filtered only by state.
   - No carry caps on consumables: only per-visit purchase limits.

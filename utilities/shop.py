@@ -1,11 +1,16 @@
 #Gold shop (gold-shop): after the upgrade card on a floor exit the hero spends the gold they collected. A fixed stock,
-#filtered only by state: each entry has a price and an optional per-visit limit (None = unlimited; all unlimited for
-#now), ammo needs its weapon and stops at the ammo cap.
+#filtered only by state: each entry has a price and an optional per-visit limit (None = unlimited; only the greed idol
+#is limited), ammo needs its weapon and stops at the ammo cap.
 #Pure logic on plain values (gold, bought counts, owned weapons, ammo): it grants nothing itself, main.py does
 #(entity_manager.give_item_to_player). Imports only constants, so tools/check_shop.py can check it without the window.
 from utilities.constants import QUARTZ_FLASK, THUNDER_STONE, WARD_STONE, INVISIBILITY_ELIXIR,EMERALD_CROSSBOW, NECROLIGHT, EMERALD_CROSSBOW_QUIVER, NECRO_LARGE_AMMO, AMMOTYPES
 
 from utilities.constants import AMMO_CAP  #shared with entity_manager.give_item_to_player
+
+#Charms are not items: main.py sets a run_state flag instead of giving the hero an Item
+GREED_IDOL = "greed_idol"  #next floor only: vases drop GREED_GOLD_MULT x gold (run_state.greed_pending -> greed_active)
+GREED_GOLD_MULT = 2
+CHARMS = (GREED_IDOL,)
 
 #Refusal reasons (can_buy)
 GOLD = "gold"       #not enough gold
@@ -28,6 +33,7 @@ class ShopItem:
         self.grants = grants
         self.needs_weapon = needs_weapon
         self.is_ammo = grants[0] in AMMOTYPES
+        self.is_charm = grants[0] in CHARMS
 
 #The stock, in display order
 STOCK = [
@@ -35,6 +41,7 @@ STOCK = [
     ShopItem("thunder_stone", "Thunder stone", 60, None, (THUNDER_STONE, 1)),
     ShopItem("ward_stone", "Ward stone", 70, None, (WARD_STONE, 1)),
     ShopItem("invisibility_elixir", "Invisibility elixir", 60, None, (INVISIBILITY_ELIXIR, 1)),
+    ShopItem("greed_idol", "Greed idol", 40, 1, (GREED_IDOL, 1)),  #one per visit: a second one would do nothing
     ShopItem("bolt_bundle", "Bolt bundle", 60, None, (EMERALD_CROSSBOW_QUIVER, 10), needs_weapon=EMERALD_CROSSBOW),
     ShopItem("rune_pouch", "Rune pouch", 45, None, (NECRO_LARGE_AMMO, 15), needs_weapon=NECROLIGHT),
 ]

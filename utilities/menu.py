@@ -216,8 +216,8 @@ upgrade_choice = None       #index of the picked card, read by main after menu()
 #Leave. It stays open for several purchases; only Leave or ESC fade out. The game logic lives in main (callbacks).
 SHOP_NAME_X = -250
 SHOP_DETAIL_X = 230
-SHOP_LIST_CENTER_Y = 380    #the entry rows are centred on this
-SHOP_ROW_STEP = 66
+SHOP_LIST_CENTER_Y = 390    #the entry rows are centred on this
+SHOP_ROW_STEP = 58          #7 entries fit between the gold line (165) and the hint (610)
 SHOP_FADED_ALPHA = 0.4      #entries that can't be bought
 shop_texts = None           #dict of RunicText, see build_shop_texts
 shop_buttons = []           #one RunicButton per stock entry, then Leave (last)

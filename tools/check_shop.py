@@ -130,6 +130,23 @@ def check_score():
         fail("a new run keeps the last run's gold_collected")
     print(f"  score counts gold collected ({summary['score']} with 280 collected, {held} held)")
 
+def check_greed():
+    """A greed idol bought on a floor exit works on the next floor only; a new run clears it."""
+    run_state.start_run(0)
+    run_state.greed_pending = True        #bought in the shop
+    run_state.floor_cleared()             #start_next_level, right after the shop
+    if not run_state.greed_active or run_state.greed_pending:
+        fail("the greed idol isn't active on the floor after the purchase")
+    run_state.floor_cleared()             #next exit, nothing bought
+    if run_state.greed_active:
+        fail("the greed idol still works a second floor")
+    run_state.greed_pending = True
+    run_state.floor_cleared()
+    run_state.start_run(0)
+    if run_state.greed_active or run_state.greed_pending:
+        fail("a new run keeps the greed idol")
+    print("  greed idol works on the next floor only")
+
 def main():
     count = int(sys.argv[1]) if len(sys.argv) > 1 else 5000
     print("Stock:")
@@ -138,6 +155,7 @@ def main():
     check_reasons()
     check_sequences(count)
     check_score()
+    check_greed()
     print(f"OK: {len(shop.STOCK)} shop entries checked")
 
 if __name__ == "__main__":
