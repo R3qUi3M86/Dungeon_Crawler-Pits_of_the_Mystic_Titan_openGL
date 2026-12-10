@@ -800,6 +800,8 @@ class Monster(pygame.sprite.Sprite):
             self.interrupt_attack()
             self.is_recovering = True
             self.recovery_timer = self.recovery_time
+            if self.has_affix(elites.APPRENTICE):
+                self.rotate_to_ready_weapon()
         else: 
             if self.character_attack_index[1] >= 2 and weapon.chainfire > 0:
                 if weapon.chainfire_cooldown >= weapon.chainfire_cooldown_limit:
@@ -807,7 +809,7 @@ class Monster(pygame.sprite.Sprite):
                         combat_manager.attack_player_with_melee_attack(self, weapon)
                     elif self.weapons[self.selected_weapon].attack_type is RANGED:
                         fan = ()
-                        if self.has_affix(elites.VOLLEY) and self.NAME is DARK_BISHOP and weapon.chainfire == weapon.base_chainfire:
+                        if self.has_affix(elites.VOLLEY) and weapon.NAME is BISHOP_MAGIC_MISSILE and weapon.chainfire == weapon.base_chainfire:
                             fan = VOLLEY_FAN[self.affix_rank(elites.VOLLEY)]  #the first missile of the volley fans out
                         combat_manager.attack_player_with_ranged_attack(self, weapon, fan)
                     weapon.chainfire_cooldown = 0
@@ -1054,6 +1056,15 @@ class Monster(pygame.sprite.Sprite):
                 if self.commanded_timer > 0:
                     weapon.use_cooldown += 0.01667 * t_ctrl.dt * (COMMANDED_MULT - 1)  #a Commander's pack recovers faster
                 weapon.increment_item_cooldown_timer()
+
+    def rotate_to_ready_weapon(self):
+        """Lich's apprentice: after an attack, take the other weapon if it is ready. switch_weapons alone only swaps
+        when the current one is still cooling down, and the Ettin's mace (0.4 s) is ready again before its recovery
+        (0.6 s) ends, so the spell would never be picked."""
+        for weapon_name, weapon in self.weapons.items():
+            if weapon_name != self.selected_weapon and weapon.is_ready_to_use:
+                self.selected_weapon = weapon_name
+                return
 
     def switch_weapons(self):
         smallest_eta_use = None
@@ -1329,6 +1340,10 @@ class Monster(pygame.sprite.Sprite):
         rank = self.affix_rank(elites.WARDED)
         if rank:
             self.ward_charges_max = self.ward_charges = WARD_CHARGES_BY_RANK[rank - 1]
+        if self.has_affix(elites.APPRENTICE):
+            #Lich's apprentice: a second weapon from the Lich's spells; switch_weapons rotates the two by readiness
+            spell = RED_ORB_SPELL if self.NAME is DARK_BISHOP else SPIKE_BALL_SPELL
+            self.weapons[spell] = Item(self.tile_index, spell)
 
     def get_ward_bubble(self):
         """(width, height, centre lift) of its ward bubble, scaled with the sprite."""

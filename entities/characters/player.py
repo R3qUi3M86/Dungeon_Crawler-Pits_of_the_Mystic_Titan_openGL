@@ -28,6 +28,9 @@ scale_vector = [256, 256, 1, 1]
 
 #Ward stone (gold-shop): a bubble that absorbs the next hits from monsters, no timer, kept across floors
 WARD_CHARGES = 3
+TIME_EATER_SECONDS = 6.0   #an elite Time-eater's landed hit lengthens the hero's cooldowns this long
+TIME_EATER_FLAT = 0.3      #s added to the dash cooldown and every owned weapon's cooldown, per stack
+TIME_EATER_STACKS = 3      #at most this many at once (a new hit past the cap replaces the oldest)
 WARD_FLASH_SECONDS = 0.35  #the bubble brightens for this long when it absorbs a hit (or is raised)
 
 #Invisibility elixir (gold-shop): a cloak of INVISIBILITY_SECONDS (utilities/constants.py); monsters lose track of the hero
@@ -205,6 +208,8 @@ class Hero(pygame.sprite.Sprite):
         self.ward_charges = 0      #ward stone: hits from monsters it still absorbs (0 = no bubble)
         self.ward_flash = 0.0      #1 when the bubble absorbs a hit or is raised, fades over WARD_FLASH_SECONDS
         self.cloak_timer = 0       #invisibility elixir: seconds of cloak left (0 = visible)
+        self.time_eater_stacks = []  #[run-stats source tag, seconds left] per Time-eater hit (eat_time)
+        self.time_eater_count = 0    #numbers the tags
         self.cloak_strength = 0.0  #ghost look 0..1, eased towards 1 while cloaked and back to 0 after (rendering only)
 
         #Movement
@@ -297,6 +302,7 @@ class Hero(pygame.sprite.Sprite):
     #Update functions
     def update(self):
         self.increment_all_items_cooldown()
+        self.update_time_eater()
         self.update_ward()
         self.update_cloak()
         self.update_dash()
@@ -883,6 +889,33 @@ class Hero(pygame.sprite.Sprite):
                 self.is_living = False
                 self.is_dying = False
                 self.is_overkilled = True
+
+    #Elite Time-eater
+    def eat_time(self):
+        """A Time-eater's hit landed: +TIME_EATER_FLAT s on the dash cooldown and each owned weapon's cooldown for
+        TIME_EATER_SECONDS (run-stat modifiers under the tag time_eater:<n>), at most TIME_EATER_STACKS at once."""
+        if len(self.time_eater_stacks) >= TIME_EATER_STACKS:
+            self.stats.remove_source(self.time_eater_stacks.pop(0)[0])
+        self.time_eater_count += 1
+        source = f"time_eater:{self.time_eater_count}"
+        self.stats.add_modifier(source, "dash_cooldown", flat=TIME_EATER_FLAT)
+        for weapon_name in HERO_WEAPONS:
+            if self.weapons[weapon_name]:
+                self.stats.add_modifier(source, "cooldown", weapon=weapon_name, flat=TIME_EATER_FLAT)
+        self.time_eater_stacks.append([source, TIME_EATER_SECONDS])
+
+    def update_time_eater(self):
+        for stack in list(self.time_eater_stacks):
+            stack[1] -= SECONDS_PER_FRAME * t_ctrl.dt
+            if stack[1] <= 0:
+                self.time_eater_stacks.remove(stack)
+                self.stats.remove_source(stack[0])
+
+    def clear_time_eater(self):
+        """The floor ends: every Time-eater stack goes."""
+        for source, _ in self.time_eater_stacks:
+            self.stats.remove_source(source)
+        self.time_eater_stacks = []
 
     #Ward stone
     def raise_ward(self):

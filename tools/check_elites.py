@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from utilities import elites as el
 
+PRESET_TOLERANCE = 0.05  #presets must roll at PRESET_CHANCE +- this among rolls with an eligible preset
 RUNIC_SAFE = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,!?")  #the runic font's glyphs
 
 def fail(message):
@@ -97,15 +98,20 @@ def main():
         for tier in range(1, el.MAX_TIER + 1):
             counts = Counter()
             presets = 0
+            has_eligible = any(preset[1] == monster_type and max(preset[2], el.preset_cost(preset[3])) <= tier for preset in el.PRESETS)
             for seed in range(seeds):
                 elite = el.roll_elite(tier, monster_type, random.Random(seed))
                 check_elite(elite, tier, monster_type, context=f"T{tier} {monster_type} seed={seed}")
                 if elite != el.roll_elite(tier, monster_type, random.Random(seed)):
                     fail(f"T{tier} {monster_type} seed={seed}: the same seed gave a different elite")
-                counts.update(elite.affixes)
+                counts.update(list(elite.affixes))  #each affix once, whatever its rank
                 presets += elite.preset_name is not None
             top = ", ".join(f"{name} {100 * count / seeds:.0f}%" for name, count in counts.most_common(6))
             print(f"  T{tier}: {top}" + (f"; presets {100 * presets / seeds:.0f}%" if presets else ""))
+            if has_eligible and abs(presets / seeds - el.PRESET_CHANCE) > PRESET_TOLERANCE:
+                fail(f"T{tier} {monster_type}: presets rolled {100 * presets / seeds:.1f}%, expected {100 * el.PRESET_CHANCE:.0f}%")
+            if not has_eligible and presets:
+                fail(f"T{tier} {monster_type}: a preset rolled with none eligible")
             for forced in el.debug_choices()[1:]:
                 elite = el.roll_elite(tier, monster_type, random.Random(tier), forced)
                 check_elite(elite, tier, monster_type, forced, context=f"T{tier} {monster_type} forced={forced}")

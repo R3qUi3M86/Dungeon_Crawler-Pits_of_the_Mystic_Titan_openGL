@@ -91,8 +91,8 @@ TIER_STATS = {1: (1.4, 1.0, 1.15), 2: (1.6, 1.0, 1.15), 3: (1.8, 1.25, 1.15),
               7: (2.5, 1.5, 1.5), 8: (2.7, 1.5, 1.5), 9: (3.0, 1.75, 1.5)}
 
 #Named presets: (name, monster type, min tier, [(affix, rank)]). A preset costs the sum of its affixes' rank costs; it
-#is eligible from max(min tier, its cost). Rolled PRESET_CHANCE of the time (0 until the affixes all work: Phase 6);
-#the debug key can always force one.
+#is eligible from max(min tier, its cost). Rolled PRESET_CHANCE of the time among the presets eligible for the type
+#and tier; the debug key can always force one.
 PRESETS = [("Brute", ETTIN, 1, [(SWIFT, 1)]),
            ("Ironhide", ETTIN, 2, [(ANCHORED, 1)]),
            ("Bulwark Guard", ETTIN, 3, [(BULWARK, 1)]),
@@ -106,7 +106,7 @@ PRESETS = [("Brute", ETTIN, 1, [(SWIFT, 1)]),
            ("Conjurer", DARK_BISHOP, 4, [(SUMMONER, 1), (VOLLEY, 1)]),
            ("Archbishop", DARK_BISHOP, 7, [(WARDED, 1), (VOLLEY, 1), (TIME_EATER, 1)])]
 PRESET_NAMES = [preset[0] for preset in PRESETS]
-PRESET_CHANCE = 0.0
+PRESET_CHANCE = 0.4
 
 #Depth -> elites. Floors are 1-based (run_state.floor_index + 1). Compressed so today's 4-floor run meets every family
 #and one champion; S-07 (endless floors) can stretch these two functions.

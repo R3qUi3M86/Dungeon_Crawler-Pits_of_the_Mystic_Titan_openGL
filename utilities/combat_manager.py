@@ -3,6 +3,7 @@ from entities.projectiles.projectile import Projectile
 from utilities import entity_manager
 from utilities.constants import *
 from utilities import util
+from utilities import elites
 
 melee_hit_angle_margin = 30
 
@@ -81,7 +82,10 @@ def attack_player_with_melee_attack(monster, weapon):
     hero = entity_manager.hero
     if monster.facing_direction == util.get_facing_direction(monster.map_position,hero.map_position) and util.elipses_intersect(monster.map_position,hero.map_position,monster.melee_range,hero.size):
         sound_player.play_melee_attack_sound(monster.NAME, HIT)
+        health_before = hero.health
         hero.take_damage((weapon.damage + monster.base_damage) * monster.damage_mult)
+        if hero.health < health_before and monster.has_affix(elites.TIME_EATER):
+            hero.eat_time()  #the hit landed (not absorbed by the ward)
     else:
         sound_player.play_melee_attack_sound(monster.NAME, MISS)
     entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
@@ -91,9 +95,10 @@ def attack_player_with_ranged_attack(monster, weapon, fan=()):
     monster.facing_direction = util.get_facing_direction(monster.map_position, entity_manager.hero.map_position)
     angle = util.get_total_angle([monster.map_position[0], entity_manager.hero.map_position[1]], 
                                  [entity_manager.hero.map_position[0],monster.map_position[1]])
-    launch_projectile(monster.tile_index, monster.map_position, angle, weapon, MONSTER, monster.base_damage, monster.damage_mult)
-    for offset in fan:
-        launch_projectile(monster.tile_index, monster.map_position, angle + offset, weapon, MONSTER, monster.base_damage, monster.damage_mult)
+    eats_time = monster.has_affix(elites.TIME_EATER)
+    for offset in (0,) + tuple(fan):
+        shot = launch_projectile(monster.tile_index, monster.map_position, angle + offset, weapon, MONSTER, monster.base_damage, monster.damage_mult)
+        shot.eats_time = eats_time  #Time-eater: a hit lengthens the hero's cooldowns (collision_manager)
     sound_player.play_ranged_attack_sound(weapon.NAME)
     entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
 
@@ -103,3 +108,4 @@ def launch_projectile(launching_tile_index, launching_map_pos, angle, weapon, la
     damage = max(0, (weapon.damage + damage_modifer) * damage_mult)
     new_projectile = Projectile(launching_tile_index, launching_map_pos, damage, angle, projectile_name, launching_entity_type)
     entity_manager.put_projectile_in_matrices_and_lists(new_projectile)
+    return new_projectile

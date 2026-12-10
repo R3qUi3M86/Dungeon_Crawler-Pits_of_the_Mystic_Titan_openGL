@@ -983,32 +983,32 @@ The user does all play-testing.
 
 #### Automated
 
-- [x] 5.1 `tools/check_elites.py` passes
-- [x] 5.2 py_compile of the touched modules succeeds
+- [x] 5.1 `tools/check_elites.py` passes — efd5553
+- [x] 5.2 py_compile of the touched modules succeeds — efd5553
 
 #### Manual
 
-- [x] 5.3 Commander speeds up its pack; its death makes them flee
-- [x] 5.4 Summoner capped at 3; summons give no reward
-- [x] 5.5 Volatile blast hurts the hero and monsters; chains
-- [x] 5.6 Splinter's shard ring works
-- [x] 5.7 Undying rises once; one kill and one reward on the second death; an overkill is final
-- [x] 5.8 No death affix fires during the win auto-kill
+- [x] 5.3 Commander speeds up its pack; its death makes them flee — efd5553
+- [x] 5.4 Summoner capped at 3; summons give no reward — efd5553
+- [x] 5.5 Volatile blast hurts the hero and monsters; chains — efd5553
+- [x] 5.6 Splinter's shard ring works — efd5553
+- [x] 5.7 Undying rises once; one kill and one reward on the second death; an overkill is final — efd5553
+- [x] 5.8 No death affix fires during the win auto-kill — efd5553
 
 ### Phase 6: Signatures and presets
 
 #### Automated
 
-- [ ] 6.1 `tools/check_elites.py` passes, including preset assertions
-- [ ] 6.2 `tools/check_spawns.py` passes
-- [ ] 6.3 py_compile of the touched modules succeeds
+- [x] 6.1 `tools/check_elites.py` passes, including preset assertions
+- [x] 6.2 `tools/check_spawns.py` passes
+- [x] 6.3 py_compile of the touched modules succeeds
 
 #### Manual
 
-- [ ] 6.4 G with a forced preset spawns it under its preset name
-- [ ] 6.5 Lich's apprentice weapons work for both types
-- [ ] 6.6 Time-eater lengthens the hero's cooldowns for 6 s
-- [ ] 6.7 Floor 3 shows at most one T7+ champion
+- [x] 6.4 G with a forced preset spawns it under its preset name
+- [x] 6.5 Lich's apprentice weapons work for both types
+- [x] 6.6 Time-eater lengthens the hero's cooldowns for 6 s
+- [x] 6.7 Floor 3 shows at most one T7+ champion
 
 ### Phase 7: Iron Lich: capped elite summons and phases
 

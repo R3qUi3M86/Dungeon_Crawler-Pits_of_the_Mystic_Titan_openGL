@@ -175,7 +175,10 @@ def projectile_vs_entity_collision(projectile_sprite):
                     character.take_damage(damage, heavy=projectile_sprite.is_heavy, kind=DMG_PROJECTILE, direction=projectile_sprite.travel_speed)  #heavy shots: heavy flash, hit-stop and shake
                     character.apply_knockback(projectile_sprite.travel_speed, projectile_knockback_px(projectile_sprite), projectile_sprite.is_heavy)
                 else:
+                    health_before = character.health
                     character.take_damage(damage)  #the hero (monster shots only target the hero: get_direct_proximity_characters_list)
+                    if character.health < health_before and getattr(projectile_sprite, "eats_time", False):
+                        character.eat_time()  #a Time-eater's shot landed (not absorbed by the ward)
 
     if projectile_sprite.NAME is not WHIRLWIND:
         for item in projectile_sprite.direct_proximity_coolidable_items:

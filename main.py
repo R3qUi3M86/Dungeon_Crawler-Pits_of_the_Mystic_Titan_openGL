@@ -714,6 +714,7 @@ def start_next_level():
     global gui_manager
 
     entity_manager.hero.break_cloak(silent=True)  #the next floor starts visible (on the black fade: no sound)
+    entity_manager.hero.clear_time_eater()  #elite Time-eater stacks end with the floor
     entity_manager.clear_all_lists()
     feedback.reset()
     run_state.floor_cleared()
