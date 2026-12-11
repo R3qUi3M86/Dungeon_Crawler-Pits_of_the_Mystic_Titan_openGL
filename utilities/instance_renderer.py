@@ -561,7 +561,8 @@ def ward_instance(position, size, lift, strength, flash, color):
     return instance
 
 def generate_ward_instance_buffer(hero, charges_max, characters=()):
-    """The hero's ward stone bubble while it holds charges, plus one per Warded elite in `characters` holding charges."""
+    """The hero's ward stone bubble while it holds charges, plus one per warded monster in `characters` holding
+    charges (Warded elites, the Iron Lich from its second phase)."""
     global ward_inst_buffer
     global ward_inst_arr_len
 
@@ -569,12 +570,12 @@ def generate_ward_instance_buffer(hero, charges_max, characters=()):
     if hero.ward_charges > 0 and hero.is_living:
         buffer += ward_instance(hero.map_position, WARD_BUBBLE_SIZE, WARD_BUBBLE_LIFT, hero.ward_charges / charges_max, hero.ward_flash, HERO_WARD_COLOR)
     for character in characters:
-        if getattr(character, "elite", None) is None:
-            continue  #the hero (drawn above) and plain monsters
+        if getattr(character, "ward_charges_max", 0) <= 0:
+            continue  #the hero (drawn above) and monsters without a ward
         if character.ward_charges > 0 and character.is_living and not character.is_untargetable():
             width, height, lift = character.get_ward_bubble()
             buffer += ward_instance(character.map_position, (width, height), lift, character.ward_charges / character.ward_charges_max,
-                                    character.ward_flash, ELITE_WARD_COLOR)
+                                    character.ward_flash, character.ward_color or ELITE_WARD_COLOR)
     ward_inst_arr_len = len(buffer) // 31
     ward_inst_buffer = np.array(buffer, np.float32) if buffer else None
 

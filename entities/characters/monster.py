@@ -25,7 +25,7 @@ from images.effects.effects_images import *
 from entities.characters.ability import Ability
 from entities.colliders.collider import Collider
 from entities.items.item import Item
-from entities.effect import Effect
+from entities.effect import Effect, ThunderWave
 from utilities.profile import profile
 
 MONSTER_IMAGE_DISPLAY_CORRECTION = {ETTIN:85, DARK_BISHOP:88, IRON_LICH:88}
@@ -122,7 +122,17 @@ BLOCK_FLASH_SECONDS = 0.3           #blue flash when Bulwark blocks
 WARD_CHARGES_BY_RANK = (3, 4, 5)
 WARD_RECHARGE_SECONDS = 4.0         #without being hit, the ward refills
 WARD_FLASH_SECONDS = 0.35
-WARD_BUBBLE = {ETTIN: (124, 140, 46), DARK_BISHOP: (100, 124, 42)}  #width, height, centre lift (px at scale 1)
+WARD_BUBBLE = {ETTIN: (124, 140, 46), DARK_BISHOP: (100, 124, 42), IRON_LICH: (140, 170, 55)}  #width, height, centre lift (px at scale 1)
+#Iron Lich phases
+LICH_PHASE_HEALTH = {2: 0.66, 3: 0.33}   #phase -> fraction of max health it starts below
+LICH_TRANSITION_SECONDS = 0.8           #invulnerable while it roars
+LICH_TRANSITION_SUMMONS = 2
+LICH_TRANSITION_WAVE = 220              #px: the thunder ring of a transition (visual only)
+LICH_WARD_CHARGES = 5                   #from phase 2
+LICH_WARD_RECHARGE = 2.0                #s per charge, only while one of its summons lives
+LICH_WARD_COLOR = (0.7, 0.35, 1.0)      #purple
+LICH_BLINK_COOLDOWN = 5.0               #phase 3
+LICH_BLINK_DISTANCE = (120, 180)
 THORNS_DAMAGE = (1, 1, 2)
 #Pack affixes
 COMMANDER_RADIUS = 250              #px
@@ -340,6 +350,10 @@ class Monster(pygame.sprite.Sprite):
         self.commander_scan = 0      #Commander: s to its next scan
         self.commanded_timer = 0     #> 0 while a Commander drives it (any monster)
         self.flee_timer = 0          #> 0 while it runs from the hero after its Commander died (any monster)
+        self.phase = 1               #Iron Lich: boss phase 1-3 (also sets its summons' tiers)
+        self.phase_invulnerable = 0  #s left of a phase transition
+        self.ward_recharge = 0       #Iron Lich: s towards the next ward charge
+        self.ward_color = LICH_WARD_COLOR if name is IRON_LICH else None  #None: instance_renderer.ELITE_WARD_COLOR
         self.is_fallen = False       #Undying: down after its first death, rises after fall_timer
         self.fall_timer = 0
         self.undying_used = False
@@ -383,6 +397,8 @@ class Monster(pygame.sprite.Sprite):
                 self.update_pack_timers()
                 if self.elite is not None and not self.is_sinking:
                     self.update_elite_affixes()
+                elif self.NAME is IRON_LICH:
+                    self.update_lich()
 
                 if self.is_dead and not self.is_corpse and not self.is_fallen:  #Undying: a fallen body is no corpse
                     self.is_corpse = True
@@ -950,11 +966,19 @@ class Monster(pygame.sprite.Sprite):
                 self.is_fallen = False
                 self.count_kill()
             return  #Undying down: no damage, overkill or push until it rises
+        if kind == DMG_AUTO_KILL:
+            #the win auto-kill reaches everything: back into the world from a blink or a phase
+            self.blink_timer = 0
+            if self.is_phased:
+                self.set_phased(False)
+            self.color[3] = 1
         if self.is_untargetable():
             return  #Blinker vanished or Phasing intangible: nothing lands
+        if self.phase_invulnerable > 0 and kind != DMG_AUTO_KILL:
+            return  #Iron Lich phase transition
         if not self.is_summoned:
             self.auto_killed = kind == DMG_AUTO_KILL
-            if self.elite is not None and not self.auto_killed and self.elite_blocks_hit(damage, kind, direction, with_feedback, heavy):
+            if (self.elite is not None or self.ward_charges > 0) and not self.auto_killed and self.elite_blocks_hit(damage, kind, direction, with_feedback, heavy):
                 return  #Bulwark front or a Warded charge took it
             if self.is_recovering:
                 damage = damage * RECOVERY_DAMAGE_MULT  #punished while open after its strike
@@ -966,7 +990,9 @@ class Monster(pygame.sprite.Sprite):
                 self.monster_ai.is_waking_up = True  #a searching monster hit by a visible hero chases again
 
             if self.health > 0:
-                if self.elite is not None:
+                if self.NAME is IRON_LICH:
+                    self.check_lich_phase()
+                if self.elite is not None or self.NAME is IRON_LICH:
                     self.on_elite_hit(kind)
                 if not stagger or self.has_affix(elites.SWIFT) or self.is_vanished():
                     return  #Swift: never staggered by hits
@@ -1515,11 +1541,56 @@ class Monster(pygame.sprite.Sprite):
             if self.repulsor_hits >= REPULSOR_HITS[self.affix_rank(elites.REPULSOR)]:
                 self.repulsor_hits = 0
                 self.repulse()
-        if self.has_affix(elites.BLINKER) and kind == DMG_PROJECTILE:
+        if self.blinks() and (kind == DMG_PROJECTILE or (self.NAME is IRON_LICH and kind == DMG_MELEE)):
             self.try_blink()
 
     def is_vanished(self):
         return self.blink_timer > 0
+
+    def blinks(self):
+        """Blinker elites, and the Iron Lich in its third phase."""
+        return self.has_affix(elites.BLINKER) or (self.NAME is IRON_LICH and self.phase >= 3)
+
+    #Iron Lich
+    def check_lich_phase(self):
+        """Crossing LICH_PHASE_HEALTH starts the next phase, each once; a hit crossing both runs both in order."""
+        while self.phase < 3 and self.health <= self.maxhealth * LICH_PHASE_HEALTH[self.phase + 1]:
+            self.enter_phase(self.phase + 1)
+
+    def enter_phase(self, phase):
+        """Roar, flash and a thunder ring (visual only), invulnerable for a moment, a burst of summons (capped).
+        Phase 2: a purple ward that recharges only while its summons live. Phase 3: it blinks around the hero."""
+        self.phase = phase
+        self.phase_invulnerable = LICH_TRANSITION_SECONDS
+        feedback.flash(self, 1.0, int(LICH_TRANSITION_SECONDS * 1000))
+        feedback.shake(feedback.SHAKE_KILL)
+        sound_player.play_monster_noise_sound(self.NAME)  #its roar
+        entity_manager.thunder_waves.append(ThunderWave(tuple(self.map_position), LICH_TRANSITION_WAVE))
+        if phase == 2:
+            self.ward_charges_max = self.ward_charges = LICH_WARD_CHARGES
+            self.ward_flash = 1.0
+        summon = self.abilities.get(SUMMON_MONSTER)
+        if summon is not None:
+            for _ in range(LICH_TRANSITION_SUMMONS):
+                summon.summon_one()
+
+    def update_lich(self):
+        seconds = SECONDS_PER_FRAME * t_ctrl.dt
+        if self.phase_invulnerable > 0:
+            self.phase_invulnerable -= seconds
+        if self.ward_flash > 0:
+            self.ward_flash = max(self.ward_flash - seconds / WARD_FLASH_SECONDS, 0)
+        if self.ward_charges_max and self.is_living and self.ward_charges < self.ward_charges_max:
+            if self.live_summon_count() > 0:
+                self.ward_recharge += seconds
+                if self.ward_recharge >= LICH_WARD_RECHARGE:
+                    self.ward_recharge = 0
+                    self.ward_charges += 1
+                    self.ward_flash = 1.0
+            else:
+                self.ward_recharge = 0  #no summons alive: the ward only runs down
+        if self.blinks():
+            self.update_blink(seconds)
 
     def is_untargetable(self):
         """Vanished (Blinker), intangible (Phasing) or fallen (Undying): shots fly through, swings miss, nothing
@@ -1545,7 +1616,7 @@ class Monster(pygame.sprite.Sprite):
         if self.blink_timer > 0 or self.blink_cooldown > 0 or not self.is_living:
             return
         self.blink_timer = BLINKER_VANISH
-        self.blink_cooldown = BLINKER_COOLDOWN[self.affix_rank(elites.BLINKER) - 1]
+        self.blink_cooldown = LICH_BLINK_COOLDOWN if self.NAME is IRON_LICH else BLINKER_COOLDOWN[self.affix_rank(elites.BLINKER) - 1]
         entity_manager.effect_list.append(Effect(self.tile_index, SUMMON_EFF, self.map_position))
         sound_player.play_ability_use_sound(TELEPORT_BLUR)
         self.color[3] = 0
@@ -1592,7 +1663,7 @@ class Monster(pygame.sprite.Sprite):
         away = math.atan2(ground_y, ground_x)  #from this monster through the hero: 0 = straight behind them
         for _ in range(BLINKER_TRIES):
             angle = away + math.radians(random.uniform(-100, 100))
-            distance = random.uniform(*BLINKER_DISTANCE)
+            distance = random.uniform(*(LICH_BLINK_DISTANCE if self.NAME is IRON_LICH else BLINKER_DISTANCE))
             point = hero.map_position[0] + math.cos(angle) * distance, hero.map_position[1] + math.sin(angle) * distance * GROUND_SQUASH
             row, col = util.get_tile_index(point)
             if not (1 <= row < len(level) - 1 and 1 <= col < len(level[0]) - 1) or (row, col) == tuple(hero.tile_index):

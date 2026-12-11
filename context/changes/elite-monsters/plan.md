@@ -999,27 +999,27 @@ The user does all play-testing.
 
 #### Automated
 
-- [x] 6.1 `tools/check_elites.py` passes, including preset assertions
-- [x] 6.2 `tools/check_spawns.py` passes
-- [x] 6.3 py_compile of the touched modules succeeds
+- [x] 6.1 `tools/check_elites.py` passes, including preset assertions — 6f0ac90
+- [x] 6.2 `tools/check_spawns.py` passes — 6f0ac90
+- [x] 6.3 py_compile of the touched modules succeeds — 6f0ac90
 
 #### Manual
 
-- [x] 6.4 G with a forced preset spawns it under its preset name
-- [x] 6.5 Lich's apprentice weapons work for both types
-- [x] 6.6 Time-eater lengthens the hero's cooldowns for 6 s
-- [x] 6.7 Floor 3 shows at most one T7+ champion
+- [x] 6.4 G with a forced preset spawns it under its preset name — 6f0ac90
+- [x] 6.5 Lich's apprentice weapons work for both types — 6f0ac90
+- [x] 6.6 Time-eater lengthens the hero's cooldowns for 6 s — 6f0ac90
+- [x] 6.7 Floor 3 shows at most one T7+ champion — 6f0ac90
 
 ### Phase 7: Iron Lich: capped elite summons and phases
 
 #### Automated
 
-- [ ] 7.1 `tools/check_elites.py` passes
-- [ ] 7.2 py_compile of the touched modules succeeds
+- [x] 7.1 `tools/check_elites.py` passes
+- [x] 7.2 py_compile of the touched modules succeeds
 
 #### Manual
 
-- [ ] 7.3 At most 3 live summons; some are elites
-- [ ] 7.4 Phase 2 at 66%: transition, burst summon, purple ward that recharges only while summons live
-- [ ] 7.5 Phase 3 at 33%: the Lich blinks
-- [ ] 7.6 Cutscene, boss bar, win auto-kill and victory flow unchanged
+- [x] 7.3 At most 3 live summons; some are elites
+- [x] 7.4 Phase 2 at 66%: transition, burst summon, purple ward that recharges only while summons live
+- [x] 7.5 Phase 3 at 33%: the Lich blinks
+- [x] 7.6 Cutscene, boss bar, win auto-kill and victory flow unchanged

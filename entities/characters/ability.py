@@ -7,8 +7,10 @@ from utilities import entity_manager
 from utilities.constants import *
 from sounds import sound_player
 from utilities import t_ctrl
+from utilities import elites
 
-SUMMONER_CAP = 3  #monster.SUMMONER_CAP (not imported: monster imports this module)
+SUMMONER_CAP = 3  #live summons of one summoner, elite or the Iron Lich (monster imports this module)
+LICH_ELITE_SUMMON_CHANCE = 0.5  #an Iron Lich summon is an elite, its tier from elites.boss_summon_tier_range(phase)
 USABLE_ABILITIES_DICT = {FLYING:False, TELEPORT_BLUR: True, SUMMON_MONSTER: True}
 SHADER_EFFECT_ENUM = {FLYING: 0, TELEPORT_BLUR: 1, SUMMON_MONSTER: 0}
 
@@ -89,13 +91,24 @@ class Ability():
         sound_player.play_ability_use_sound(self.NAME)
 
     def use_summon_monster_ability(self):
-        if self.monster.elite is not None and self.monster.live_summon_count() >= SUMMONER_CAP:
-            return  #elite Summoner: at most SUMMONER_CAP live summons (the cooldown still runs)
+        self.summon_one()
+
+    def summon_one(self):
+        """Summon one monster unless the owner already has SUMMONER_CAP alive (the cooldown runs either way). An
+        Iron Lich summon may be an elite. True if something was summoned."""
+        owner = self.monster
+        if owner.live_summon_count() >= SUMMONER_CAP:
+            return False
         summon_name = random.choice([ETTIN,DARK_BISHOP])
         summon_monster = entity_manager.get_new_monster(summon_name)
         summon_tile = self.get_summon_tile(summon_monster)
-        if summon_tile:
-            entity_manager.summon_new_monster(summon_name, summon_tile, summoner=self.monster)
+        if not summon_tile:
+            return False
+        elite = None
+        if owner.NAME is IRON_LICH and random.random() < LICH_ELITE_SUMMON_CHANCE:
+            elite = elites.roll_elite(random.randint(*elites.boss_summon_tier_range(owner.phase)), summon_name, random)
+        entity_manager.summon_new_monster(summon_name, summon_tile, summoner=owner, elite=elite)
+        return True
 
     #Getters
     def get_summon_tile(self, summon_monster):
