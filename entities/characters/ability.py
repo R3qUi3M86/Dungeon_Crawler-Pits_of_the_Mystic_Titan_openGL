@@ -90,6 +90,10 @@ class Ability():
         
         sound_player.play_ability_use_sound(self.NAME)
 
+    def can_start(self):
+        """A summoner already at SUMMONER_CAP doesn't start a summon: it teleports or attacks instead."""
+        return self.NAME is not SUMMON_MONSTER or self.monster.live_summon_count() < SUMMONER_CAP
+
     def use_summon_monster_ability(self):
         self.summon_one()
 

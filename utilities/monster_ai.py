@@ -266,7 +266,7 @@ class Ai:
 
         if not self.is_using_ability:
             for ability in abilities:
-                if abilities[ability] and abilities[ability].is_usable and abilities[ability].is_ready_to_use:
+                if abilities[ability] and abilities[ability].is_usable and abilities[ability].is_ready_to_use and abilities[ability].can_start():
                     self.is_using_ability = True
                     abilities[ability].is_being_used = True
                     break

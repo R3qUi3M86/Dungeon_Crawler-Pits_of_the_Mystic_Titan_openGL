@@ -998,7 +998,7 @@ def generate_monster(tile_index, monster_type, facing_dir, elite=None):
 
 def get_new_monster(monster_type):
     """A throwaway monster, only asked about its abilities (FLYING) when picking a summon tile."""
-    return Monster((0,0), monster_type, ghost=True)
+    return Monster((0,0), monster_type)  #never an elite
 
 def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER, elite=None, summoner=None):
     """summon_mode SUMMON_MONSTER: a summon (portal effect, summoned_by = summoner: no elite rewards, counts towards

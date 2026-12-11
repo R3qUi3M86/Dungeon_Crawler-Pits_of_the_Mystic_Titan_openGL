@@ -632,6 +632,7 @@ def check_win_conditions():
             if game_won_delay == 0:
                 cutscene_manager.overkill_kill_all_monsters()
                 cutscene_manager.destroy_all_projectiles()
+                entity_manager.pending_blasts.clear()  #no Volatile blast after the win
             game_won_delay += 0.02 * t_ctrl.dt
 
     elif menu.game_won and fade_overlay.fading_in and not restart_requested:

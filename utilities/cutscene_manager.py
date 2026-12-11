@@ -122,7 +122,7 @@ def deactivate_all_monsters():
 
 def overkill_kill_all_monsters():
     for monster in entity_manager.far_proximity_character_list:
-        if not monster.is_dead:
+        if not monster.is_dead or monster.is_fallen:  #a fallen Undying is is_dead once its death animation ends
             monster.take_damage(2*monster.maxhealth, with_feedback=False, kind=DMG_AUTO_KILL)
 
 def destroy_all_projectiles():

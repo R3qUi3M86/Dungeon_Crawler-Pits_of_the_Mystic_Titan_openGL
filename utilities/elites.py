@@ -210,7 +210,8 @@ def roll_elite(tier, monster_type, rng, forced=None):
     """An Elite of this tier for this monster type. Tier n gives n points:
     - a preset (PRESET_CHANCE, among those eligible for the type and tier), or up to 1/2/3 affixes at T1-3/T4-6/T7-9,
       each fitting the points left, the type, the exclusions and the one-signature rule (signatures only at T7+);
-    - leftover points raise random ranks (+1 point per rank) up to each affix's max.
+    - leftover points raise random ranks (+1 point per rank) up to each affix's max;
+    - points still left (every rank maxed) buy one more affix past the tier's slots, up to MAX_AFFIXES.
     forced: an affix name (always included, even over budget) or a preset name (taken as is), for the debug key."""
     tier = max(1, min(MAX_TIER, tier))
     if forced in PRESET_NAMES:
@@ -230,9 +231,7 @@ def roll_elite(tier, monster_type, rng, forced=None):
         chosen[forced] = 1
         budget -= AFFIXES[forced].cost
     while len(chosen) < slots and budget > 0:
-        options = [name for name, affix in AFFIXES.items()
-                   if monster_type in affix.allowed_types and affix.cost <= budget and is_compatible(name, chosen)
-                   and (not affix.signature or tier >= SIGNATURE_MIN_TIER)]
+        options = affix_options(tier, monster_type, chosen, budget)
         if not options:
             break
         chosen[rng.choice(options)] = 1
@@ -241,7 +240,20 @@ def roll_elite(tier, monster_type, rng, forced=None):
         cheapest = min((name for name, affix in AFFIXES.items() if monster_type in affix.allowed_types and not affix.signature),
                        key=lambda name: AFFIXES[name].cost)
         chosen[cheapest] = 1
-    return spend_leftover(Elite(tier, chosen), rng)
+    elite = spend_leftover(Elite(tier, chosen), rng)
+    while len(elite.affixes) < MAX_AFFIXES and elite.spent < tier:
+        options = affix_options(tier, monster_type, elite.affixes, tier - elite.spent)
+        if not options:
+            break
+        elite.affixes[rng.choice(options)] = 1
+        elite = spend_leftover(elite, rng)
+    return elite
+
+def affix_options(tier, monster_type, chosen, budget):
+    """Affixes that fit the points left, the type, the exclusions and the one-signature rule (signatures only at T7+)."""
+    return [name for name, affix in AFFIXES.items()
+            if monster_type in affix.allowed_types and affix.cost <= budget and is_compatible(name, chosen)
+            and (not affix.signature or tier >= SIGNATURE_MIN_TIER)]
 
 def spend_leftover(elite, rng):
     """Raise random ranks with the points the affixes didn't use."""

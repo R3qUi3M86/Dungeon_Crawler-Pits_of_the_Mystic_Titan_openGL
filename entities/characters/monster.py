@@ -141,7 +141,6 @@ COMMANDED_SECONDS = 1.2             #a scan's boost outlasts the next scan a lit
 COMMANDED_MULT = 1.25               #speed and weapon cooldown rate of commanded monsters
 COMMANDER_FLEE_SECONDS = 2.0        #its pack runs from the hero when it dies
 COMMANDER_AURA_BOOST = 1.8          #its aura light is brighter (the tell)
-SUMMONER_CAP = 3                    #live summons of one elite summoner
 #Death affixes
 VOLATILE_FUSE = 0.8                 #s
 VOLATILE_RADIUS = 180               #ground px
@@ -164,9 +163,8 @@ monster_pain = {ETTIN:ettin_pain, DARK_BISHOP:dark_bishop_pain, IRON_LICH:iron_l
 QUAD_SIZE = 256  #px: a monster sprite's quad at scale 1
 
 class Monster(pygame.sprite.Sprite):
-    def __init__(self,tile_index, name, facing_direction=SECTOR_S, elite=None, ghost=False):
-        """elite: an elites.Elite (tier, affixes) or None. ghost: a throwaway instance (entity_manager.get_new_monster,
-        only asked about its abilities): no elite side effects."""
+    def __init__(self,tile_index, name, facing_direction=SECTOR_S, elite=None):
+        """elite: an elites.Elite (tier, affixes) or None."""
         super().__init__()
         ###Constants###
         self.NAME = name
@@ -174,7 +172,6 @@ class Monster(pygame.sprite.Sprite):
 
         ###Elite###
         self.elite = elite
-        self.is_ghost = ghost
         self.elite_scale = (elite.scale + (ANCHORED_EXTRA_SCALE if elites.ANCHORED in elite.affixes else 0)) if elite else 1.0
         #a bigger quad needs a proportionally bigger offset from its centre to the feet, or it would float
         self.IMAGE_DISPLAY_CORRECTION = MONSTER_IMAGE_DISPLAY_CORRECTION[name] * self.elite_scale
@@ -1158,7 +1155,7 @@ class Monster(pygame.sprite.Sprite):
     def apply_black_hole_pull(self, vector):
         """Called by an open black hole every frame: drift along a map-space vector (px per frame), scaled by the
         knockback resistance, on top of the monster's own movement (it still walks, attacks and casts)."""
-        if self.is_summoned or self.is_sinking or self.is_dead or not self.is_living or self.has_affix(elites.ANCHORED):
+        if self.is_summoned or self.is_sinking or self.is_dead or not self.is_living or self.has_affix(elites.ANCHORED) or self.is_untargetable():
             return
         resistance = self.knockback_resistance
         self.bh_pull_vector = vector[0] * resistance, vector[1] * resistance
@@ -1189,8 +1186,8 @@ class Monster(pygame.sprite.Sprite):
         return self.stunnable
 
     def stun(self, seconds=STUN_DURATION):
-        if not self.is_stunnable() or not self.is_living:
-            return
+        if not self.is_stunnable() or not self.is_living or self.is_untargetable():
+            return  #Blinker vanished or Phasing intangible: the slam's stun misses too
         if not self.is_stunned:
             entity_manager.hero.followup_used = False  #a new stun earns a new swap follow-up
         self.is_stunned = True
@@ -1248,6 +1245,8 @@ class Monster(pygame.sprite.Sprite):
         self.lava_fall_offset = target[0] - self.map_position[0], target[1] - self.map_position[1]
         self.lava_fall_duration = LAVA_FALL_MIN_DURATION + math.hypot(*self.lava_fall_offset) / LAVA_FALL_SPEED
         self.end_knockback()
+        if self.is_phased:
+            self.set_phased(False)  #sinks fully visible
         self.is_sinking = True
         self.sink_timer = 0
         self.can_collide = False
@@ -1458,6 +1457,10 @@ class Monster(pygame.sprite.Sprite):
         """Down for UNDYING_FALL_SECONDS (the death animation plays): not living, not hittable, not counted."""
         self.is_fallen = True
         self.undying_used = True
+        self.can_collide = False  #not collidable while down (activate keeps it off)
+        self.can_collide_with_player = False
+        if self.shader_effect[3] == DASH_TRAIL_EFFECT:
+            self.shader_effect = [0, 0, 0, 0]  #Swift: no trail on the body while it lies there
         self.fall_timer = UNDYING_FALL_SECONDS
         sound_player.play_monster_death_sound(self.NAME)
         self.is_living = False
@@ -1478,6 +1481,8 @@ class Monster(pygame.sprite.Sprite):
         self.health = self.maxhealth / 2
         self.is_living = True
         self.is_dying = False
+        self.can_collide = True
+        self.can_collide_with_player = True
         self.is_dead = False
         self.is_overkilled = False
         self.character_death_index = 0
@@ -1631,6 +1636,18 @@ class Monster(pygame.sprite.Sprite):
         self.release_black_hole()
         self.monster_ai.reset_obstacle_avoidance_flags()
         self.monster_ai.end_pathfinding()
+        self.end_abilities_in_use()
+
+    def end_abilities_in_use(self):
+        """A blink cuts a running ability short (it keeps its cooldown): a teleport blur ending later would make the
+        vanished monster collide with the hero again and reset its shader effect."""
+        for ability in self.abilities.values():
+            if ability and ability.is_being_used:
+                ability.is_being_used = False
+                ability.use_speed_timer = 0
+                if ability.NAME is TELEPORT_BLUR:
+                    self.shader_effect = [0, 0, 0, 0]
+        self.monster_ai.is_using_ability = False
 
     def update_blink(self, seconds):
         if self.blink_timer > 0:
@@ -1766,7 +1783,7 @@ class Monster(pygame.sprite.Sprite):
     #Misc
     def activate(self):
         self.active = True
-        self.can_collide = not self.is_sinking and not self.is_vanished()  #a body sinking in lava no longer blocks anything
+        self.can_collide = not self.is_sinking and not self.is_vanished() and not self.is_fallen  #a body sinking in lava (or a fallen Undying) no longer blocks anything
 
     def deactivate(self):
         self.speed_vector = 0,0
