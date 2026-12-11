@@ -1014,12 +1014,12 @@ The user does all play-testing.
 
 #### Automated
 
-- [x] 7.1 `tools/check_elites.py` passes
-- [x] 7.2 py_compile of the touched modules succeeds
+- [x] 7.1 `tools/check_elites.py` passes — 9e52335
+- [x] 7.2 py_compile of the touched modules succeeds — 9e52335
 
 #### Manual
 
-- [x] 7.3 At most 3 live summons; some are elites
-- [x] 7.4 Phase 2 at 66%: transition, burst summon, purple ward that recharges only while summons live
-- [x] 7.5 Phase 3 at 33%: the Lich blinks
-- [x] 7.6 Cutscene, boss bar, win auto-kill and victory flow unchanged
+- [x] 7.3 At most 3 live summons; some are elites — 9e52335
+- [x] 7.4 Phase 2 at 66%: transition, burst summon, purple ward that recharges only while summons live — 9e52335
+- [x] 7.5 Phase 3 at 33%: the Lich blinks — 9e52335
+- [x] 7.6 Cutscene, boss bar, win auto-kill and victory flow unchanged — 9e52335

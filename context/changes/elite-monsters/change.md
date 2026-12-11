@@ -1,9 +1,9 @@
 ---
 change_id: elite-monsters
 title: Elite monsters
-status: implementing
+status: implemented
 created: 2026-12-09
-updated: 2026-12-10
+updated: 2026-12-11
 archived_at: null
 ---
 
