@@ -5,6 +5,7 @@ from utilities import util
 from utilities.constants import *
 from utilities import level_painter
 from utilities import spawn_planner
+from utilities import arenas
 from utilities.level_painter import TILE_SIZE
 from utilities import menu
 from utilities import instance_renderer
@@ -51,6 +52,7 @@ far_proximity_entity_matrix = [[[]]]
 #Lists
 effect_list = []
 thunder_waves = []  #thunder stone shockwaves playing (entities/effect.py ThunderWave)
+floor_arena_plan = []  #this floor's arenas: (arena, room cells, gate cells, waves), see generate_random_spawns
 pending_blasts = []  #elite Volatile corpses on their fuse (register_volatile_blast / update_pending_blasts)
 VOLATILE_FLASH_INTERVAL = 0.2  #s between the corpse's white flashes during the fuse
 far_proximity_character_list = [] #For faster collision type handling
@@ -71,6 +73,7 @@ def clear_all_lists():
     global effect_list
     global thunder_waves
     global pending_blasts
+    global floor_arena_plan
     global far_proximity_character_list
     global far_proximity_item_list
     global far_proximity_projectile_list
@@ -84,6 +87,7 @@ def clear_all_lists():
     effect_list = []
     thunder_waves = []
     pending_blasts = []
+    floor_arena_plan = []
     far_proximity_character_list = []
     far_proximity_item_list = []
     far_proximity_projectile_list = []
@@ -955,6 +959,8 @@ def generate_monsters():
 
 #Randomized monsters and loot (floors listed in LEVEL_SPAWN_TABLE); runs after the fixed items and list monsters are placed
 def generate_random_spawns():
+    global floor_arena_plan
+
     level_key = get_level_key()
     if level_key not in LEVEL_SPAWN_TABLE:
         return
@@ -967,7 +973,10 @@ def generate_random_spawns():
                 taken_tiles.add((row_index, col_index))
 
     depth = run_state.floor_index + 1  #elite chance and tiers grow with depth (utilities/elites.py)
-    plan = spawn_planner.plan_floor(level_painter.level_layout, LEVEL_SPAWN_TABLE[level_key], taken_tiles, random.Random(seed), depth)
+    layout = level_painter.level_layout
+    floor_arenas = [(arena, arenas.room_cells(layout, arena), arenas.gate_cells(arena)) for arena in LEVEL_ARENAS.get(level_key, [])]
+    plan = spawn_planner.plan_floor(layout, LEVEL_SPAWN_TABLE[level_key], taken_tiles, random.Random(seed), depth, floor_arenas)
+    floor_arena_plan = [(*floor_arena, waves) for floor_arena, waves in zip(floor_arenas, plan["arena_waves"])]
     for tile_index, monster_type, facing_dir, elite in plan["monsters"]:
         generate_monster(tile_index, monster_type, facing_dir, elite)
     for tile_index, item_name in plan["items"]:
@@ -984,6 +993,10 @@ def generate_random_spawns():
     print(f"[spawns] {level_key} seed={seed}: {len(plan['monsters'])} monsters ({monster_text}) in {len(plan['anchors'])} packs; items: {item_text}")
     elite_text = ", ".join(elite.describe(monster_type) for _, monster_type, _, elite in plan["monsters"] if elite)
     print(f"[spawns] elites: {elite_text or 'none'}")
+    for arena, room, _, waves in floor_arena_plan:
+        sizes = [len(wave) for wave in waves]
+        arena_elites = ", ".join(elite.describe(name) for wave in waves for name, elite in wave if elite)
+        print(f"[arenas] {arena['name']}: {len(room)} cells, waves {' + '.join(map(str, sizes))} = {sum(sizes)} monsters; elites: {arena_elites or 'none'}")
     for warning in plan["warnings"]:
         print(f"[spawns] warning: {warning}")
 

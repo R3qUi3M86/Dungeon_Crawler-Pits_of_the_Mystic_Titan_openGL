@@ -3,7 +3,7 @@ project: Pits of the Mystic Titan (OpenGL port)
 version: 1
 status: draft                    # draft | active | locked
 created: 2026-12-03
-updated: 2026-12-11
+updated: 2026-12-12
 prd_version: —
 main_goal: market-feedback       # "validate the fun fast" — feedback = the developer's own play-testing
 top_blocker: decisions
@@ -53,7 +53,7 @@ Pits of the Mystic Titan is a top-down action dungeon crawler whose combat recen
 | S-03 | floor-upgrade-choice   | pick 1 of 3 upgrades after each floor and feel it change their weapons       | F-01          | MS-03, MS-04 | done |
 | S-04 | gold-shop              | spend collected gold in a shop between floors                               | S-03          | MS-05        | done |
 | S-05 | elite-monsters         | meet tinted, scaled elite monsters with one dangerous modifier each          | —             | MS-06        | done |
-| S-06 | arena-encounters       | get locked in a room until every monster in it is dead                       | —             | MS-07        | planning |
+| S-06 | arena-encounters       | get locked in a room until every monster in it is dead                       | —             | MS-07        | in-progress |
 | S-07 | room-prefab-floors     | play generated floors built from room pieces, ending at the handcrafted boss floor | S-01, S-02    | MS-08        | blocked  |
 
 ## Streams
@@ -179,7 +179,7 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 - **Unknowns:**
   - How does a sealed exit look without new art: reusing an existing tile, effect or item as a barrier? — Owner: user. Block: no (plan investigates existing assets).
 - **Risk:** Arenas also respect the engine's limit (only things near the player are updated), so they are a safe way to put more monsters on screen. The risk is that blocking tiles at runtime conflicts with pathfinding and wall-hiding.
-- **Status:** planning
+- **Status:** in-progress
 
 ### S-07: Generated floors from room pieces
 

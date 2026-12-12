@@ -3,6 +3,7 @@
 #All randomness comes from the rng passed in: the same layout, table, taken tiles and seed always give the same result.
 import random
 from utilities import elites
+from utilities import arenas as arena_rules  #circular (arenas uses this module's helpers): only used inside functions
 
 FORCED_SEED = None  #set to a seed printed in the console ("[spawns] ... seed=...") to replay that roll
 
@@ -96,30 +97,42 @@ def pick_weighted(weights, rng):
 def roll_count(count_range, rng):
     return rng.randint(count_range[0], count_range[1])
 
-def plan_floor(layout, table, taken_tiles, rng, depth=None):
+def plan_floor(layout, table, taken_tiles, rng, depth=None, arenas=None):
     """Place one floor's random monsters and items.
 
     table: one LEVEL_SPAWN_TABLE row: "monsters": (min, max), "monster_types": {name: weight}, "pack_size": (min, max),
     "items": {pickup name: (min, max)}, "wall_items": {name: (min, max)} (placed in clusters against walls).
     taken_tiles: tiles already holding something (fixed items, list monsters).
     depth: the floor number (1-based) for elite rolls; None = no elites.
+    arenas: [(arena, room cells, gate cells)] (utilities/arenas.py): no monster in those rooms or on the gates, no item on
+    the gates, and their waves come out of the floor's monster total.
     Returns {"monsters": [((row, col), name, facing, elite)], "items": [((row, col), name)], "anchors": [(row, col)],
-    "packs": [[monster index]], "elites": int, "relaxed_anchors": int, "warnings": [str]}. elite is an
-    elites.Elite or None."""
+    "packs": [[monster index]], "elites": int, "relaxed_anchors": int, "warnings": [str],
+    "arena_waves": [[[(name, elite)] per wave] per arena]}. elite is an elites.Elite or None."""
     start = find_start_tile(layout)
     exits = find_exit_tiles(layout)
     taken = set(taken_tiles)
     free = sorted(tile for tile in reachable_tiles(layout, start)
                   if tile != start and tile not in taken and cell_at(layout, tile) in FLOOR_LIKE)
-    free_set = set(free)
+    arenas = arenas or []
+    gate_tiles = {tile for _, _, gates in arenas for tile in gates}
+    arena_tiles = gate_tiles.union(*(room for _, room, _ in arenas))
+    item_free = [tile for tile in free if tile not in gate_tiles]
+    free_set = set(item_free)
     occupied = set()
-    result = {"monsters": [], "items": [], "anchors": [], "packs": [], "elites": 0, "relaxed_anchors": 0, "warnings": []}
+    result = {"monsters": [], "items": [], "anchors": [], "packs": [], "elites": 0, "relaxed_anchors": 0, "warnings": [],
+              "arena_waves": []}
 
     ### Monsters, in packs ###
-    monster_tiles = [tile for tile in free if is_monster_tile(layout, tile, start, exits)]
+    monster_tiles = [tile for tile in free if tile not in arena_tiles and is_monster_tile(layout, tile, start, exits)]
     rng.shuffle(monster_tiles)
     anchors = result["anchors"]
     monster_total = roll_count(table["monsters"], rng)
+    arena_sizes = [arena_rules.plan_wave_sizes(table, arena, rng) for arena, _, _ in arenas]
+    arena_total = sum(sum(sizes) for sizes in arena_sizes)
+    if arena_total > monster_total:
+        result["warnings"].append(f"the arenas hold {arena_total} monsters, more than the floor's {monster_total}")
+    monster_total = max(0, monster_total - arena_total)
     placed = 0
     while placed < monster_total:
         anchor = None
@@ -151,7 +164,7 @@ def plan_floor(layout, table, taken_tiles, rng, depth=None):
         placed += len(members)
 
     ### Pickups: about half near a pack ###
-    item_tiles = list(free)
+    item_tiles = list(item_free)
     rng.shuffle(item_tiles)
     pickups = [name for name, count_range in table["items"].items() for _ in range(roll_count(count_range, rng))]
     rng.shuffle(pickups)
@@ -208,6 +221,13 @@ def plan_floor(layout, table, taken_tiles, rng, depth=None):
     ### Elites: last, so every placement draw above is the same with or without them (seeds keep their layouts) ###
     if depth is not None:
         roll_floor_elites(result, depth, rng)
+
+    ### Arena waves: types and elites, sharing the floor's champion cap ###
+    champions = arena_rules.count_champions([(name, elite) for _, name, _, elite in result["monsters"]])
+    for sizes in arena_sizes:
+        waves = arena_rules.roll_waves(sizes, table, depth, rng, champions)
+        champions += sum(arena_rules.count_champions(wave) for wave in waves)
+        result["arena_waves"].append(waves)
 
     return result
 

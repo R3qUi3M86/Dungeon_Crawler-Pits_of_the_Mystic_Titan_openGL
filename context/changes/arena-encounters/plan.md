@@ -563,17 +563,17 @@ monster cells now exclude the arena rooms.
 
 #### Automated
 
-- [ ] 1.1 py_compile of arenas, spawn_planner, entity_manager, level, check_arenas
-- [ ] 1.2 tools/check_arenas.py passes
-- [ ] 1.3 check_spawns, check_elites, check_upgrades, check_shop still pass
-- [ ] 1.4 utilities/arenas.py has no game imports
+- [x] 1.1 py_compile of arenas, spawn_planner, entity_manager, level, check_arenas
+- [x] 1.2 tools/check_arenas.py passes
+- [x] 1.3 check_spawns, check_elites, check_upgrades, check_shop still pass
+- [x] 1.4 utilities/arenas.py has no game imports
 
 #### Manual
 
-- [ ] 1.5 L2 exit room has no monsters at start (two runs)
-- [ ] 1.6 L3 shrine has no monsters at start; decor and ammo unchanged
-- [ ] 1.7 Console prints [arenas] lines on L2/L3 only
-- [ ] 1.8 Rest of L2/L3 has floor total minus arena total, not crowded
+- [x] 1.5 L2 exit room has no monsters at start (two runs)
+- [x] 1.6 L3 shrine has no monsters at start; decor and ammo unchanged
+- [x] 1.7 Console prints [arenas] lines on L2/L3 only
+- [x] 1.8 Rest of L2/L3 has floor total minus arena total, not crowded
 
 ### Phase 2: Seal, blocking, waves and clear
 
