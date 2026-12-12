@@ -6,6 +6,7 @@ from utilities.constants import *
 from utilities import level_painter
 from utilities import spawn_planner
 from utilities import arenas
+from utilities import arena_manager
 from utilities.level_painter import TILE_SIZE
 from utilities import menu
 from utilities import instance_renderer
@@ -52,7 +53,6 @@ far_proximity_entity_matrix = [[[]]]
 #Lists
 effect_list = []
 thunder_waves = []  #thunder stone shockwaves playing (entities/effect.py ThunderWave)
-floor_arena_plan = []  #this floor's arenas: (arena, room cells, gate cells, waves), see generate_random_spawns
 pending_blasts = []  #elite Volatile corpses on their fuse (register_volatile_blast / update_pending_blasts)
 VOLATILE_FLASH_INTERVAL = 0.2  #s between the corpse's white flashes during the fuse
 far_proximity_character_list = [] #For faster collision type handling
@@ -73,7 +73,6 @@ def clear_all_lists():
     global effect_list
     global thunder_waves
     global pending_blasts
-    global floor_arena_plan
     global far_proximity_character_list
     global far_proximity_item_list
     global far_proximity_projectile_list
@@ -87,7 +86,6 @@ def clear_all_lists():
     effect_list = []
     thunder_waves = []
     pending_blasts = []
-    floor_arena_plan = []
     far_proximity_character_list = []
     far_proximity_item_list = []
     far_proximity_projectile_list = []
@@ -97,6 +95,7 @@ def clear_all_lists():
 
     gui_manager = None
     boss = None
+    arena_manager.reset()
 
 def create_new_player():
     global hero
@@ -947,6 +946,25 @@ def move_entity_in_all_matrices(entity, old_tile_index, new_tile_index):
     all_entity_matrix[old_tile_index[0]][old_tile_index[1]].remove(entity)
     all_entity_matrix[new_tile_index[0]][new_tile_index[1]].append(entity)
 
+def teleport_hero(tile_index):
+    """Debug (Shift+B): put the hero on a tile. The far proximity window moves there one tile at a time, as if it walked."""
+    hero.reset_dash()
+    hero.speed_scalar = 0,0
+    hero.speed_vector = 0,0
+    while tuple(hero.tile_index) != tuple(tile_index):
+        row_step = max(min(tile_index[0] - hero.tile_index[0], 1), -1)
+        col_step = max(min(tile_index[1] - hero.tile_index[1], 1), -1) if row_step == 0 else 0
+        hero.tile_index = hero.tile_index[0] + row_step, hero.tile_index[1] + col_step
+        update_far_proximity_matrices_and_lists((row_step, col_step))
+    hero.prevous_tile_index = hero.tile_index
+    hero.map_position = level_matrix[tile_index[0]][tile_index[1]].map_position
+    hero.update_colliders_position()
+    hero.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(hero.tile_index)
+    hero.direct_proximity_collision_tiles = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix)
+    hero.direct_proximity_monsters = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, MONSTER)
+    hero.direct_proximity_items = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, ITEM)
+    hero.direct_proximity_projectiles = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, PROJECTILE)
+
 def get_level_key():
     for key in LEVEL_LAYOUT_DICT:
         if level_painter.level_layout == LEVEL_LAYOUT_DICT[key]:
@@ -959,8 +977,6 @@ def generate_monsters():
 
 #Randomized monsters and loot (floors listed in LEVEL_SPAWN_TABLE); runs after the fixed items and list monsters are placed
 def generate_random_spawns():
-    global floor_arena_plan
-
     level_key = get_level_key()
     if level_key not in LEVEL_SPAWN_TABLE:
         return
@@ -976,7 +992,8 @@ def generate_random_spawns():
     layout = level_painter.level_layout
     floor_arenas = [(arena, arenas.room_cells(layout, arena), arenas.gate_cells(arena)) for arena in LEVEL_ARENAS.get(level_key, [])]
     plan = spawn_planner.plan_floor(layout, LEVEL_SPAWN_TABLE[level_key], taken_tiles, random.Random(seed), depth, floor_arenas)
-    floor_arena_plan = [(*floor_arena, waves) for floor_arena, waves in zip(floor_arenas, plan["arena_waves"])]
+    arena_plans = [(*floor_arena, waves) for floor_arena, waves in zip(floor_arenas, plan["arena_waves"])]
+    arena_manager.setup_floor(arena_plans)
     for tile_index, monster_type, facing_dir, elite in plan["monsters"]:
         generate_monster(tile_index, monster_type, facing_dir, elite)
     for tile_index, item_name in plan["items"]:
@@ -993,7 +1010,7 @@ def generate_random_spawns():
     print(f"[spawns] {level_key} seed={seed}: {len(plan['monsters'])} monsters ({monster_text}) in {len(plan['anchors'])} packs; items: {item_text}")
     elite_text = ", ".join(elite.describe(monster_type) for _, monster_type, _, elite in plan["monsters"] if elite)
     print(f"[spawns] elites: {elite_text or 'none'}")
-    for arena, room, _, waves in floor_arena_plan:
+    for arena, room, _, waves in arena_plans:
         sizes = [len(wave) for wave in waves]
         arena_elites = ", ".join(elite.describe(name) for wave in waves for name, elite in wave if elite)
         print(f"[arenas] {arena['name']}: {len(room)} cells, waves {' + '.join(map(str, sizes))} = {sum(sizes)} monsters; elites: {arena_elites or 'none'}")
@@ -1040,7 +1057,23 @@ def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER, eli
   
     if entity_is_in_far_proximity_matrix(tile_index):
         far_proximity_character_list.append(new_monster)
+    arena_manager.on_monster_summoned(new_monster)
     return new_monster
+
+def relocate_monster(monster, tile_index):
+    """Put a monster down on another tile (an arena gate closing on it); update_tile_index keeps the matrices right, the
+    character list has to follow when the move crosses the far proximity window's edge."""
+    was_near = entity_is_in_far_proximity_matrix(monster.tile_index)
+    monster.end_knockback()
+    monster.monster_ai.end_pathfinding()
+    monster.map_position = level_matrix[tile_index[0]][tile_index[1]].map_position
+    monster.update_tile_index()
+    monster.update_owned_sprites_position()
+    is_near = entity_is_in_far_proximity_matrix(monster.tile_index)
+    if was_near and not is_near:
+        far_proximity_character_list.remove(monster)
+    elif is_near and not was_near:
+        far_proximity_character_list.append(monster)
 
 def remove_monster_from_the_game(monster):
     tile_index = monster.tile_index

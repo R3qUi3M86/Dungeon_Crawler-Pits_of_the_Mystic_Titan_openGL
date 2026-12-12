@@ -4,6 +4,7 @@ import numpy as np
 from pygame.constants import SRCALPHA
 from utilities import util
 from utilities import entity_manager
+from utilities import arena_manager
 from utilities.constants import *
 from sounds import sound_player
 from utilities import t_ctrl
@@ -120,7 +121,7 @@ class Ability():
         possible_summon_tiles = []
         for row in idices_matrix:
             for cell in row:
-                legal_tile = True
+                legal_tile = arena_manager.tile_allowed_for(self.monster, cell)  #not through a sealed arena's field
                 
                 for entity in entity_manager.all_entity_matrix[cell[0]][cell[1]]:
                     if entity.TYPE is ITEM and entity.NAME in [FLAME_PEDESTAL1, SCULPTURE1, STALAG_S, STALAG_L, RUBY_PEDESTAL_EMPTY]:

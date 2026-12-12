@@ -360,6 +360,7 @@ class Hero(pygame.sprite.Sprite):
 
             self.update_colliders_position()
             collision_manager.character_vs_level_collision(self)
+            collision_manager.character_vs_arena_field(self)
             collision_manager.player_vs_monster_movement_collision()  #a dash stops at a monster (then attack to lunge)
             collision_manager.player_vs_item_collision()
             for projectile in self.direct_proximity_projectiles:

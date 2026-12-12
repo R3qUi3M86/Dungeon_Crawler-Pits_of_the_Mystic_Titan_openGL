@@ -563,37 +563,37 @@ monster cells now exclude the arena rooms.
 
 #### Automated
 
-- [x] 1.1 py_compile of arenas, spawn_planner, entity_manager, level, check_arenas
-- [x] 1.2 tools/check_arenas.py passes
-- [x] 1.3 check_spawns, check_elites, check_upgrades, check_shop still pass
-- [x] 1.4 utilities/arenas.py has no game imports
+- [x] 1.1 py_compile of arenas, spawn_planner, entity_manager, level, check_arenas — dc61ed9
+- [x] 1.2 tools/check_arenas.py passes — dc61ed9
+- [x] 1.3 check_spawns, check_elites, check_upgrades, check_shop still pass — dc61ed9
+- [x] 1.4 utilities/arenas.py has no game imports — dc61ed9
 
 #### Manual
 
-- [x] 1.5 L2 exit room has no monsters at start (two runs)
-- [x] 1.6 L3 shrine has no monsters at start; decor and ammo unchanged
-- [x] 1.7 Console prints [arenas] lines on L2/L3 only
-- [x] 1.8 Rest of L2/L3 has floor total minus arena total, not crowded
+- [x] 1.5 L2 exit room has no monsters at start (two runs) — dc61ed9
+- [x] 1.6 L3 shrine has no monsters at start; decor and ammo unchanged — dc61ed9
+- [x] 1.7 Console prints [arenas] lines on L2/L3 only — dc61ed9
+- [x] 1.8 Rest of L2/L3 has floor total minus arena total, not crowded — dc61ed9
 
 ### Phase 2: Seal, blocking, waves and clear
 
 #### Automated
 
-- [ ] 2.1 py_compile of all touched files
-- [ ] 2.2 All tools/check_*.py still pass
+- [x] 2.1 py_compile of all touched files
+- [x] 2.2 All tools/check_*.py still pass
 
 #### Manual
 
-- [ ] 2.3 Trigger 2 tiles in; seal sound, toast, invisible wall at both doorways
-- [ ] 2.4 Wave 1 far side, each next wave bigger after the previous dies, open sound and toast after the last
-- [ ] 2.5 Chaser in the doorway at seal ends up inside and must be killed
-- [ ] 2.6 Projectiles and LOS blocked both ways; outside monsters don't path through
-- [ ] 2.7 Dash or knockback into the field stops at it
-- [ ] 2.8 Fallen Undying keeps it sealed; Summoner adds count
-- [ ] 2.9 L2 exit room seals and opens; exit unreachable while sealed
-- [ ] 2.10 B and Shift+B work; death in arena and a new run behave
-- [ ] 2.11 Arena kills count for score; wave elites drop their rewards
-- [ ] 2.12 L3 shrine fight size feels comparable to today's shrine
+- [x] 2.3 Trigger 2 tiles in; seal sound, toast, invisible wall at both doorways
+- [x] 2.4 Wave 1 far side, each next wave bigger after the previous dies, open sound and toast after the last
+- [x] 2.5 Chaser in the doorway at seal ends up inside and must be killed
+- [x] 2.6 Projectiles and LOS blocked both ways; outside monsters don't path through
+- [x] 2.7 Dash or knockback into the field stops at it
+- [x] 2.8 Fallen Undying keeps it sealed; Summoner adds count
+- [x] 2.9 L2 exit room seals and opens; exit unreachable while sealed
+- [x] 2.10 B and Shift+B work; death in arena and a new run behave
+- [x] 2.11 Arena kills count for score; wave elites drop their rewards
+- [x] 2.12 L3 shrine fight size feels comparable to today's shrine
 
 ### Phase 3: Force-field visual
 

@@ -3,6 +3,7 @@ from utilities.constants import *
 from utilities import entity_manager
 from utilities import util
 from utilities import level_painter
+from utilities import arena_manager
 from utilities import t_ctrl
 from utilities.profile import profile
 
@@ -66,6 +67,36 @@ def character_vs_level_collision(character):
                 elif character.TYPE == MONSTER and character.monster_ai.is_following_path:
                     collision_matrix = get_collision_matrix(character, level_collision_sprite)
                     adjust_monster_movement_vector(character, collision_matrix)
+
+def character_vs_arena_field(character):
+    """The field on a sealed arena's gates: solid like a wall, from both sides. Runs after character_vs_level_collision in
+    every movement sub-step, so a dash, a knockback or a black hole pull stops at it too."""
+    contact = arena_manager.field_contact(character)
+    if contact is None:
+        return
+    character.map_position, sector = contact
+    character.has_collided = True
+
+    if character is entity_manager.hero:
+        #no push built up against the field: the hero can walk away at once
+        if sector in (SECTOR_N, SECTOR_S):
+            character.speed_scalar = character.speed_scalar[0], 0
+        else:
+            character.speed_scalar = 0, character.speed_scalar[1]
+        character.tile_index = util.get_tile_index(character.map_position)
+        character.update_colliders_position()
+        return
+
+    character.update_tile_index()
+    character.update_owned_sprites_position()
+    if character.is_knocked_back():
+        stop_knocked_back_monster(character)
+    elif character.monster_ai.hero_is_hidden() or arena_manager.is_shut_out(character):
+        character.monster_ai.avoid_obstacle(sector)  #no path to the hero: it just turns away
+    elif not character.monster_ai.is_path_finding and character.monster_ai.path_finding_is_ready:
+        character.monster_ai.initialize_monster_path_finding()
+    elif character.monster_ai.is_following_path:
+        character.monster_ai.avoid_obstacle(sector)
 
 def knocked_back_monster_vs_level(monster, level_collision_sprite, collision_matrix):
     """A knocked-back monster touching the level: a heavy launch into lava sinks it, into anything else slams it;
@@ -137,6 +168,9 @@ def knocked_back_monster_vs_monster(monster, struck):
         monster.end_knockback()
 
 def projectile_vs_level_collision(projectile_sprite):
+    if arena_manager.is_field_cell(projectile_sprite.tile_index) and not projectile_sprite.is_disintegrating:
+        projectile_sprite.has_impacted = True  #a sealed arena's gate
+        return
     for wall_like_tile in projectile_sprite.direct_proximity_wall_like_tiles:
         if wall_like_tile.rect.colliderect(projectile_sprite.projectile_collider.rect):
             if pygame.sprite.collide_mask(projectile_sprite.projectile_collider,wall_like_tile.tile_collider) and not projectile_sprite.is_disintegrating:

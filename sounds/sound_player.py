@@ -138,6 +138,10 @@ ward_absorb_sound = load_boosted_sound('sounds/attack/hit/SPIKED_BALL.wav', 2)
 #crackle is cut so it hits with the flash
 thunder_stone_sound = load_boosted_sound('sounds/ambient/raw/THNDR1.WAV', 4, start_seconds=0.36)
 
+#Arena rooms: the gates' field going up and down (both recordings are already near full scale)
+arena_seal_sound = pygame.mixer.Sound('sounds/heretic/DORCLS.WAV')
+arena_open_sound = pygame.mixer.Sound('sounds/heretic/DOROPN.WAV')
+
 #Narrator
 game_too_long_sound = pygame.mixer.Sound('sounds/narrator/GAME1.wav')
 ready_to_die_sound = pygame.mixer.Sound('sounds/narrator/READY1.wav')
@@ -169,7 +173,7 @@ all_sounds = [menu_select, menu_push, menu_new_game,
               bishop_noise1_sound,bishop_noise2_sound,bishop_pain_sound,bishop_death_sound,bishop_overkill_sound,bishop_atkprep_sound,bishop_tele_blur_sound,
               lich_noise1_sound, lich_noise2_sound, lich_pain_sound, lich_death_sound,
               portal_open_sound, spell_chant_sound, puzzle_solved_sound, hmm_sound,
-              black_hole_open_sound, black_hole_hum_sound, black_hole_absorb_sound, black_hole_collapse_sound, slam_impact_sound, slam_blast_sound, ward_absorb_sound, thunder_stone_sound,
+              black_hole_open_sound, black_hole_hum_sound, black_hole_absorb_sound, black_hole_collapse_sound, slam_impact_sound, slam_blast_sound, ward_absorb_sound, thunder_stone_sound, arena_seal_sound, arena_open_sound,
               game_too_long_sound, ready_to_die_sound,
               water_drop1_sound, water_drop2_sound, rocks1_sound, rocks2_sound, lava1_sound, lava2_sound]
 
@@ -279,6 +283,14 @@ def play_cloak_end_sound():
 def play_thunder_stone_sound():
     thunder_stone_sound.stop()
     thunder_stone_sound.play()
+
+def play_arena_seal_sound():
+    arena_seal_sound.stop()
+    arena_seal_sound.play()
+
+def play_arena_open_sound():
+    arena_open_sound.stop()
+    arena_open_sound.play()
 
 def play_slam_blast_sound():
     slam_blast_sound.stop()

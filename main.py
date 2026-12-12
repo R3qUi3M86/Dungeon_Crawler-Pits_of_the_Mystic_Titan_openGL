@@ -45,6 +45,7 @@ from utilities import high_scores
 from utilities import upgrades
 from utilities import shop
 from utilities import elites
+from utilities import arena_manager
 from sys import exit
 from entities import cursor
 from entities.items.item import Item
@@ -334,6 +335,8 @@ def check_keyboard_events():
                 debug_spawn_elite()
             elif event.key == pygame.K_t:
                 cycle_debug_elite(backwards=bool(event.mod & pygame.KMOD_SHIFT))
+            elif event.key == pygame.K_b:
+                debug_arena(go_to=bool(event.mod & pygame.KMOD_SHIFT))
             elif event.key == pygame.K_ESCAPE:
                 entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
                 menu.menu()
@@ -561,6 +564,15 @@ def debug_spawn_elite():
     monster = entity_manager.summon_new_monster(monster_type, tile, summon_mode=None, elite=elite)
     print(f"[elite debug] spawned {monster.elite_text()} at {tile}", flush=True)
 
+def debug_arena(go_to=False):
+    """B: kill everything alive in the sealed arena. Shift+B: jump to the nearest arena not entered yet."""
+    if not entity_manager.hero.is_living or cutscene_manager.playing_cutscene:
+        return
+    if go_to:
+        arena_manager.debug_go_to_arena()
+    else:
+        arena_manager.debug_kill_members()
+
 def free_tile_next_to_hero():
     """A passable tile around the hero (not its own), with no blocking item or living monster, nearest to it first."""
     hero = entity_manager.hero
@@ -742,6 +754,8 @@ def main_game_loop():
         cursor.cursor.update(mode=cursor.MAP_MODE)
         entity_manager.update_all_objects_position_in_far_proximity()
         entity_manager.update_all_objects_in_far_proximity()
+        if not cutscene_manager.playing_cutscene and not collision_manager.moving_to_next_level:
+            arena_manager.update()
         gui_manager.update_gui()
         feedback.update()
 
