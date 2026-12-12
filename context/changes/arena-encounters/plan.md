@@ -24,6 +24,8 @@ the floor total stays the same), and on clear the field falls and a loot burst d
   `util.py:189`).
 - **Update range:** monsters outside the far-proximity window aren't updated. Inside it,
   `Monster.update` deactivates them past `leaving_far_proximity_matrix_margin()` (`monster.py:1812`: ±9 rows, ±15 cols).
+  The window itself ends at ±11 rows, ±17 cols. The gap keeps monsters from walking out of it, which matters because
+  `far_proximity_character_list` is only cleaned when the window moves and appends without checking for duplicates.
 - **Death:** alive means `m.is_living or m.is_fallen` (fallen Undying elites rise again; the elite-monsters plan already says
   a fallen elite is "not counted as dead by the floor clear or the arena"). Overkilled and lava-sunk monsters are removed
   from the matrices, but `all_monsters` is never pruned.
@@ -31,14 +33,18 @@ the floor total stays the same), and on clear the field falls and a loot burst d
   `entity_manager.generate_random_spawns()` (`entity_manager.py:957`). Elites roll per pack, last
   (`roll_floor_elites`, `spawn_planner.py:214`), with at most `elites.MAX_CHAMPIONS_PER_FLOOR` at T7+.
 - **Summons:** `summon_new_monster(type, tile, summon_mode, elite, summoner)` (`entity_manager.py:1003`). `SUMMON_MONSTER` sets
-  `is_summoned = True`, which means no elite rewards, so arena waves need their own arrival mode.
+  `is_summoned = True`, which is only the temporary fade-in state: it ends with the summon flash (`monster.py:839-845`), and
+  until then the monster can't act or be hit. Elite rewards depend on `summoned_by` being None (`monster.py:1035`), so arena
+  waves can use `SUMMON_MONSTER` with `summoner=None`.
 - **The ward bubble shows how to draw a procedural effect:** effect 8 in `fragment_src1` (`shader.py:441`), the
   `WARD_TEMPLATE` instance and `render_ward` on the shadow VAO with depth writes off (`instance_renderer.py:106-118, 551-580, 694-708`).
 - **Toast:** `gui_manager.set_narrator_text_queue([...])` (used by the cutscene). **Drops:** `entity_manager.drop_item(entity,
   name, quantity, offset)`.
 - **Room geometry, checked with a flood fill (gates closed):**
   - L3 shrine, seed (9,58): 497 cells, rows 7-25, cols 45-71. Gates (6,57)-(6,58) and (26,57)-(26,58).
-  - L2 exit room, seed (4,95): 66 cells, rows 3-7, cols 85-106. Gates (8,82)-(8,86) and (8,99)-(8,103).
+  - L2 exit room, seed (4,95): 63 cells, rows 3-7, cols 85-106. Gates (8,82)-(8,86), (8,99)-(8,103) and
+    (3,100)-(3,102). The third one covers the level exit, whose cells (2,100)-(2,102) open straight into the room: without
+    it the hero could leave in the middle of the fight (`collision_manager.py:45` ends the floor on contact).
   - Both rooms are closed.
 - **Free debug keys:** B, C, M, N, V, X, Y, Z.
 
@@ -69,10 +75,12 @@ Verify with `tools/check_arenas.py` (headless) and the manual play-test steps pe
   of each floor isn't crowded.
 - `spawn_planner.py:99-220`: placement first, elites last (the seed keeps its layout). Arena waves roll after the floor's
   elites and share its champion cap.
-- `entity_manager.py:1003-1031`: summon flow (effect, sound, far-list insertion). The new mode copies it without
-  `is_summoned`.
-- `monster.py:369-415, 1812`: the update-margin deactivation that arena members must skip.
-- `collision_manager.py:40-68`: character vs level; the arena field check runs next to it for every character, every frame.
+- `entity_manager.py:1003-1031`: summon flow (effect, sound, far-list insertion). Arena waves reuse it as it is,
+  with `summoner=None`.
+- `monster.py:369-415, 1812`: the update-margin deactivation. Arena members keep it: one that walked out of the
+  window would be listed twice and updated twice per frame.
+- `collision_manager.py:40-68`: character vs level; the arena field check runs next to it, inside the movement sub-steps
+  (`monster.py:564`, `player.py:362`).
 - `instance_renderer.py:551-580, 694-708` and `shader.py:441-460`: the procedural-effect pattern the field copies.
 
 ## What We're NOT Doing
@@ -111,7 +119,7 @@ Verify with `tools/check_arenas.py` (headless) and the manual play-test steps pe
   1. Build the kill set: every alive monster in room or gate cells.
   2. Shove monsters on gate cells inside.
   3. Block the pathfinding matrices and patch every live monster's grid.
-  4. Mark set members (`in_arena = True`) and wake them.
+  4. Wake the set members.
   5. Schedule wave 1.
 
   Wave monsters are created after step 3, so their fresh grids already contain the blocked cells. On open, restore the
@@ -138,12 +146,13 @@ headless check. In game the only visible change is that the two rooms have no pl
 **Intent**: Mark the two arenas next to `LEVEL_SPAWN_TABLE`, in a shape S-07 room pieces can reuse.
 
 **Contract**: `LEVEL_ARENAS = {LEVEL_02: [arena], LEVEL_03: [arena]}`, with
-`arena = {"name": str, "seed": (row, col), "gates": [[(row, col), ...], ...], "waves": int, "wave_bonus": int}`. Each gate
-is a straight run of cells (one row or one column). Wave k (0-based) has `rng.randint(*pack_size) + wave_bonus + k`
+`arena = {"name": str, "seed": (row, col), "reward": (row, col), "gates": [[(row, col), ...], ...], "waves": int,
+"wave_bonus": int}`. Each gate is a straight run of cells (one row or one column). `reward` is the room-centre cell where
+the clear loot drops (Phase 4). Wave k (0-based) has `rng.randint(*pack_size) + wave_bonus + k`
 members.
-- L2 "exit hall": seed (4,95), gates `[(8,82)..(8,86)]` and `[(8,99)..(8,103)]`, `waves: 2, wave_bonus: 0`. Waves are
-  2-4 and 3-5, so **5-9 in total** (avg 7).
-- L3 "necrolight shrine": seed (9,58), gates `[(6,57),(6,58)]` and `[(26,57),(26,58)]`, `waves: 3, wave_bonus: 3`.
+- L2 "exit hall": seed (4,95), reward (4,95), gates `[(8,82)..(8,86)]`, `[(8,99)..(8,103)]` and `[(3,100)..(3,102)]` (in
+  front of the level exit), `waves: 2, wave_bonus: 0`. Waves are 2-4 and 3-5, so **5-9 in total** (avg 7).
+- L3 "necrolight shrine": seed (9,58), reward (16,58), gates `[(6,57),(6,58)]` and `[(26,57),(26,58)]`, `waves: 3, wave_bonus: 3`.
   Waves are 5-8, 6-9 and 7-10, so **18-27 in total** (avg 22.5, against the ~26 the shrine holds today).
 
 #### 2. Pure arena logic
@@ -156,7 +165,7 @@ members.
 - `room_cells(layout, arena) -> set`: 4-connected flood fill from `seed` over floor-like cells (same legend as
   `spawn_planner.FLOOR_LIKE`), with every gate cell treated as closed.
 - `validate(layout, arena, start_tile) -> [str]` returns problems:
-  - the seed isn't floor;
+  - the seed isn't floor, or the reward cell isn't in the room;
   - a gate isn't a straight run of floor cells;
   - a gate cell doesn't touch the room;
   - the room reaches `start_tile` or any `E`/`N` cell orthogonally through floor (a leak);
@@ -287,7 +296,7 @@ toasts, sounds and debug keys.
   `WAVE_STAGGER` (0.3 s) apart.
 - **Next wave:** when the current wave has finished spawning and no member is alive.
 - **Clear** (after the last wave): unblock, drop the reward (Phase 4; a no-op hook for now), play the toast and the open sound,
-  clear `in_arena` on survivors (none), and set the state to `cleared` (it never re-seals).
+  empty `members`, and set the state to `cleared` (it never re-seals).
 
 #### 2. Arena arrivals and summons
 
@@ -297,8 +306,9 @@ toasts, sounds and debug keys.
 rewards). Summons made by members join the arena.
 
 **Contract**:
-- A new mode `ARENA_ARRIVAL` (in `utilities/constants.py`) for `summon_new_monster`: summon effect + portal sound, **not**
-  `is_summoned`, and the monster is woken (`monster_ai.is_waking_up`) and faces the hero.
+- No new summon mode: the manager calls `summon_new_monster(type, tile, SUMMON_MONSTER, elite, summoner=None)`, which gives
+  the summon effect, the portal sound and the fade-in, faces the hero and keeps the elite rewards (`summoned_by` stays
+  None). The manager then wakes the monster (`monster_ai.is_waking_up`) and adds it to `members`.
 - `summon_new_monster` calls `arena_manager.on_monster_summoned(new, summoner)`.
 - `clear_all_lists` calls `arena_manager.reset()`.
 
@@ -309,16 +319,19 @@ rewards). Summons made by members join the arena.
 **Intent**: An active gate cell is solid for everything, both ways.
 
 **Contract**:
-- **Characters:** a new `character_vs_arena_field(character)` runs next to `character_vs_level_collision` for the hero and
-  every updated monster. No character ends a frame overlapping an active gate tile rect, and it is pushed back to its
+- **Characters:** a new `character_vs_arena_field(character)` runs right after `character_vs_level_collision` inside the
+  movement sub-steps (`monster.py:564`, `player.py:362`), for the hero and every updated monster. No character ends a frame overlapping an active gate tile rect, and it is pushed back to its
   remembered side (see Critical Implementation Details). Dash, knockback and pulls stop at the field.
+- **Reaction:** the field behaves like a wall. Contact sets `has_collided` (which ends a dash). A knocked-back monster goes
+  through `stop_knocked_back_monster`, so a heavy launch slams (damage + stun) and a light push just stops. A walking
+  monster uses the same pathfinding and obstacle-avoidance branches as in `character_vs_level_collision`.
 - **Projectiles:** in the projectile-vs-level path, a projectile whose tile is an active gate cell impacts as on a wall.
   This covers every projectile, piercing bolts and monster spells included.
 - **Line of sight:** `util.particle_collided_with_wall` also returns True on active gate cells.
 - **Landing tiles:** `Monster.is_free_landing_tile` (blink, summons) and the summon tile choice in `ability.py` reject
   tiles where `arena_manager.tile_allowed_for(monster, tile)` is False.
-- **Update margin:** `Monster.update` skips the margin deactivation while `self.in_arena` is True (a new attribute,
-  default False).
+- **Update margin:** unchanged. A member past the margin freezes like any other monster, still counts as alive, and wakes up
+  again when the hero comes closer.
 
 #### 4. Main loop, toasts, sounds, debug keys
 
@@ -332,7 +345,8 @@ rewards). Summons made by members join the arena.
   `sounds/heretic/DOROPN.WAV`). The user may swap them during play-test.
 - **Toasts:** "The way is sealed" on seal and "Arena cleared" on clear, via `gui_manager.set_narrator_text_queue`.
 - **Debug keys** (same guards as the other debug keys, `main.py:328-331` pattern):
-  - B kills every alive member of the sealed arena (fallen Undying included, so the clear path is testable);
+  - B kills every alive member of the sealed arena (fallen Undying included, so the clear path is testable); a monster still
+    fading in can't be hit, so press B again once it has arrived;
   - Shift+B teleports the hero to the seed cell of the nearest arena that is still `idle`, refreshing far proximity;
   - both print to the console.
 - **AGENTS.md:** the B / Shift+B debug keys, and `arenas.py` / `arena_manager.py` in the layout.
@@ -341,7 +355,7 @@ rewards). Summons made by members join the arena.
 
 #### Automated Verification:
 
-- `./venv/Scripts/python.exe -m py_compile main.py utilities/arena_manager.py utilities/entity_manager.py utilities/collision_manager.py utilities/util.py entities/characters/monster.py entities/characters/ability.py sounds/sound_player.py utilities/constants.py`
+- `./venv/Scripts/python.exe -m py_compile main.py utilities/arena_manager.py utilities/entity_manager.py utilities/collision_manager.py utilities/util.py entities/characters/monster.py entities/characters/ability.py sounds/sound_player.py`
 - `tools/check_arenas.py`, `check_spawns.py`, `check_elites.py`, `check_upgrades.py` and `check_shop.py` still pass
 
 #### Manual Verification:
@@ -355,10 +369,12 @@ rewards). Summons made by members join the arena.
 - An Ettin chasing the hero through the doorway at the seal moment ends up inside and must be killed before the room opens
 - From inside, crossbow bolts (charged too), necrolight shots and black holes stop at the doorway; Dark Bishops outside
   neither see nor shoot the hero inside, and monsters outside don't path through
-- A dash or a knockback into the doorway stops at the field and never pops through
+- A dash or a knockback into the doorway stops at the field and never pops through; a heavy launch into it slams the
+  monster, as a wall does
 - An Undying elite in a wave keeps the room sealed while fallen; an elite Summoner's adds count, and the room opens only
   when they are dead too
-- L2: the exit room seals and opens the same way; the exit can't be reached until it's cleared
+- L2: the exit room seals and opens the same way; the field also covers the level exit, which can't be reached until the
+  arena is cleared
 - B and Shift+B work as described; dying in an arena ends the run as usual, and a new run starts with the arenas idle
 - Kills in an arena count towards the score; wave elites drop their normal elite rewards
 
@@ -429,7 +445,8 @@ The invisible wall gets its look: a shimmering energy curtain on each doorway th
 #### Manual Verification:
 
 - The game starts without a shader compile error (the user launches it)
-- On seal, a curtain rises on both shrine doorways (L3) and on both L2 doorways, lined up with the doorway width
+- On seal, a curtain rises on both shrine doorways (L3) and on both L2 doorways and in front of the
+  L2 exit, lined up with the doorway width
 - Walls in front of a doorway cover the curtain, and the hero and monsters south of it draw in front of it
 - The curtain shimmers while the arena is sealed, then sinks and disappears on clear
 - The TAB wall-hiding mode doesn't change the curtain; a thunder wave still refracts it; FPS is unchanged (I key stats)
@@ -451,7 +468,7 @@ Clearing pays out, and the docs and roadmap are brought up to date.
 
 **Files**: `utilities/arena_manager.py`, `utilities/arenas.py`
 
-**Intent**: On clear, a burst of loot at the room centre (the seed cell) that scales with depth.
+**Intent**: On clear, a burst of loot at the room centre (the arena's `reward` cell) that scales with depth.
 
 **Contract**:
 - Pure `arenas.reward_items(depth, owned_ranged) -> [(name, quantity_or_None)]`:
@@ -459,7 +476,7 @@ Clearing pays out, and the docs and roadmap are brought up to date.
     the 40-70 gold shop prices);
   - one `QUARTZ_FLASK`;
   - `EMERALD_CROSSBOW_BOLTS` if the hero owns the crossbow, `NECRO_SMALL_AMMO` if they own the Necrolight.
-- The manager drops them with `entity_manager.drop_item` at small ring offsets around the seed cell, with a summon flash
+- The manager drops them with `entity_manager.drop_item` at small ring offsets around the `reward` cell, with a summon flash
   there. The greed idol keeps its existing gold rule inside `drop_item`.
 - `check_arenas.py` gains asserts on `reward_items`: gold grows with depth, and ammo follows ownership.
 
@@ -523,7 +540,7 @@ None; the earlier `tools/check_*.py` scripts must keep passing.
 
 - Field checks are set lookups on the character's and projectile's tile.
 - At most 4 extra instances in one late draw call.
-- The pathfinding patch touches every monster's grid twice per arena (about 60 monsters × 10 cells), once at seal and once
+- The pathfinding patch touches every monster's grid twice per arena (about 60 monsters × 4 cells on L3, fewer monsters × 13 on L2), once at seal and once
   at open, never per frame.
 
 ## Migration Notes
