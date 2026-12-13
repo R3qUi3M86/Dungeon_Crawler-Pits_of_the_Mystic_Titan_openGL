@@ -105,7 +105,8 @@ def plan_floor(layout, table, taken_tiles, rng, depth=None, arenas=None):
     taken_tiles: tiles already holding something (fixed items, list monsters).
     depth: the floor number (1-based) for elite rolls; None = no elites.
     arenas: [(arena, room cells, gate cells)] (utilities/arenas.py): no monster in those rooms or on the gates, no item on
-    the gates, and their waves come out of the floor's monster total.
+    the gates, and their waves come out of the floor's monster total
+    (without their wave_mult).
     Returns {"monsters": [((row, col), name, facing, elite)], "items": [((row, col), name)], "anchors": [(row, col)],
     "packs": [[monster index]], "elites": int, "relaxed_anchors": int, "warnings": [str],
     "arena_waves": [[[(name, elite)] per wave] per arena]}. elite is an elites.Elite or None."""
@@ -129,7 +130,7 @@ def plan_floor(layout, table, taken_tiles, rng, depth=None, arenas=None):
     anchors = result["anchors"]
     monster_total = roll_count(table["monsters"], rng)
     arena_sizes = [arena_rules.plan_wave_sizes(table, arena, rng) for arena, _, _ in arenas]
-    arena_total = sum(sum(sizes) for sizes in arena_sizes)
+    arena_total = sum(arena_rules.budget_share(sizes, arena) for sizes, (arena, _, _) in zip(arena_sizes, arenas))
     if arena_total > monster_total:
         result["warnings"].append(f"the arenas hold {arena_total} monsters, more than the floor's {monster_total}")
     monster_total = max(0, monster_total - arena_total)

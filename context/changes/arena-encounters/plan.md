@@ -599,17 +599,17 @@ monster cells now exclude the arena rooms.
 
 #### Automated
 
-- [x] 3.1 py_compile of shader, instance_renderer, arena_manager, main
-- [x] 3.2 All tools/check_*.py still pass
-- [x] 3.3 grep: effect 10 in shader, render_arena_fields in draw_sprites
+- [x] 3.1 py_compile of shader, instance_renderer, arena_manager, main — ccc3201
+- [x] 3.2 All tools/check_*.py still pass — ccc3201
+- [x] 3.3 grep: effect 10 in shader, render_arena_fields in draw_sprites — ccc3201
 
 #### Manual
 
-- [x] 3.4 Game starts without a shader compile error
-- [x] 3.5 Curtain rises on every doorway, lined up with its width
-- [x] 3.6 Depth order with walls and characters is right
-- [x] 3.7 Curtain shimmers while sealed, then sinks and disappears on clear
-- [x] 3.8 TAB has no effect on it; thunder wave refracts it; FPS unchanged
+- [x] 3.4 Game starts without a shader compile error — ccc3201
+- [x] 3.5 Curtain rises on every doorway, lined up with its width — ccc3201
+- [x] 3.6 Depth order with walls and characters is right — ccc3201
+- [x] 3.7 Curtain shimmers while sealed, then sinks and disappears on clear — ccc3201
+- [x] 3.8 TAB has no effect on it; thunder wave refracts it; FPS unchanged — ccc3201
 
 ### Phase 4: Clear reward and wrap-up
 

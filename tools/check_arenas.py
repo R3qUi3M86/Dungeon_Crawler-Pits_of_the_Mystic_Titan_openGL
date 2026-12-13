@@ -72,13 +72,16 @@ def check_plans(key, layout, table, taken, floor_arenas, seeds):
         if len(plan["arena_waves"]) != len(floor_arenas):
             fail(f"{where}: {len(plan['arena_waves'])} wave plans for {len(floor_arenas)} arenas")
         members = []
+        budget = len(plan["monsters"])
         for (arena, _, _), waves in zip(floor_arenas, plan["arena_waves"]):
             if len(waves) != arena["waves"]:
                 fail(f"{where}: {len(waves)} waves in {arena['name']}, not {arena['waves']}")
             low, high = table["pack_size"]
+            mult = arena.get("wave_mult", 1)
+            budget += sum(len(wave) for wave in waves) // mult
             for index, wave in enumerate(waves):
-                base = len(wave) - arena["wave_bonus"] - index
-                if not low <= base <= high or len(wave) != len(waves[0]) + index:
+                base = len(wave) // mult - arena["wave_bonus"] - index
+                if not low <= base <= high or len(wave) != len(waves[0]) + index * mult:
                     fail(f"{where}: wave {index} of {arena['name']} has {len(wave)} members")
                 if sum(1 for _, elite in wave if elite) > 1:
                     fail(f"{where}: wave {index} of {arena['name']} has more than one elite")
@@ -89,9 +92,8 @@ def check_plans(key, layout, table, taken, floor_arenas, seeds):
         champions = arenas.count_champions(members) + arenas.count_champions([(name, elite) for _, name, _, elite in plan["monsters"]])
         if champions > elites.MAX_CHAMPIONS_PER_FLOOR:
             fail(f"{where}: {champions} champions on one floor")
-        total = len(plan["monsters"]) + len(members)
-        if not table["monsters"][0] <= total <= table["monsters"][1]:
-            fail(f"{where}: {total} monsters with the arenas, outside {table['monsters']}")
+        if not table["monsters"][0] <= budget <= table["monsters"][1]:
+            fail(f"{where}: {budget} monsters with the arenas (without wave_mult), outside {table['monsters']}")
         outside_total += len(plan["monsters"])
         arena_total += len(members)
         elite_total += sum(1 for _, elite in members if elite)
@@ -102,7 +104,7 @@ def check_wave_tiles(key, layout, table, taken, arena, room):
     """Arrival cells for the smallest to the largest wave, from every cell that can trigger the seal."""
     cells = arenas.spawn_cells(layout, room, arena)
     blocked = {tile for tile in taken if tile in room}
-    largest = table["pack_size"][1] + arena["wave_bonus"] + arena["waves"] - 1
+    largest = (table["pack_size"][1] + arena["wave_bonus"] + arena["waves"] - 1) * arena.get("wave_mult", 1)
     rng = random.Random(0)
     distance_total = tile_total = 0
     closest = None

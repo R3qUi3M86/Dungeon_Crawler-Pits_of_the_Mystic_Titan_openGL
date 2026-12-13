@@ -14,7 +14,8 @@ from sounds import sound_player
 IDLE, SEALED, CLEARED = "idle", "sealed", "cleared"
 
 WAVE_DELAY = 0.8        #s from the seal, or from a wave's last death, to the next wave
-WAVE_STAGGER = 0.3      #s between two arrivals of one wave
+WAVE_STAGGER = 0.3      #s between two arrivals of one wave...
+WAVE_ARRIVAL_TIME = 4   #...closer together in a big wave, so it is all there within this many s
 FIELD_INSET = 11        #px: how far behind the gate's edge the field stands, in line with the wall colliders beside it
 FIELD_RISE_TIME = 0.4   #s: the curtain grows up from the ground (it blocks from the first frame)
 FIELD_SINK_TIME = 0.6   #s: and sinks back on clear (it no longer blocks)
@@ -282,7 +283,7 @@ def bring_next_arrival(arena):
             return  #the room is full: try again next frame
         tile = tiles[0]
     arena.arrivals.pop(0)
-    arena.arrival_timer = WAVE_STAGGER
+    arena.arrival_timer = min(WAVE_STAGGER, WAVE_ARRIVAL_TIME / len(arena.waves[arena.wave_index - 1]))
     monster = entity_manager.summon_new_monster(name, tile, SUMMON_MONSTER, elite)  #no summoner: it pays elite rewards
     monster.monster_ai.is_waking_up = True
 

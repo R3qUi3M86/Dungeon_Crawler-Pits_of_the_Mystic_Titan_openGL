@@ -1,7 +1,7 @@
 #Arena rooms: the room flood fill, data checks, the seal trigger, wave plans and wave spawn cells (S-06 arena-encounters).
 #Pure logic: no window and no game state, so tools/check_arenas.py runs it headlessly and S-07 room pieces can reuse it.
 #An arena is one LEVEL_ARENAS entry (entities/level/level.py): "name", "seed" (a room cell), "reward" (the cell the clear
-#loot drops on), "gates" (straight runs of doorway cells), "waves" and "wave_bonus". Tiles are (row, col).
+#loot drops on), "gates" (straight runs of doorway cells), "waves", "wave_bonus" and optionally "wave_mult". Tiles are (row, col).
 #All randomness comes from the rng passed in.
 from utilities import spawn_planner  #circular (plan_floor calls this module): only used inside functions
 from utilities import elites
@@ -81,9 +81,16 @@ def hero_triggers(tile, room, arena):
 
 #Waves
 def plan_wave_sizes(table, arena, rng):
-    """Members per wave: one pack-size roll + the arena's bonus, and one more member every wave."""
+    """Members per wave: one pack-size roll + the arena's bonus, and one more member every wave, times wave_mult."""
     base = rng.randint(*table["pack_size"]) + arena["wave_bonus"]
-    return [base + wave for wave in range(arena["waves"])]
+    return [(base + wave) * wave_mult(arena) for wave in range(arena["waves"])]
+
+def wave_mult(arena):
+    return arena.get("wave_mult", 1)
+
+def budget_share(sizes, arena):
+    """The members taken out of the floor's monster total: what the waves would hold without wave_mult."""
+    return sum(sizes) // wave_mult(arena)
 
 def roll_waves(sizes, table, depth, rng, champions_used=0):
     """[[(name, elite or None)] per wave]: types by the floor's weights, at most one elite per wave with the floor's pack
