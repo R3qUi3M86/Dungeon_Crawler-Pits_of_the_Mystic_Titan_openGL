@@ -302,7 +302,7 @@ LEVEL_SPAWN_TABLE = {
 #monsters, taken out of the floor's "monsters" total.
 LEVEL_ARENAS = {
     LEVEL_02: [{"name": "exit hall", "seed": (4,95), "reward": (4,95),
-                "gates": [[(8,col) for col in range(82,87)], [(8,col) for col in range(99,104)],
+                "gates": [[(row,88) for row in range(5,8)], [(8,col) for col in range(99,104)],
                           [(3,col) for col in range(100,103)]],  #the last one covers the level exit
                 "waves": 2, "wave_bonus": 0}],
     LEVEL_03: [{"name": "necrolight shrine", "seed": (9,58), "reward": (16,58),

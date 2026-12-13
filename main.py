@@ -668,6 +668,7 @@ def draw_sprites():
     instance_renderer.render_shadows()
     instance_renderer.render_cloaked_hero()
     instance_renderer.render_ward()
+    instance_renderer.render_arena_fields()
     instance_renderer.render_thunder_waves()  #last: refracts everything drawn above
            
 def draw_gui():
@@ -756,6 +757,7 @@ def main_game_loop():
         entity_manager.update_all_objects_in_far_proximity()
         if not cutscene_manager.playing_cutscene and not collision_manager.moving_to_next_level:
             arena_manager.update()
+        instance_renderer.generate_arena_field_instance_buffer(arena_manager.active_fields(), wall_drawing_mode)
         gui_manager.update_gui()
         feedback.update()
 

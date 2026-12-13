@@ -579,37 +579,37 @@ monster cells now exclude the arena rooms.
 
 #### Automated
 
-- [x] 2.1 py_compile of all touched files
-- [x] 2.2 All tools/check_*.py still pass
+- [x] 2.1 py_compile of all touched files — bf0b199
+- [x] 2.2 All tools/check_*.py still pass — bf0b199
 
 #### Manual
 
-- [x] 2.3 Trigger 2 tiles in; seal sound, toast, invisible wall at both doorways
-- [x] 2.4 Wave 1 far side, each next wave bigger after the previous dies, open sound and toast after the last
-- [x] 2.5 Chaser in the doorway at seal ends up inside and must be killed
-- [x] 2.6 Projectiles and LOS blocked both ways; outside monsters don't path through
-- [x] 2.7 Dash or knockback into the field stops at it
-- [x] 2.8 Fallen Undying keeps it sealed; Summoner adds count
-- [x] 2.9 L2 exit room seals and opens; exit unreachable while sealed
-- [x] 2.10 B and Shift+B work; death in arena and a new run behave
-- [x] 2.11 Arena kills count for score; wave elites drop their rewards
-- [x] 2.12 L3 shrine fight size feels comparable to today's shrine
+- [x] 2.3 Trigger 2 tiles in; seal sound, toast, invisible wall at both doorways — bf0b199
+- [x] 2.4 Wave 1 far side, each next wave bigger after the previous dies, open sound and toast after the last — bf0b199
+- [x] 2.5 Chaser in the doorway at seal ends up inside and must be killed — bf0b199
+- [x] 2.6 Projectiles and LOS blocked both ways; outside monsters don't path through — bf0b199
+- [x] 2.7 Dash or knockback into the field stops at it — bf0b199
+- [x] 2.8 Fallen Undying keeps it sealed; Summoner adds count — bf0b199
+- [x] 2.9 L2 exit room seals and opens; exit unreachable while sealed — bf0b199
+- [x] 2.10 B and Shift+B work; death in arena and a new run behave — bf0b199
+- [x] 2.11 Arena kills count for score; wave elites drop their rewards — bf0b199
+- [x] 2.12 L3 shrine fight size feels comparable to today's shrine — bf0b199
 
 ### Phase 3: Force-field visual
 
 #### Automated
 
-- [ ] 3.1 py_compile of shader, instance_renderer, arena_manager, main
-- [ ] 3.2 All tools/check_*.py still pass
-- [ ] 3.3 grep: effect 10 in shader, render_arena_fields in draw_sprites
+- [x] 3.1 py_compile of shader, instance_renderer, arena_manager, main
+- [x] 3.2 All tools/check_*.py still pass
+- [x] 3.3 grep: effect 10 in shader, render_arena_fields in draw_sprites
 
 #### Manual
 
-- [ ] 3.4 Game starts without a shader compile error
-- [ ] 3.5 Curtain rises on every doorway, lined up with its width
-- [ ] 3.6 Depth order with walls and characters is right
-- [ ] 3.7 Curtain shimmers while sealed, then sinks and disappears on clear
-- [ ] 3.8 TAB has no effect on it; thunder wave refracts it; FPS unchanged
+- [x] 3.4 Game starts without a shader compile error
+- [x] 3.5 Curtain rises on every doorway, lined up with its width
+- [x] 3.6 Depth order with walls and characters is right
+- [x] 3.7 Curtain shimmers while sealed, then sinks and disappears on clear
+- [x] 3.8 TAB has no effect on it; thunder wave refracts it; FPS unchanged
 
 ### Phase 4: Clear reward and wrap-up
 

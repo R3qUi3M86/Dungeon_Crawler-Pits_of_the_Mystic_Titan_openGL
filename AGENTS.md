@@ -106,10 +106,10 @@ fonts/                  OTF fonts + fonts.py
   `entity_manager.update_all_objects_in_far_proximity()`.
 - Frame order (`main.draw_sprites`): `set_lights()` -> render tiles, characters, items, effects,
   projectiles, shadows -> the late one-instance passes: the cloaked hero (`render_cloaked_hero`), the ward bubble
-  (`render_ward`: N bubbles, the hero's plus every Warded elite's, colour per instance in `v_color.rgb`), then the thunder waves (`render_thunder_waves`, last: they refract everything); then `draw_gui()`.
+  (`render_ward`: N bubbles, the hero's plus every Warded elite's, colour per instance in `v_color.rgb`), the arena fields (`render_arena_fields`: one curtain per sealed gate, its buffer is built in the main loop after `arena_manager.update`), then the thunder waves (`render_thunder_waves`, last: they refract everything); then `draw_gui()`.
   The late passes keep the depth test on (walls in front still cover them) and turn depth writes off.
 - Effect numbers (`effect_params.w`) in use: 1 blur, 2 silhouette shadow, 3 shadow oval, 4 lava surface,
-  5 lava sink, 6 dash trail, 7 black hole, 8 ward bubble, 9 thunder wave. The invisibility cloak is not an effect
+  5 lava sink, 6 dash trail, 7 black hole, 8 ward bubble, 9 thunder wave, 10 arena field. The invisibility cloak is not an effect
   number: its strength rides in the hero instance's unused `model[3].z` (`v_cloak`), so it coexists with the dash trail.
 - Elite monster tint (`character_instance`): the family tint rgb rides in instance floats 10, 14 and 18 (the unused `.w`
   of the translation, rotation and scale rows, `model[0..2].w`) and its strength in float 22 (`model[3].w`); all 0 for

@@ -368,6 +368,7 @@ class Item(pygame.sprite.Sprite):
     def destroy_item(self):
         sound_player.play_vase_break_sound()
         self.is_falling_apart = True
+        entity_manager.drop_item(self, GOLD_COINS)  #at once: waiting for the animation to end only slowed the player down
 
     def smash(self, direction, distance):
         """An attack, projectile or knocked-back body hits a breakable item: it breaks and slides along the map-space
@@ -439,7 +440,6 @@ class Item(pygame.sprite.Sprite):
             self.animation_index = item_anim_len[self.NAME]-1
             self.is_destroyed = True
             self.is_falling_apart = False
-            entity_manager.drop_item(self, GOLD_COINS)
             entity_manager.fix_all_dead_objects_to_pixel_accuracy()
         self.anim_texture_index = 1 + int(self.animation_index)
 

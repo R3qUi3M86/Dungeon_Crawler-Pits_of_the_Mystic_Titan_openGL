@@ -16,6 +16,9 @@ IDLE, SEALED, CLEARED = "idle", "sealed", "cleared"
 WAVE_DELAY = 0.8        #s from the seal, or from a wave's last death, to the next wave
 WAVE_STAGGER = 0.3      #s between two arrivals of one wave
 FIELD_INSET = 11        #px: how far behind the gate's edge the field stands, in line with the wall colliders beside it
+FIELD_RISE_TIME = 0.4   #s: the curtain grows up from the ground (it blocks from the first frame)
+FIELD_SINK_TIME = 0.6   #s: and sinks back on clear (it no longer blocks)
+FIELD_FLASH_TIME = 0.5  #s: the flash on both moments wears off
 SEAL_TEXT = "The way is sealed"
 CLEAR_TEXT = "Arena cleared"
 
@@ -30,6 +33,9 @@ class Arena:
         #the cells a character can touch the field from: the gates and the 8 cells around each
         self.field_zone = {(row + d_row, col + d_col) for row, col in gates for d_row in (-1, 0, 1) for d_col in (-1, 0, 1)}
         self.field_rects = [field_rect(gate) for gate in data["gates"]]
+        self.field_spans = [field_span(gate) for gate in data["gates"]]
+        self.field_rise = 0         #0-1: how much of the curtain is up (only the look, see active_fields)
+        self.field_flash = 0        #0-1
         self.state = IDLE
         self.members = set()        #monsters that must die before the room opens (the dead stay in it)
         self.wave_index = 0         #the next wave to start
@@ -66,6 +72,16 @@ def field_rect(gate):
         return left, right, bottom + FIELD_INSET, top - FIELD_INSET
     return left + FIELD_INSET, right - FIELD_INSET, bottom, top
 
+def field_span(gate):
+    """(x centre, ground y, length px, is_column) of a gate's curtain. A gate in one row stands on the row's middle line;
+    one in one column is seen edge-on and starts at its south end."""
+    rows, cols = [row for row, _ in gate], [col for _, col in gate]
+    width, height = level_painter.TILE_SIZE
+    x = (min(cols) + max(cols) + 1) * width / 2
+    if min(rows) == max(rows):
+        return x, (level_painter.level_y_size - 0.5 - rows[0]) * height, len(gate) * width, False
+    return x, (level_painter.level_y_size - 1 - max(rows)) * height, len(gate) * height, True
+
 #Queries from the other modules
 def is_field_cell(tile_index):
     return sealed_arena is not None and tile_index in sealed_arena.gates
@@ -89,6 +105,10 @@ def on_monster_summoned(monster):
     key) has to die too. A member only summons inside the room, see tile_allowed_for."""
     if sealed_arena is not None and tuple(monster.tile_index) in sealed_arena.room:
         sealed_arena.members.add(monster)
+
+def active_fields():
+    """The curtains to draw: (x centre, ground y, length px, is_column, rise 0-1, flash 0-1) per gate."""
+    return [(*span, arena.field_rise, arena.field_flash) for arena in floor_arenas if arena.field_rise > 0 for span in arena.field_spans]
 
 def field_contact(character):
     """None if the character doesn't touch the field, else (position to put it back to, sector the field is in). It goes
@@ -135,6 +155,8 @@ def position_beside_field(arena, character):
 #Update
 def update():
     """Once per frame from the main loop, which skips it in a cutscene and on the way to the next level."""
+    for arena in floor_arenas:
+        update_field_look(arena)
     hero = entity_manager.hero
     if not hero.is_living:
         return
@@ -145,6 +167,14 @@ def update():
         if arena.state == IDLE and arenas.hero_triggers(tuple(hero.tile_index), arena.room, arena.data):
             seal(arena)
             return
+
+def update_field_look(arena):
+    seconds = SECONDS_PER_FRAME * t_ctrl.dt
+    if arena.state == SEALED:
+        arena.field_rise = min(arena.field_rise + seconds / FIELD_RISE_TIME, 1)
+    else:
+        arena.field_rise = max(arena.field_rise - seconds / FIELD_SINK_TIME, 0)
+    arena.field_flash = max(arena.field_flash - seconds / FIELD_FLASH_TIME, 0)
 
 def update_sealed(arena):
     seconds = SECONDS_PER_FRAME * t_ctrl.dt
@@ -178,6 +208,7 @@ def seal(arena):
                 entity_manager.relocate_monster(monster, tile)
 
     arena.state = SEALED
+    arena.field_flash = 1
     sealed_arena = arena
     for row, col in arena.gates:
         arena.open_gate_values[(row, col)] = level_painter.pathfinding_matrix[row][col], level_painter.pathfinding_flying_matrix[row][col]
@@ -197,6 +228,7 @@ def clear(arena):
     global sealed_arena
     sealed_arena = None
     arena.state = CLEARED
+    arena.field_flash = 1
     for (row, col), (walking, flying) in arena.open_gate_values.items():
         level_painter.pathfinding_matrix[row][col] = walking
         level_painter.pathfinding_flying_matrix[row][col] = flying
