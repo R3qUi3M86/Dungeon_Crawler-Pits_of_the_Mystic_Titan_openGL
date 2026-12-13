@@ -3,7 +3,7 @@ project: Pits of the Mystic Titan (OpenGL port)
 version: 1
 status: draft                    # draft | active | locked
 created: 2026-12-03
-updated: 2026-12-12
+updated: 2026-12-13
 prd_version: —
 main_goal: market-feedback       # "validate the fun fast" — feedback = the developer's own play-testing
 top_blocker: decisions
@@ -53,7 +53,7 @@ Pits of the Mystic Titan is a top-down action dungeon crawler whose combat recen
 | S-03 | floor-upgrade-choice   | pick 1 of 3 upgrades after each floor and feel it change their weapons       | F-01          | MS-03, MS-04 | done |
 | S-04 | gold-shop              | spend collected gold in a shop between floors                               | S-03          | MS-05        | done |
 | S-05 | elite-monsters         | meet tinted, scaled elite monsters with one dangerous modifier each          | —             | MS-06        | done |
-| S-06 | arena-encounters       | get locked in a room until every monster in it is dead                       | —             | MS-07        | in-progress |
+| S-06 | arena-encounters       | get locked in a room until every monster in it is dead                       | —             | MS-07        | done |
 | S-07 | room-prefab-floors     | play generated floors built from room pieces, ending at the handcrafted boss floor | S-01, S-02    | MS-08        | blocked  |
 
 ## Streams
@@ -179,7 +179,7 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 - **Unknowns:**
   - How does a sealed exit look without new art: reusing an existing tile, effect or item as a barrier? — Owner: user. Block: no (plan investigates existing assets).
 - **Risk:** Arenas also respect the engine's limit (only things near the player are updated), so they are a safe way to put more monsters on screen. The risk is that blocking tiles at runtime conflicts with pathfinding and wall-hiding.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-07: Generated floors from room pieces
 
@@ -235,3 +235,4 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 - **S-03: user can pick 1 of 3 upgrades when leaving a floor, and the chosen upgrades visibly change how their weapons and hero play for the rest of the run.** — Archived 2026-12-08 → `context/archive/2026-12-08-floor-upgrade-choice/`. Lesson: —.
 - **S-04: user can spend the gold they collected in a shop between floors (healing flasks, crossbow and necrolight ammo, and three new consumables: thunder stone, ward stone, invisibility elixir; no rerolls and no bought upgrades).** — Archived 2026-12-09 → `context/archive/2026-12-08-gold-shop/`. Lesson: —.
 - **S-05: user can meet elite versions of Ettins and Dark Bishops, recognizable by tint and size, each with one modifier that changes how to fight them (faster, shielded from the front, explodes on death...).** — Archived 2026-12-11 → `context/archive/2026-12-09-elite-monsters/`. Lesson: —.
+- **S-06: user can walk into a room that seals behind them and only reopens when every monster inside is dead.** — Archived 2026-12-13 → `context/archive/2026-12-11-arena-encounters/`. Lesson: —.
