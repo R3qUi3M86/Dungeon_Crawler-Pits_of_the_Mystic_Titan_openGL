@@ -15,7 +15,8 @@ Keep changes small and match the existing style unless asked to refactor.
 Gameplay: WSAD to move, the mouse to aim, LMB to attack, RMB for the weapon's alternative attack (sword: dash;
 crossbow: hold to charge a piercing shot; necrolight: black hole), 1/2/3 to switch weapon, SPACE to use the
 selected consumable (mouse wheel cycles the owned types; H / Q / E / R select and use flask / thunder stone / ward stone /
-invisibility elixir), F to use a puzzle object (e.g. a ruby pedestal), ESC for the menu. Debug keys: TAB toggles
+invisibility elixir), F to use a puzzle object (e.g. a ruby pedestal), ESC for the menu. Arena rooms (level 2 exit room, level 3
+Necrolight shrine) seal behind the hero until every wave inside is dead, then drop loot. Debug keys: TAB toggles
 the wall-hiding mode, P resurrects the player, L toggles lighting, J toggles shadows, I prints render stats, K toggles the run-stats test build (debug modifiers on hero/weapon/alt stats), U opens the floor upgrade screen mid-floor (stack cards for testing), O opens the gold shop mid-floor with 500 extra gold
 to the console, G spawns an elite next to the hero (Ettin and Dark Bishop in turn), T cycles its tier T1-T9 and Shift+T
 cycles a forced affix or preset (both print to the console), B kills everything in the sealed arena, Shift+B jumps to the nearest
@@ -67,7 +68,8 @@ utilities/              "Managers" (modules used as singletons via module global
   elites.py               Elite monsters: tiers T1-T9, affixes, presets, the seeded roll and the depth curve (pure logic,
                           checked headlessly by tools/check_elites.py; spawn_planner rolls one per pack)
   arenas.py               Arena rooms (LEVEL_ARENAS in level.py): room flood fill, data checks, seal trigger, wave plans and
-                          arrival cells (pure logic, checked headlessly by tools/check_arenas.py)
+                          arrival cells, the clear reward (ARENA_GOLD_*, ARENA_AMMO); wave counts and sizes are in LEVEL_ARENAS
+                          (pure logic, checked headlessly by tools/check_arenas.py)
   arena_manager.py        Arena rooms at runtime: idle -> sealed (waves) -> cleared, and the field on the gates that blocks
                           characters, projectiles, sight, blinks and pathfinding without touching a tile
   run_stats.py            Run stats: base values + source-tagged modifiers for hero/weapon/alt numbers (hero.stats);

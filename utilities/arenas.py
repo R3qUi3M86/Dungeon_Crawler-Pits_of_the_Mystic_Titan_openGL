@@ -5,12 +5,18 @@
 #All randomness comes from the rng passed in.
 from utilities import spawn_planner  #circular (plan_floor calls this module): only used inside functions
 from utilities import elites
+from utilities.constants import GOLD_COINS, QUARTZ_FLASK, EMERALD_CROSSBOW, NECROLIGHT, EMERALD_CROSSBOW_BOLTS, NECRO_SMALL_AMMO
 
 TRIGGER_GATE_DISTANCE = 2           #the arena seals when the hero is inside and at least this far from every gate cell
 SPAWN_GATE_DISTANCE = 2             #no wave monster arrives closer than this to a gate cell
 MIN_SPAWN_CELLS = 12                #validate: a room with fewer spawn cells is too small for an arena
 WAVE_HERO_DISTANCE_STEPS = (5, 3, 2)  #minimum straight-line distance from the hero; relaxed when too few cells qualify
 WAVE_MAX_OFFSET = (8, 14)           #rows, cols from the hero: inside the monster update margin (9, 15)
+
+#Clear reward (reward_items)
+ARENA_GOLD_BASE = 20
+ARENA_GOLD_PER_DEPTH = 15           #floor 2: 50, floor 3: 65; the gold shop's prices are 40-70
+ARENA_AMMO = {EMERALD_CROSSBOW: EMERALD_CROSSBOW_BOLTS, NECROLIGHT: NECRO_SMALL_AMMO}  #only for the weapons the hero owns
 
 #Room
 def gate_cells(arena):
@@ -141,6 +147,12 @@ def pick_wave_tiles(cells, blocked, hero_tile, count, rng):
         if len(nearby) >= wanted:
             return [anchor] + rng.sample(nearby, wanted)
         radius += 1
+
+#Reward
+def reward_items(depth, owned_weapons):
+    """[(item name, quantity or None = the item's own)] a cleared arena drops."""
+    items = [(GOLD_COINS, ARENA_GOLD_BASE + ARENA_GOLD_PER_DEPTH * depth), (QUARTZ_FLASK, None)]
+    return items + [(ammo, None) for weapon, ammo in ARENA_AMMO.items() if weapon in owned_weapons]
 
 def shove_target(room, gates, blocked, tile):
     """The free room cell nearest to a gate cell, walking (breadth first, along the gate too); None if the room is full."""

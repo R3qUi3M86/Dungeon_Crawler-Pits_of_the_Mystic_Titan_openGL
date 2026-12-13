@@ -3,12 +3,16 @@
 #The field never touches a tile: characters (collision_manager.character_vs_arena_field), projectiles, line of sight and
 #landing tiles ask this module, and the pathfinding matrices are changed on seal and restored on clear.
 #Circular imports (like the other managers): the imported modules are only used inside functions.
+import math
 import random
+from types import SimpleNamespace
 from utilities.constants import *
 from utilities import arenas
 from utilities import entity_manager
 from utilities import level_painter
 from utilities import t_ctrl
+from utilities import util
+from utilities import run_state
 from sounds import sound_player
 
 IDLE, SEALED, CLEARED = "idle", "sealed", "cleared"
@@ -20,6 +24,7 @@ FIELD_INSET = 11        #px: how far behind the gate's edge the field stands, in
 FIELD_RISE_TIME = 0.4   #s: the curtain grows up from the ground (it blocks from the first frame)
 FIELD_SINK_TIME = 0.6   #s: and sinks back on clear (it no longer blocks)
 FIELD_FLASH_TIME = 0.5  #s: the flash on both moments wears off
+REWARD_RING = (40, 22)  #px: the clear loot lies on this ellipse around the reward cell's centre
 SEAL_TEXT = "The way is sealed"
 CLEAR_TEXT = "Arena cleared"
 
@@ -236,9 +241,24 @@ def clear(arena):
     update_monster_grids(arena.gates)
     arena.members = set()
     arena.clear_positions = {}
+    drop_reward(arena)
     sound_player.play_arena_open_sound()
     entity_manager.gui_manager.set_narrator_text_queue([CLEAR_TEXT])
     print(f"[arenas] {arena.name} cleared", flush=True)
+
+def drop_reward(arena):
+    """The loot burst at the reward cell, with a summon flash (arenas.reward_items)."""
+    row, col = arena.data["reward"]
+    x, y = entity_manager.level_matrix[row][col].map_position
+    owned = {name for name, weapon in entity_manager.hero.weapons.items() if weapon}
+    items = arenas.reward_items(run_state.floor_index + 1, owned)
+    entity_manager.effect_list.append(entity_manager.Effect((row, col), SUMMON_EFF))
+    for index, (name, quantity) in enumerate(items):
+        angle = 2 * math.pi * index / len(items)
+        position = x + math.cos(angle) * REWARD_RING[0], y + math.sin(angle) * REWARD_RING[1]
+        source = SimpleNamespace(tile_index=util.get_tile_index(position), map_position=position)  #drop_item reads only these
+        entity_manager.drop_item(source, name, quantity, offset=(0, 0))
+    print(f"[arenas] {arena.name} reward: " + ", ".join(f"{quantity or 1} {name}" for name, quantity in items), flush=True)
 
 def update_monster_grids(tiles):
     """Every monster's pathfinder copied the matrix when it was built: bring the changed cells up to date. The weight

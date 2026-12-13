@@ -193,7 +193,7 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
   - Run structure: how many floors per run, and where the handcrafted maps go (fixed positions, random special floors, boss always last)? — Owner: user. Block: yes.
   - Can the wall/floor sprite picker (`tile.py`) handle the joints between room pieces without visual glitches? — Owner: TBD (research in `/10x-plan`). Block: no.
   - Monster depth scaling: the linear upgrade cards (Vitality, Keen edge, Heavy bolts, Grave power; from floor-upgrade-choice) stack without a cap, so endless floors need monsters that keep up. Starting proposal: monster HP about +10% per depth in `Monster.__init__`, damage via `base_damage` (fractional). — Owner: user. Block: no.
-- **Risk:** The biggest and riskiest slice, sequenced last so play-testing of the cheaper slices first shows whether endless floors are needed. It reuses S-02's placement rules and S-01's floor-by-floor run flow.
+- **Risk:** The biggest and riskiest slice, sequenced last so play-testing of the cheaper slices first shows whether endless floors are needed. It reuses S-02's placement rules and S-01's floor-by-floor run flow. Arenas (S-06) carry over: a room piece can hold `LEVEL_ARENAS`-shaped data (a seed cell, a reward cell and straight gates across its doorways), and `arenas.validate` checks it on the assembled floor.
 - **Status:** blocked
 
 ## Backlog Handoff

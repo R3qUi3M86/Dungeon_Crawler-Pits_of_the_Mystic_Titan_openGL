@@ -13,6 +13,7 @@ from entities.level.level import LEVEL_02, LEVEL_03, LEVEL_LAYOUT_DICT, LEVEL_IT
 from utilities import spawn_planner as sp
 from utilities import arenas
 from utilities import elites
+from utilities.constants import GOLD_COINS, QUARTZ_FLASK, EMERALD_CROSSBOW, NECROLIGHT, EMERALD_CROSSBOW_BOLTS, NECRO_SMALL_AMMO
 
 FLOOR_DEPTHS = {LEVEL_02: 2, LEVEL_03: 3}  #run_state.floor_index + 1 when the floor is played in a run
 
@@ -140,15 +141,32 @@ def check_shove(key, arena, room, gates):
         if arenas.shove_target(room, gates, room, tile) is not None:
             fail(f"{key} {arena['name']}: shoves into a full room")
 
+def check_reward():
+    both = {EMERALD_CROSSBOW, NECROLIGHT}
+    for depth in range(1, 10):
+        gold = dict(arenas.reward_items(depth, both))[GOLD_COINS]
+        if not 0 < gold < dict(arenas.reward_items(depth + 1, both))[GOLD_COINS]:
+            fail(f"reward gold doesn't grow from depth {depth}")
+    for owned, ammo in ((set(), set()), ({EMERALD_CROSSBOW}, {EMERALD_CROSSBOW_BOLTS}), ({NECROLIGHT}, {NECRO_SMALL_AMMO}),
+                        (both, {EMERALD_CROSSBOW_BOLTS, NECRO_SMALL_AMMO})):
+        names = [name for name, _ in arenas.reward_items(2, owned)]
+        if len(names) != len(set(names)) or set(names) != {GOLD_COINS, QUARTZ_FLASK} | ammo:
+            fail(f"reward for {owned or 'no ranged weapon'}: {names}")
+    print("OK   rewards: " + ", ".join(f"floor {depth}: {dict(arenas.reward_items(depth, both))[GOLD_COINS]} gold" for depth in FLOOR_DEPTHS.values()))
+
 def main():
     seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
     check_bad_data()
+    check_reward()
     for key, level_arenas in LEVEL_ARENAS.items():
         layout = LEVEL_LAYOUT_DICT[key]
         table = LEVEL_SPAWN_TABLE[key]
         taken = {tuple(entry[0]) for entry in LEVEL_ITEMS_DICT[key]} | {tuple(entry[0]) for entry in LEVEL_MONSTERS_DICT[key]}
         for arena in level_arenas:
             check_data(key, layout, arena)
+            row, col = arena["reward"]
+            if not {(row, col - 1), (row, col + 1)} <= arenas.room_cells(layout, arena):
+                fail(f"{key} {arena['name']}: the reward ring around {arena['reward']} needs floor on both sides")
         floor_arenas = [(arena, arenas.room_cells(layout, arena), arenas.gate_cells(arena)) for arena in level_arenas]
         check_plans(key, layout, table, taken, floor_arenas, seeds)
         for arena, room, gates in floor_arenas:
