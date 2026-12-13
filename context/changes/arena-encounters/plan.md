@@ -615,13 +615,13 @@ monster cells now exclude the arena rooms.
 
 #### Automated
 
-- [x] 4.1 py_compile of arenas, arena_manager
-- [x] 4.2 check_arenas passes with the reward asserts; other checks pass
-- [x] 4.3 grep: roadmap S-07 mentions arenas.validate
+- [x] 4.1 py_compile of arenas, arena_manager — c0163f1
+- [x] 4.2 check_arenas passes with the reward asserts; other checks pass — c0163f1
+- [x] 4.3 grep: roadmap S-07 mentions arenas.validate — c0163f1
 
 #### Manual
 
-- [x] 4.4 L3 clear drops gold, flask and the right ammo at the centre with a flash
-- [x] 4.5 L2 reward is smaller; no necro ammo without the Necrolight
-- [x] 4.6 Greed idol rule applies to arena gold
-- [x] 4.7 Reward feels worth the fight against shop prices
+- [x] 4.4 L3 clear drops gold, flask and the right ammo at the centre with a flash — c0163f1
+- [x] 4.5 L2 reward is smaller; no necro ammo without the Necrolight — c0163f1
+- [x] 4.6 Greed idol rule applies to arena gold — c0163f1
+- [x] 4.7 Reward feels worth the fight against shop prices — c0163f1
