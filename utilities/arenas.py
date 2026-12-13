@@ -60,6 +60,9 @@ def validate(layout, arena, start_tile):
     room = room_cells(layout, arena)
     if arena["reward"] not in room:
         problems.append(f"reward cell {arena['reward']} is outside the room")
+    row, col = arena["reward"]
+    if (row, col - 1) not in room or (row, col + 1) not in room:
+        problems.append(f"the loot ring around {arena['reward']} needs floor on both sides")
     for gate in arena["gates"]:
         if not gate or not all(is_floor(tile) for tile in gate) or not is_straight_run(gate):
             problems.append(f"gate {gate} is not a straight run of floor cells")

@@ -4,6 +4,7 @@ from utilities import entity_manager
 from utilities.constants import *
 from utilities import util
 from utilities import elites
+from utilities import arena_manager
 
 melee_hit_angle_margin = 30
 
@@ -16,7 +17,8 @@ def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_ma
 
     for character_sprite in entity_manager.far_proximity_character_list:
         if not (character_sprite.is_dead or character_sprite.is_overkilled or getattr(character_sprite, "is_sinking", False)
-                or character_sprite.is_untargetable()):  #Blinker vanished / Phasing intangible: the swing goes through
+                or character_sprite.is_untargetable()  #Blinker vanished / Phasing intangible: the swing goes through
+                or arena_manager.is_shut_out(character_sprite)):  #behind a sealed arena's field
             if is_in_melee_arc(character_sprite, arc_margin, reach):
                 hit_monsters.append(character_sprite)
 
@@ -80,7 +82,8 @@ def launch_alt_projectile(projectile_name, weapon, damage_mult):
 
 def attack_player_with_melee_attack(monster, weapon):
     hero = entity_manager.hero
-    if monster.facing_direction == util.get_facing_direction(monster.map_position,hero.map_position) and util.elipses_intersect(monster.map_position,hero.map_position,monster.melee_range,hero.size):
+    if (not arena_manager.is_shut_out(monster)  #no hit through a sealed arena's field
+            and monster.facing_direction == util.get_facing_direction(monster.map_position,hero.map_position) and util.elipses_intersect(monster.map_position,hero.map_position,monster.melee_range,hero.size)):
         sound_player.play_melee_attack_sound(monster.NAME, HIT)
         health_before = hero.health
         hero.take_damage((weapon.damage + monster.base_damage) * monster.damage_mult)

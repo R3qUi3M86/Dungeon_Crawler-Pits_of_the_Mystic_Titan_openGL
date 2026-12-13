@@ -33,6 +33,7 @@ def check_bad_data():
     good = LEVEL_ARENAS[LEVEL_02][0]
     broken = {"a seed in a wall": {**good, "seed": (0, 0)},
               "a reward cell outside the room": {**good, "reward": start},
+              "a reward cell beside a wall": {**good, "reward": (3, 95)},
               "a missing gate (leak to the start)": {**good, "gates": good["gates"][1:]},
               "an open level exit": {**good, "gates": good["gates"][:2]},
               "a gate with a gap": {**good, "gates": [[(8, 82), (8, 83), (8, 85), (8, 86)]] + good["gates"][1:]},
@@ -164,9 +165,6 @@ def main():
         taken = {tuple(entry[0]) for entry in LEVEL_ITEMS_DICT[key]} | {tuple(entry[0]) for entry in LEVEL_MONSTERS_DICT[key]}
         for arena in level_arenas:
             check_data(key, layout, arena)
-            row, col = arena["reward"]
-            if not {(row, col - 1), (row, col + 1)} <= arenas.room_cells(layout, arena):
-                fail(f"{key} {arena['name']}: the reward ring around {arena['reward']} needs floor on both sides")
         floor_arenas = [(arena, arenas.room_cells(layout, arena), arenas.gate_cells(arena)) for arena in level_arenas]
         check_plans(key, layout, table, taken, floor_arenas, seeds)
         for arena, room, gates in floor_arenas:

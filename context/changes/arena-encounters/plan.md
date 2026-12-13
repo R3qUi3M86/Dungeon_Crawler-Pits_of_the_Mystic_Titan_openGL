@@ -555,6 +555,20 @@ monster cells now exclude the arena rooms.
 - Elites (fallen state, champion cap, headless check style): `context/archive/2026-12-09-elite-monsters/plan.md`
 - Ward bubble effect pattern: `utilities/instance_renderer.py:551-580`, `utilities/shader.py:441-460`
 
+## Changes during implementation
+
+Asked for in play-tests, or found while building. Where this section and the phases above differ, this section is right.
+
+- **L2 left gate:** vertical, (5,88)-(7,88), in the room's mouth instead of (8,82)-(8,86). The room has 56 cells and 15 spawn
+  cells, and a wave can arrive 3 tiles from the hero.
+- **L3 shrine waves are tripled** (`wave_mult: 3`): 15-24, 18-27 and 21-30, about 68 in total. The extra monsters come on top of
+  the floor's budget; the rest of the floor stays at about 37. A wave has arrived within 4 s (`WAVE_ARRIVAL_TIME`).
+- **Walls hidden (TAB):** only the curtain's glowing foot is drawn. Its sides fade out instead of ending in a straight line.
+- **Vases drop their gold as they start to break** (`entities/items/item.py`), not after the animation.
+- **Gate rule:** each gate, not each gate cell, has to touch the room. `validate` also wants floor beside the reward cell.
+- **Every monster that arrives in a sealed room counts**, also one spawned with G; `on_monster_summoned` has no `summoner`.
+- **Monsters outside a sealed arena** skip pathfinding, and melee doesn't reach through the field, either way.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.

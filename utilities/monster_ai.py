@@ -3,6 +3,7 @@ from utilities import util
 from utilities import pathfinder
 from utilities import level_painter
 from utilities import entity_manager
+from utilities import arena_manager
 from utilities import t_ctrl
 from utilities.constants import *
 
@@ -237,6 +238,9 @@ class Ai:
             
             if self.monster.is_preparing_attack or self.monster.is_attacking:
                 return True
+
+            elif arena_manager.is_shut_out(self.monster):
+                return False  #the hero is behind a sealed arena's field
             
             else:
                 monster_map_pos = self.monster.map_position
