@@ -3,6 +3,7 @@ import math
 from utilities.constants import *
 from utilities import entity_manager
 from utilities import level_painter
+from utilities import arena_manager
 from entities.level.level import WALL, WATER, LAVA
 from settings import *
 
@@ -189,6 +190,8 @@ def particle_collided_with_player(hero_map_pos, particle_map_pos, particle_speed
     return False
 
 def particle_collided_with_wall(current_tile_index):
+    if arena_manager.is_field_cell(current_tile_index):
+        return True  #no sight through a sealed arena's gates
     if entity_manager.level_matrix[current_tile_index[0]][current_tile_index[1]].TYPE == WALL:
         return True
     return False

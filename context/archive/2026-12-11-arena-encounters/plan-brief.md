@@ -38,7 +38,7 @@ The Level 2 exit room and the Level 3 Necrolight shrine are empty arenas in ever
 **In scope:**
 - arena data for L2 and L3, the pure `arenas.py` module and `tools/check_arenas.py`;
 - planner exclusion of arena rooms;
-- `arena_manager.py` (seal, waves, clear), field blocking for every system, an arrival mode for wave monsters;
+- `arena_manager.py` (seal, waves, clear), field blocking for every system, wave monsters arriving through the existing summon flow;
 - the shader curtain, toasts, sounds, the loot burst;
 - debug keys B (kill the arena's monsters) and Shift+B (teleport into the nearest arena).
 
@@ -55,7 +55,7 @@ The Level 2 exit room and the Level 3 Necrolight shrine are empty arenas in ever
   1. builds the kill set;
   2. moves doorway monsters inside;
   3. blocks the pathfinding matrices and patches every monster's grid nodes;
-  4. marks members so they don't switch off at the update margin;
+  4. wakes the members;
   5. schedules the waves.
 - Collision, projectiles, line of sight and landing-tile checks ask `arena_manager.is_field_cell` / `tile_allowed_for`.
 - The renderer draws one effect-10 instance per gate after the ward bubble.
@@ -74,10 +74,10 @@ The Level 2 exit room and the Level 3 Necrolight shrine are empty arenas in ever
 
 ## Open Risks & Assumptions
 
-- The L2 exit room is small (66 cells, about 5 rows), so wave spots will often use the relaxed distance steps.
+- The L2 exit room is small (63 cells, about 5 rows), so wave spots will often use the relaxed distance steps.
 - L2 outside the arena drops from ~24 to ~18 monsters, because its exit room used to be almost always empty; that is the price of a budget-neutral floor.
 - L3 waves of up to 10 need a wider pack radius when spawning; `check_arenas` covers it.
-- A monster in a set more than 15 rows from the hero (possible only in the 19-row L3 shrine) can leave the far-proximity window and freeze until the hero comes closer. Chasing makes this rare; it is accepted.
+- An arena monster more than 9 rows or 15 columns from the hero freezes until the hero comes closer, like any other monster (the L3 shrine is 19 rows by 27 columns, the L2 room 22 columns wide). Chasing makes this rare; it is accepted.
 - Thunder stone and black hole area effects aren't clipped by the field (bodies are), by design.
 - Sound picks (Heretic `DORCLS`/`DOROPN`) are first guesses, and the user may swap them.
 

@@ -12,6 +12,7 @@ from utilities import monster_ai
 from utilities import cutscene_manager
 from utilities import t_ctrl
 from utilities import collision_manager
+from utilities import arena_manager
 from utilities import feedback
 from utilities import run_state
 from utilities import elites
@@ -562,6 +563,7 @@ class Monster(pygame.sprite.Sprite):
 
             collision_manager.monster_vs_monster_collision(self)
             collision_manager.character_vs_level_collision(self)
+            collision_manager.character_vs_arena_field(self)
             collision_manager.monster_vs_impassable_item_collison(self)
             for projectile in self.direct_proximity_projectiles:
                 if projectile.launched_by == PLAYER:
@@ -898,6 +900,10 @@ class Monster(pygame.sprite.Sprite):
 
     def use_pathfinding_logic(self):
         if self.monster_ai.is_path_finding and not self.monster_ai.is_following_path:
+            if arena_manager.is_shut_out(self):
+                #the hero is sealed in an arena: A* would search the whole floor for nothing
+                self.monster_ai.end_pathfinding()
+                return
             self.monster_ai.pathfinder.monster_tile_index = self.prevous_tile_index
             self.monster_ai.pathfinder.create_path()
             if not self.monster_ai.pathfinder.path:
@@ -1693,6 +1699,8 @@ class Monster(pygame.sprite.Sprite):
         tile_type = entity_manager.level_matrix[row][col].TYPE
         if tile_type in (WALL_LIKE if self.is_flying else IMPASSABLE_TILES):
             return False
+        if not arena_manager.tile_allowed_for(self, (row, col)):
+            return False  #a sealed arena: not onto or through its field
         for entity in entity_manager.all_entity_matrix[row][col]:
             if entity is self:
                 continue

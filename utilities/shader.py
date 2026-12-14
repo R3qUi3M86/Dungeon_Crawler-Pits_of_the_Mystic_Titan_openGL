@@ -460,6 +460,58 @@ void main()
             return;
         }
 
+        // Arena field (effect 10): an energy curtain on a sealed arena's gate, never lit. v_color.rgb its colour
+        // (instance_renderer ARENA_FIELD_COLOR), v_color.a and z_texture the quad's height and width in px.
+        // effect_params.x: how much of it is up 0..1 (it grows from the ground and sinks back), .y flash 0..1 (seal and
+        // clear), .z ground px: 0 = it stands on a line across the screen; above 0 = it runs away from the viewer and is
+        // seen edge-on, its foot covering that much of the quad's height. alpha_threshold 1 = only the foot (walls hidden)
+        if (effectNo == 10){
+            float rise = effect_params[0];
+            float flash = effect_params[1];
+            float ground = effect_params[2];
+            float up = v_texture.y * v_color.a;                      // px above the quad's bottom
+            float curtain = v_color.a - ground;                      // px: the full height of the curtain
+            float toTop = ground + rise * curtain - up;              // px below the top edge
+            if (toTop < 0.0f){
+                discard;
+            }
+            bool edgeOn = ground > 0.0f;
+            float fromMiddle = abs(v_texture.x - 0.5f) * z_texture;  // px
+            float toSide = 0.5f * z_texture - fromMiddle;            // px
+            vec2 q = floor(crnt_pos.xy / 3.0f) * 3.0f;               // on the 3 px grid of the pixel art
+            float wide = lavaNoise(vec2(q.x / 9.0f, q.y / 46.0f - time * 1.5f));
+            float fine = lavaNoise(vec2(q.x / 3.0f + 31.0f, q.y / 26.0f - time * 2.8f));
+            float streaks = smoothstep(0.4f, 0.85f, 0.55f * wide + 0.45f * fine);
+            float pulse = 0.9f + 0.1f * sin(time * 3.0f + (edgeOn ? crnt_pos.y : crnt_pos.x) * 0.04f);
+            float top = exp(-toTop / 5.0f) * (0.25f + 0.75f * (1.0f - rise));  // bright while it moves, faint once up
+            float body = (0.2f + 0.5f * streaks) * (1.0f - 0.5f * max(up - ground, 0.0f) / max(rise * curtain, 1.0f)) * pulse;
+            float base;
+            float shape;
+            if (edgeOn){
+                // a thin core along the foot, the curtain a soft glow around it; both ends of the run fade out
+                base = exp(-fromMiddle / 4.0f) * (1.0f - smoothstep(ground - 12.0f, ground + 4.0f, up)) * rise;
+                shape = exp(-fromMiddle * fromMiddle / 160.0f) * smoothstep(0.0f, 18.0f, up) * smoothstep(0.0f, 14.0f, toSide);
+                shape *= mix(smoothstep(0.0f, 24.0f, toTop), 1.0f, 0.3f);
+                shape *= smoothstep(0.0f, 0.3f, rise);
+            } else {
+                // the streaks fray the sides, so the curtain never ends in a straight vertical line
+                base = exp(-up / 7.0f);
+                shape = smoothstep(4.0f, 40.0f, toSide + 10.0f * (wide - 0.5f));
+            }
+            if (alpha_threshold > 0.5f){
+                body = 0.0f;
+                top = 0.0f;
+                flash *= base;
+            }
+            float fieldAlpha = clamp((body + base * 0.6f + top * 0.6f + flash * 0.35f) * shape, 0.0f, 0.95f);
+            if (fieldAlpha < 0.01f){
+                discard;
+            }
+            vec3 fieldColor = mix(v_color.rgb, vec3(1.0f), clamp(streaks * 0.3f + base * 0.45f + top * 0.5f + flash * 0.5f, 0.0f, 1.0f));
+            out_color = vec4(fieldColor, fieldAlpha);
+            return;
+        }
+
         // Character silhouette shadow: the animation frame flattened on the floor, black, opacity in effect_params.x,
         // fading towards the tip by up to effect_params.z (feet at d = 0, quad top at d = 1 - f); never lit.
         // The alpha map keeps the boss dissolve in step with the sprite.

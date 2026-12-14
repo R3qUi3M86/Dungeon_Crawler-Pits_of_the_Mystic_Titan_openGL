@@ -295,6 +295,20 @@ LEVEL_SPAWN_TABLE = {
     LEVEL_03: {"monsters": (54, 66), "monster_types": {ETTIN: 0.63, DARK_BISHOP: 0.37}, "pack_size": (2, 5),
                "items": {QUARTZ_FLASK: (4, 6), EMERALD_CROSSBOW_QUIVER: (1, 2), NECRO_LARGE_AMMO: (1, 2), NECRO_SMALL_AMMO: (4, 7)},
                "wall_items": {VASE: (16, 22)}}}
+
+#Arena rooms: seal behind the hero until every monster inside is dead (utilities/arenas.py, checked by tools/check_arenas.py).
+#Tiles are (row, col). seed: any room cell (the room is the floor reachable from it with the gates closed); reward: the cell
+#the clear loot drops on; gates: straight runs of doorway cells. Wave k (from 0) has a pack_size roll + wave_bonus + k
+#monsters, taken out of the floor's "monsters" total. wave_mult (default 1) multiplies every wave; the extra monsters come on
+#top of the floor's total, so the rest of the floor stays as full as without it.
+LEVEL_ARENAS = {
+    LEVEL_02: [{"name": "exit hall", "seed": (4,95), "reward": (4,95),
+                "gates": [[(row,88) for row in range(5,8)], [(8,col) for col in range(99,104)],
+                          [(3,col) for col in range(100,103)]],  #the last one covers the level exit
+                "waves": 2, "wave_bonus": 0}],
+    LEVEL_03: [{"name": "necrolight shrine", "seed": (9,58), "reward": (16,58),
+                "gates": [[(6,57),(6,58)], [(26,57),(26,58)]],
+                "waves": 3, "wave_bonus": 3, "wave_mult": 3}]}  #the hero has the Necrolight by now
 RANDOMIZED_ITEM_NAMES = {QUARTZ_FLASK, EMERALD_CROSSBOW_BOLTS, EMERALD_CROSSBOW_QUIVER, NECRO_SMALL_AMMO, NECRO_LARGE_AMMO, VASE}
 
 # Legend

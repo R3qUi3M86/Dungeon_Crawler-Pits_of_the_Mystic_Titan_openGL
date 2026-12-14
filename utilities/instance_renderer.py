@@ -128,6 +128,22 @@ THUNDER_WAVE_TEMPLATE = [0, 0, 0, 1, 0, 0, 0,
 thunder_wave_inst_buffer = None
 thunder_wave_inst_arr_len = 0
 
+###ARENA FIELDS (utilities/arena_manager.py): one procedural energy curtain per sealed gate, drawn after the ward bubbles
+ARENA_FIELD_EFFECT = 10                 #effect_params.w: the curtain (shader.py)
+ARENA_FIELD_COLOR = (0.78, 0.22, 0.95)  #arcane violet-red
+ARENA_FIELD_HEIGHT = 110                #px above the ground line
+ARENA_FIELD_MARGIN = 20                 #px past each end of the gate: the curtain fades out over the walls beside it
+ARENA_FIELD_COLUMN_WIDTH = 56           #px: a gate in one column is seen edge-on, as a soft glow around a thin core
+ARENA_FIELD_DEPTH_OFFSET = 0.5          #just in front of what stands on the same ground line
+#Instance template (shadow VAO, no texture): colour 0-2, quad height px in the colour's alpha 3, depth 6, centre x/y 7-8,
+#scale w/h 15-16, quad width px in the texture layer 23, "only the base" 26 (walls hidden), rise 27, flash 28, ground px 29:
+#how far up the quad its foot runs over the floor (a gate in one column; 0 = it stands on one line across the screen)
+ARENA_FIELD_TEMPLATE = [0, 0, 0, 1, 0, 0, 0,
+                        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+                        0, 0, TYPE_SHADOW, 0, 0, 0, 0, ARENA_FIELD_EFFECT]
+arena_field_inst_buffer = None
+arena_field_inst_arr_len = 0
+
 ###SCREEN TEXTURE: a copy of the finished world frame on texture unit 1 (fragment_src1 screenTex), for effects that
 #refract what is behind them. Copied only while such an effect plays. Everything else binds on unit 0 and assumes it:
 #capture_screen restores the active unit.
@@ -579,6 +595,36 @@ def generate_ward_instance_buffer(hero, charges_max, characters=()):
     ward_inst_arr_len = len(buffer) // 31
     ward_inst_buffer = np.array(buffer, np.float32) if buffer else None
 
+#Arena fields
+def generate_arena_field_instance_buffer(fields, wall_drawing_mode):
+    """fields: arena_manager.active_fields(). Built after the arena manager's update, every frame. With the walls hidden
+    (TAB) only each curtain's glowing foot on the floor is drawn."""
+    global arena_field_inst_buffer
+    global arena_field_inst_arr_len
+
+    arena_field_inst_arr_len = len(fields)
+    if not fields:
+        return
+    buffer = []
+    for x, ground_y, length, is_column, rise, flash in fields:
+        if is_column:
+            width, height, depth_y = ARENA_FIELD_COLUMN_WIDTH, length + ARENA_FIELD_HEIGHT, ground_y + length / 2
+        else:
+            width, height, depth_y = length + 2 * ARENA_FIELD_MARGIN, ARENA_FIELD_HEIGHT, ground_y
+        instance = list(ARENA_FIELD_TEMPLATE)
+        instance[0], instance[1], instance[2] = ARENA_FIELD_COLOR
+        instance[3] = height
+        instance[6] = 10000 - depth_y + ARENA_FIELD_DEPTH_OFFSET
+        instance[7], instance[8] = x, ground_y + height / 2
+        instance[15], instance[16] = width, height
+        instance[23] = width
+        instance[26] = 1 if wall_drawing_mode == HIDDEN else 0
+        instance[27] = rise
+        instance[28] = flash
+        instance[29] = length if is_column else 0
+        buffer += instance
+    arena_field_inst_buffer = np.array(buffer, np.float32)
+
 #Thunder waves
 def generate_thunder_wave_instance_buffer(waves):
     global thunder_wave_inst_buffer
@@ -704,6 +750,22 @@ def render_ward():
         glBufferData(GL_ARRAY_BUFFER, ward_inst_buffer.nbytes, ward_inst_buffer, GL_STATIC_DRAW)
         bind_atrib_pointers()
         glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, ward_inst_arr_len)
+    finally:
+        glDepthMask(GL_TRUE)
+
+def render_arena_fields():
+    """The curtains on a sealed arena's gates, translucent: depth test on (walls and characters in front cover them),
+    depth writes off."""
+    if not arena_field_inst_arr_len:
+        return
+    glUniform1f(shader.alpha_loc1, 1.0)
+    glUniform1i(shader.switcher_loc1, 0)
+    glDepthMask(GL_FALSE)
+    try:
+        glBindVertexArray(shadowVAO)
+        glBufferData(GL_ARRAY_BUFFER, arena_field_inst_buffer.nbytes, arena_field_inst_buffer, GL_STATIC_DRAW)
+        bind_atrib_pointers()
+        glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, arena_field_inst_arr_len)
     finally:
         glDepthMask(GL_TRUE)
 

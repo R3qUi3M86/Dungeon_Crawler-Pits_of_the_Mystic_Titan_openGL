@@ -3,7 +3,7 @@ project: Pits of the Mystic Titan (OpenGL port)
 version: 1
 status: draft                    # draft | active | locked
 created: 2026-12-03
-updated: 2026-12-11
+updated: 2026-12-14
 prd_version: —
 main_goal: market-feedback       # "validate the fun fast" — feedback = the developer's own play-testing
 top_blocker: decisions
@@ -33,7 +33,7 @@ milestone_status: open
   - MS-05: Gold has a use: a shop between floors.
   - MS-06: Elite monster variants, made from the existing monsters with tint, scale and one gameplay modifier (faster, shielded, explodes on death...).
   - MS-07: Arena encounters: rooms that lock until all monsters in them are dead.
-  - MS-08: Generated floors built from hand-authored ASCII room pieces; the handcrafted maps stay as special floors and the boss floor.
+  - MS-08: Generated floors built from hand-authored ASCII room pieces; only the boss floor stays handcrafted, the other handcrafted maps are retired as legacy.
 
 ## Vision recap
 
@@ -53,8 +53,8 @@ Pits of the Mystic Titan is a top-down action dungeon crawler whose combat recen
 | S-03 | floor-upgrade-choice   | pick 1 of 3 upgrades after each floor and feel it change their weapons       | F-01          | MS-03, MS-04 | done |
 | S-04 | gold-shop              | spend collected gold in a shop between floors                               | S-03          | MS-05        | done |
 | S-05 | elite-monsters         | meet tinted, scaled elite monsters with one dangerous modifier each          | —             | MS-06        | done |
-| S-06 | arena-encounters       | get locked in a room until every monster in it is dead                       | —             | MS-07        | planning |
-| S-07 | room-prefab-floors     | play generated floors built from room pieces, ending at the handcrafted boss floor | S-01, S-02    | MS-08        | blocked  |
+| S-06 | arena-encounters       | get locked in a room until every monster in it is dead                       | —             | MS-07        | done |
+| S-07 | room-prefab-floors     | play generated floors built from room pieces, ending at the handcrafted boss floor | S-01, S-02    | MS-08        | planning |
 
 ## Streams
 
@@ -179,22 +179,23 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 - **Unknowns:**
   - How does a sealed exit look without new art: reusing an existing tile, effect or item as a barrier? — Owner: user. Block: no (plan investigates existing assets).
 - **Risk:** Arenas also respect the engine's limit (only things near the player are updated), so they are a safe way to put more monsters on screen. The risk is that blocking tiles at runtime conflicts with pathfinding and wall-hiding.
-- **Status:** planning
+- **Status:** done
 
 ### S-07: Generated floors from room pieces
 
-- **Outcome:** user can play a run of generated floors assembled from hand-made ASCII room pieces, always connected from entrance to exit, with the handcrafted maps appearing as special floors and the boss floor ending the run.
+- **Outcome:** user can play a run of generated floors assembled from hand-made ASCII room pieces, always connected from entrance to exit, with the handcrafted boss floor ending the run.
 - **Change ID:** room-prefab-floors
 - **PRD refs:** MS-08
 - **Prerequisites:** S-01, S-02
 - **Parallel with:** S-03, S-04, S-05, S-06
 - **Blockers:** —
 - **Unknowns:**
-  - Run structure: how many floors per run, and where the handcrafted maps go (fixed positions, random special floors, boss always last)? — Owner: user. Block: yes.
+  - ~~Run structure: how many floors per run, and where do the handcrafted maps go?~~ — **Answered 2026-12-13:** six floors, five generated and then the handcrafted boss floor. Levels 1-3 are retired: first kept as unranked legacy maps in the start-map menu, deleted once the generated floors have proven themselves.
+  - Which generated floors hold the crossbow and the Necrolight, which today lie only on levels 2 and 3? Proposal: the crossbow on floor 2, the Necrolight on floor 3 or 4 behind an arena. — Owner: user. Block: no.
   - Can the wall/floor sprite picker (`tile.py`) handle the joints between room pieces without visual glitches? — Owner: TBD (research in `/10x-plan`). Block: no.
   - Monster depth scaling: the linear upgrade cards (Vitality, Keen edge, Heavy bolts, Grave power; from floor-upgrade-choice) stack without a cap, so endless floors need monsters that keep up. Starting proposal: monster HP about +10% per depth in `Monster.__init__`, damage via `base_damage` (fractional). — Owner: user. Block: no.
-- **Risk:** The biggest and riskiest slice, sequenced last so play-testing of the cheaper slices first shows whether endless floors are needed. It reuses S-02's placement rules and S-01's floor-by-floor run flow.
-- **Status:** blocked
+- **Risk:** The biggest and riskiest slice, sequenced last so play-testing of the cheaper slices first shows whether endless floors are needed. It reuses S-02's placement rules and S-01's floor-by-floor run flow. Arenas (S-06) carry over: a room piece can hold `LEVEL_ARENAS`-shaped data (a seed cell, a reward cell and straight gates across its doorways), and `arenas.validate` checks it on the assembled floor.
+- **Status:** planning
 
 ## Backlog Handoff
 
@@ -207,11 +208,11 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 | S-04       | gold-shop              | Spend gold in a shop between floors                          | no                    | Needs S-03 done |
 | S-05       | elite-monsters         | Elite monster variants (tint, scale, one modifier)           | yes                   | Run `/10x-plan elite-monsters` |
 | S-06       | arena-encounters       | Rooms that lock until all monsters inside are dead           | yes                   | Run `/10x-plan arena-encounters` |
-| S-07       | room-prefab-floors     | Generate floors from hand-made room pieces                   | no                    | Blocked on run-structure decision (Open Question 1) |
+| S-07       | room-prefab-floors     | Generate floors from hand-made room pieces                   | yes                   | Run `/10x-plan room-prefab-floors` |
 
 ## Open Roadmap Questions
 
-1. **Run structure: how many floors per run, and where do the four handcrafted maps and the boss floor sit?** — Owner: user. Block: S-07 (also shapes S-01's score and S-02's difficulty curve).
+1. ~~**Run structure: how many floors per run, and where do the four handcrafted maps and the boss floor sit?**~~ — **Answered 2026-12-13:** six floors, five generated and then the handcrafted boss floor; levels 1-3 are retired as legacy maps (see S-07).
 2. **Does anything carry over between runs (unlocks, starting weapons), or is every run a clean start?** — Owner: user. Block: roadmap-wide (decides whether a follow-up milestone is needed; parked for now).
 3. ~~**Should the open `hit-flash-variants` change be finished before this milestone starts?**~~ — **Answered 2026-12-07: yes.** Finished first: archived at `context/archive/2026-12-03-hit-flash-variants/`, merged to `main` in PR #1.
 
@@ -235,3 +236,4 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 - **S-03: user can pick 1 of 3 upgrades when leaving a floor, and the chosen upgrades visibly change how their weapons and hero play for the rest of the run.** — Archived 2026-12-08 → `context/archive/2026-12-08-floor-upgrade-choice/`. Lesson: —.
 - **S-04: user can spend the gold they collected in a shop between floors (healing flasks, crossbow and necrolight ammo, and three new consumables: thunder stone, ward stone, invisibility elixir; no rerolls and no bought upgrades).** — Archived 2026-12-09 → `context/archive/2026-12-08-gold-shop/`. Lesson: —.
 - **S-05: user can meet elite versions of Ettins and Dark Bishops, recognizable by tint and size, each with one modifier that changes how to fight them (faster, shielded from the front, explodes on death...).** — Archived 2026-12-11 → `context/archive/2026-12-09-elite-monsters/`. Lesson: —.
+- **S-06: user can walk into a room that seals behind them and only reopens when every monster inside is dead.** — Archived 2026-12-13 → `context/archive/2026-12-11-arena-encounters/`. Lesson: —.
