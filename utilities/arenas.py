@@ -113,7 +113,7 @@ def roll_waves(sizes, table, depth, rng, champions_used=0):
             name = wave[index][0]
             tier = rng.randint(*elites.floor_tier_range(depth))
             if tier >= elites.CHAMPION_TIER:
-                if champions_used >= elites.MAX_CHAMPIONS_PER_FLOOR:
+                if champions_used >= elites.floor_max_champions(depth):
                     tier = elites.CHAMPION_TIER - 1
                 else:
                     champions_used += 1

@@ -5,7 +5,7 @@ import random
 from utilities import elites
 from utilities import arenas as arena_rules  #circular (arenas uses this module's helpers): only used inside functions
 
-FORCED_SEED = None  #set to a seed printed in the console ("[spawns] ... seed=...") to replay that roll
+FORCED_SEED = None  #set to a seed printed in the console ("[floor] ... seed=...") to get that floor again: layout, monsters and loot
 
 #Legend characters: a copy of the legend in entities/level/level.py (keep in sync)
 ENTRANCE = "E"
@@ -233,7 +233,7 @@ def plan_floor(layout, table, taken_tiles, rng, depth=None, arenas=None):
     return result
 
 def roll_floor_elites(result, depth, rng):
-    """At most one elite per pack (a random member), elite_chance of the packs; at most MAX_CHAMPIONS_PER_FLOOR at
+    """At most one elite per pack (a random member), elite_chance of the packs; at most floor_max_champions at
     T7+ (a further champion roll is lowered to T6)."""
     chance = elites.floor_elite_chance(depth)
     low, high = elites.floor_tier_range(depth)
@@ -245,7 +245,7 @@ def roll_floor_elites(result, depth, rng):
         tile, name, facing, _ = result["monsters"][index]
         tier = rng.randint(low, high)
         if tier >= elites.CHAMPION_TIER:
-            if champions >= elites.MAX_CHAMPIONS_PER_FLOOR:
+            if champions >= elites.floor_max_champions(depth):
                 tier = elites.CHAMPION_TIER - 1
             else:
                 champions += 1

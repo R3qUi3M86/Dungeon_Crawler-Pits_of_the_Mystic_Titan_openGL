@@ -10,6 +10,7 @@ from utilities.constants import *
 from utilities import arenas
 from utilities import entity_manager
 from utilities import level_painter
+from utilities import pathfinder
 from utilities import t_ctrl
 from utilities import util
 from utilities import run_state
@@ -261,14 +262,8 @@ def drop_reward(arena):
     print(f"[arenas] {arena.name} reward: " + ", ".join(f"{quantity or 1} {name}" for name, quantity in items), flush=True)
 
 def update_monster_grids(tiles):
-    """Every monster's pathfinder copied the matrix when it was built: bring the changed cells up to date. The weight
-    too: a monster summoned while the gates were closed copied 0, and A* multiplies the step cost by it."""
-    for monster in entity_manager.all_monsters:
-        pathfinder = monster.monster_ai.pathfinder
-        for row, col in tiles:
-            node = pathfinder.grid.node(col, row)
-            node.weight = pathfinder.matrix[row][col]
-            node.walkable = pathfinder.matrix[row][col] == 1
+    """The monsters search two grids built from the pathfinding matrices: bring the changed cells up to date."""
+    pathfinder.update_grids(tiles)
 
 #Waves
 def blocked_tiles(arena):

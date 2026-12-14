@@ -976,7 +976,8 @@ def generate_random_spawns():
     if floor.spawn_table is None:
         return
 
-    floor.seed = spawn_planner.FORCED_SEED if spawn_planner.FORCED_SEED is not None else spawn_planner.new_seed()
+    if floor.seed is None:
+        floor.seed = spawn_planner.FORCED_SEED if spawn_planner.FORCED_SEED is not None else spawn_planner.new_seed()
     taken_tiles = {tuple(hero.tile_index)}
     for row_index, row in enumerate(all_entity_matrix):
         for col_index, entities in enumerate(row):

@@ -92,7 +92,7 @@ def check_plans(key, layout, table, taken, floor_arenas, seeds):
                 members += wave
 
         champions = arenas.count_champions(members) + arenas.count_champions([(name, elite) for _, name, _, elite in plan["monsters"]])
-        if champions > elites.MAX_CHAMPIONS_PER_FLOOR:
+        if champions > elites.floor_max_champions(depth):
             fail(f"{where}: {champions} champions on one floor")
         if not table["monsters"][0] <= budget <= table["monsters"][1]:
             fail(f"{where}: {budget} monsters with the arenas (without wave_mult), outside {table['monsters']}")

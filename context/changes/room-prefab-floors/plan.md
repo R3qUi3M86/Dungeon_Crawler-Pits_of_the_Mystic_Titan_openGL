@@ -561,36 +561,36 @@ None. The user does all testing in the game; the implementer doesn't launch it.
 
 #### Automated
 
-- [x] 2.1 py_compile passes on the new and changed files
-- [x] 2.2 tools/check_floors.py passes
-- [x] 2.3 The script fails when a piece is deliberately broken
-- [x] 2.4 The other tools/check_*.py scripts still pass
+- [x] 2.1 py_compile passes on the new and changed files — 709031e
+- [x] 2.2 tools/check_floors.py passes — 709031e
+- [x] 2.3 The script fails when a piece is deliberately broken — 709031e
+- [x] 2.4 The other tools/check_*.py scripts still pass — 709031e
 
 #### Manual
 
-- [x] 2.5 A few --show floors look like sensible places
-- [x] 2.6 The old levels still load and look the same
+- [x] 2.5 A few --show floors look like sensible places — 709031e
+- [x] 2.6 The old levels still load and look the same — 709031e
 
 ### Phase 3: The six-floor run
 
 #### Automated
 
-- [ ] 3.1 py_compile passes on the changed files
-- [ ] 3.2 tools/check_floors.py passes, including spawns and run lengths 4-8
-- [ ] 3.3 tools/check_elites.py and the other checks pass
-- [ ] 3.12 tools/check_pathfinder.py passes
+- [x] 3.1 py_compile passes on the changed files
+- [x] 3.2 tools/check_floors.py passes, including spawns and run lengths 4-8
+- [x] 3.3 tools/check_elites.py and the other checks pass
+- [x] 3.12 tools/check_pathfinder.py passes
 
 #### Manual
 
-- [ ] 3.4 A run from Floor 1 plays five different generated floors and then the boss, with the right floor names
-- [ ] 3.5 The crossbow is on floor 2 and the Necrolight on floor 4, and neither can be missed
-- [ ] 3.6 No visible glitches at doorways and corridors
-- [ ] 3.7 Monsters chase through corridors, and floors 4-5 run smoothly
-- [ ] 3.8 The skip key walks a run to the boss, and the run is then not saved
-- [ ] 3.9 Boss floor, old levels 1-3 and the test map start from the menu, and old level 1 continues to 2, 3 and the boss
-- [ ] 3.10 GENERATED_FLOORS = 4 gives four floors and then the boss, with the Necrolight on floor 4
-- [ ] 3.11 FORCED_SEED gives the same floor again
-- [ ] 3.13 Monsters still chase as before on the old levels, and arena waves and summons arrive without a stutter
+- [x] 3.4 A run from Floor 1 plays five different generated floors and then the boss, with the right floor names
+- [x] 3.5 The crossbow is on floor 2 and the Necrolight on floor 4, and neither can be missed
+- [x] 3.6 No visible glitches at doorways and corridors
+- [x] 3.7 Monsters chase through corridors, and floors 4-5 run smoothly
+- [x] 3.8 The skip key walks a run to the boss, and the run is then not saved
+- [x] 3.9 Boss floor, old levels 1-3 and the test map start from the menu, and old level 1 continues to 2, 3 and the boss
+- [x] 3.10 GENERATED_FLOORS = 4 gives four floors and then the boss, with the Necrolight on floor 4
+- [x] 3.11 FORCED_SEED gives the same floor again
+- [x] 3.13 Monsters still chase as before on the old levels, and arena waves and summons arrive without a stutter
 
 ### Phase 4: Arenas from pieces
 

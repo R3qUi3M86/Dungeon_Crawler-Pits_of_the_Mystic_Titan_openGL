@@ -11,7 +11,7 @@
 #A piece: "name", "role" (entrance, exit, room or weapon), "rows", and optionally "min_depth" (first floor it appears on),
 #"weapons" (the weapons the room may hold) and "arena" ("waves", "wave_bonus", "wave_mult" as in LEVEL_ARENAS).
 #
-#To draw one: keep the wall border 2 thick and inner walls at least 2 x 2; no liquid or pit within 3 tiles of a doorway;
+#To draw one: keep the wall border 2 thick and every wall at least 2 x 2; no liquid or pit within 3 tiles of a doorway;
 #liquids at least 2 x 2 and best 1 tile off every wall (the sprite picker has no sprite for some wall corners in liquid);
 #corner cracks (`) as 2 x 2 blocks. Ordinary rooms need a doorway on all four sides, entrances and exits on S, E and W (their
 #E or N block is in the north wall), weapon rooms on three. Then run tools/check_floors.py.
@@ -87,8 +87,8 @@ PIECES = [
          "DX     XX             XX",
          "DX     XX       S     XD",
          "DX     XXXX           XD",
-         "XX      t             XD",
-         "XX                *   XX",
+         "XX     XXXX           XD",
+         "XX      t         *   XX",
          "XX u                  XX",
          "XXXXXXXXXXXXXXXXXXXXXXXX",
          "XXXXXXXXXXXDDDXXXXXXXXXX"]},

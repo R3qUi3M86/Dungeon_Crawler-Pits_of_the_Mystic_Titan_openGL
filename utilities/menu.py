@@ -193,7 +193,10 @@ results_table_count = 0
 results_table_rank = None   #1-based row of this run in the table, or None
 
 #Map-select screen (main menu -> New Game): left column = start maps, right column = the best runs
-MAP_LABELS = {0: "Floor 1", 1: "Floor 2", 2: "Floor 3", 3: "Floor 4", run_state.TEST_MAP: "Test map"}
+MAP_LABELS = {run_state.RANKED_START: "Floor 1", run_state.BOSS_FLOOR: "Boss floor",
+              **{level: f"Old level {i + 1}" for i, level in enumerate(run_state.OLD_LEVELS)}, run_state.TEST_MAP: "Test map"}
+MAP_BUTTON_Y = 210
+MAP_BUTTON_STEP = 68        #six buttons end above the hint line at y 620
 map_texts = None            #dict of RunicText, see build_map_select_texts
 map_buttons = []            #one RunicButton per run_state.START_MAPS entry, same order
 map_selected = None         #keyboard-selected index into map_buttons
@@ -463,7 +466,7 @@ def build_results_texts():
 
 def show_results(summary, rank, ranked, table):
     """Switch the menu to the results screen for a finished run. summary: run_state.end_run(); rank: 1-based place in
-    the saved table or None; ranked: the run could be saved (started on Floor 1); table: high_scores.load()."""
+    the saved table or None; ranked: the run could be saved (run_state.is_ranked); table: high_scores.load()."""
     global results_menu, main_menu, pause_menu, settings_menu, yes_or_no_menu, in_game
     global results_won, results_stat_count, results_table_count, results_table_rank, results_selected, selected_button
 
@@ -515,7 +518,7 @@ def build_map_select_texts():
                  "hint": RunicText("Only Floor 1 runs are ranked", 32, (RESULTS_LEFT_X, 620)),
                  "best_title": RunicText("Best runs", 52, (RESULTS_RIGHT_X, 110)),
                  "table": [RunicText("", 36, (RESULTS_RIGHT_X, 175 + i*42)) for i in range(5)]}
-    map_buttons = [RunicButton(MAP_LABELS[start], 56, (RESULTS_LEFT_X, 210 + i*80)) for i, start in enumerate(run_state.START_MAPS)]
+    map_buttons = [RunicButton(MAP_LABELS[start], 56, (RESULTS_LEFT_X, MAP_BUTTON_Y + i*MAP_BUTTON_STEP)) for i, start in enumerate(run_state.START_MAPS)]
 
 def open_map_select():
     """Main menu -> New Game: show the start maps (the current choice keyboard-selected) next to the best runs."""

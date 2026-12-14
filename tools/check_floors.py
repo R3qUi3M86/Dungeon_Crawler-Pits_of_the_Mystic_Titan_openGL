@@ -8,19 +8,24 @@ import os
 import sys
 import types
 import argparse
+import random
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.modules["settings"] = types.ModuleType("settings")  #the real settings module opens the window; level/constants use nothing from it
 
 from tools import tile_probe
+from tools.check_spawns import check_roll, check_elites
 from entities.level import pieces
 from entities.level.level import ENTRANCE, EXIT, WALL, WATER, LAVA, FLOOR, FLOOR_PIT, SIMPLE_CRACK, CORNER_CRACK
 from utilities import floor_generator as fg
+from utilities import floors
+from utilities import run_state
 from utilities import spawn_planner as sp
 from utilities.constants import EMERALD_CROSSBOW, NECROLIGHT, WALL_TORCH
 
 DEPTHS = (1, 2, 3, 4, 5)
-WEAPON_FLOORS = {2: EMERALD_CROSSBOW, 4: NECROLIGHT}
+RUN_LENGTHS = range(4, 9)     #values of run_state.GENERATED_FLOORS that must work
+RUNS_PER_LENGTH = 40
 LAVA_DEPTH = 3
 FAR_WINDOW = (23, 35)       #rows, cols of the far proximity window (entity_manager.update_far_proximity_index_matrix)
 EXPECTED_ATTEMPTS = 50
@@ -42,6 +47,14 @@ def walkable_from(layout, start, solid):
 
 def floor_cells(layout):
     return {(row, col) for row, line in enumerate(layout) for col, cell in enumerate(line) if cell in sp.FLOOR_LIKE}
+
+def thin_walls(layout):
+    """Wall cells that aren't part of any 2 x 2 block of wall (the entrance, the exit and everything outside count as wall)."""
+    def is_wall(row, col):
+        return sp.cell_at(layout, (row, col)) in sp.WALL_LIKE
+
+    return [(row, col) for row, line in enumerate(layout) for col, cell in enumerate(line) if cell in sp.WALL_LIKE
+            and not any(all(is_wall(row + up + i, col + left + j) for i in (0, 1) for j in (0, 1)) for up in (-1, 0) for left in (-1, 0))]
 
 def solid_cells(items):
     return {tuple(tile) for tile, name in items if name in pieces.SOLID_DECOR}
@@ -141,6 +154,9 @@ def piece_problems(piece):
     for (row, col), name in room.items:
         if name == WALL_TORCH and room.tiles[row - 1][col] != WALL:
             problems.append(f"the torch at {(row, col)} has no wall above")
+    thin = thin_walls(room.tiles)
+    if thin:
+        problems.append(f"wall thinner than 2 x 2 at {thin[0]}")
     if problems or not sides:
         return problems or ["no doorway"]
 
@@ -207,6 +223,8 @@ def check_bad_pieces():
               "two doorways on a side": ("one doorway", {"rows": with_row(0, "XXDDDXXXXDDDXX")}),
               "a missing doorway": ("all four sides", {"rows": with_row(0, "XXXXXXXXXXXXXX")}),
               "a wall in front of a doorway": ("floor cells inward", {"rows": with_row(4, "DX XX       XD")}),
+              "a wall 1 tile high": ("thinner than 2 x 2", {"rows": with_row(11, "XX   XXXX   XX", tall)}),
+              "a wall with a thin foot": ("thinner than 2 x 2", {"rows": with_row(10, "XX   XX     XX", with_row(11, "XX   XX     XX", with_row(12, "XX   XXXX   XX", tall)))}),
               "a pit near a doorway": ("too close", {"rows": with_row(3, "XX O        XX")}),
               "a torch in a doorway": ("would hang", {"rows": with_row(2, "XX    t     XX")}),
               "a torch without a wall": ("no wall above", {"rows": with_row(3, "XX t        XX")}),
@@ -247,6 +265,10 @@ def floor_problems(floor, depth, weapon):
     unknown = {cell for row in layout for cell in row} - set(LEGEND)
     if unknown:
         return problems + [f"unknown characters {sorted(unknown)}"]
+
+    thin = thin_walls(layout)
+    if thin:
+        problems.append(f"{len(thin)} cells of wall thinner than 2 x 2, e.g. {thin[0]}")
 
     start, exits = sp.find_start_tile(layout), sp.find_exit_tiles(layout)
     if start is None or sum(row.count(ENTRANCE) for row in layout) != 6:
@@ -297,7 +319,61 @@ def floor_problems(floor, depth, weapon):
     return problems
 
 def generate(depth, seed):
-    return fg.generate(depth, WEAPON_FLOORS.get(depth), fg.layout_rng(seed), seed)
+    return fg.generate(depth, floors.weapon_on_floor(depth), fg.layout_rng(seed), seed)
+
+def spawn_problems(floor, depth, seed):
+    """The spawn planner on the floor as the game runs it: the rules of check_spawns.py."""
+    table = fg.by_depth(floors.GENERATED_SPAWN_TABLE, depth)
+    taken = {tuple(tile) for tile, _ in floor.items}
+    plan = sp.plan_floor(floor.layout, table, taken, random.Random(seed), depth)
+    return check_roll(floor.layout, table, taken, plan) + check_elites(plan, sp.plan_floor(floor.layout, table, taken, random.Random(seed)), depth)
+
+def check_sequences():
+    """The floors and labels of a run from every start."""
+    length = run_state.GENERATED_FLOORS
+    generated = [f"Floor {number}" for number in range(1, length + 1)]
+    expected = {run_state.RANKED_START: (1, generated + ["Boss floor"]),
+                run_state.BOSS_FLOOR: (length + 1, ["Boss floor"]),
+                "level_01": (1, ["Old level 1", "Old level 2", "Old level 3", "Boss floor"]),
+                "level_02": (2, ["Old level 2", "Old level 3", "Boss floor"]),
+                "level_03": (3, ["Old level 3", "Boss floor"]),
+                run_state.TEST_MAP: (0, ["Test map"] + generated + ["Boss floor"])}
+    if list(expected) != run_state.START_MAPS:
+        fail(f"start maps {run_state.START_MAPS}")
+    for start, (depth, labels) in expected.items():
+        run_state.start_run(start)
+        if run_state.floor_index + 1 != depth:
+            fail(f"a run from {start} starts at depth {run_state.floor_index + 1}")
+        found = [run_state.floor_label()]
+        while run_state.has_next_floor():
+            run_state.floor_cleared()
+            found.append(run_state.floor_label())
+        if found != labels or run_state.current_kind() != run_state.BOSS_FLOOR:
+            fail(f"a run from {start} plays {found}")
+        if run_state.is_ranked() != (start == run_state.RANKED_START):
+            fail(f"a run from {start}: wrong ranking")
+
+def check_run_lengths():
+    """Whole runs for other values of GENERATED_FLOORS: the floor rules, and each weapon exactly once."""
+    standard = run_state.GENERATED_FLOORS
+    for length in RUN_LENGTHS:
+        run_state.GENERATED_FLOORS = length
+        check_sequences()
+        for run in range(RUNS_PER_LENGTH):
+            run_state.start_run(run_state.RANKED_START)
+            weapons = []
+            while run_state.current_kind() == run_state.GENERATED:
+                depth = run_state.floor_index + 1
+                seed = 1000000 + run * 100 + depth
+                problems = floor_problems(generate(depth, seed), depth, floors.weapon_on_floor(depth))
+                if problems:
+                    fail(f"{length} generated floors, depth {depth} seed {seed}: " + "; ".join(problems[:5]))
+                weapons += [name for _, name in floors.generated_floor(depth, seed).items if name in (EMERALD_CROSSBOW, NECROLIGHT)]
+                run_state.floor_cleared()
+            if sorted(weapons) != sorted((EMERALD_CROSSBOW, NECROLIGHT)):
+                fail(f"{length} generated floors: the run holds {weapons}")
+    run_state.GENERATED_FLOORS = standard
+    print(f"OK   run lengths {RUN_LENGTHS[0]}-{RUN_LENGTHS[-1]}: {RUNS_PER_LENGTH} runs each, every weapon once; floors and labels of all {len(run_state.START_MAPS)} starts")
 
 def check_bypass_test():
     """weapon_bypass itself: a side room can be bypassed, the entrance room can't."""
@@ -313,7 +389,9 @@ def check_floors(seeds, probes):
         most_attempts = 0
         for seed in range(seeds):
             floor = generate(depth, seed)
-            problems = floor_problems(floor, depth, WEAPON_FLOORS.get(depth))
+            problems = floor_problems(floor, depth, floors.weapon_on_floor(depth))
+            if not problems:
+                problems = spawn_problems(floor, depth, seed)
             again = generate(depth, seed)
             if (again.layout, again.items, again.rooms) != (floor.layout, floor.items, floor.rooms):
                 problems.append("the same seed gave a different floor")
@@ -357,6 +435,7 @@ def main():
     check_bad_pieces()
     check_pieces()
     check_bypass_test()
+    check_run_lengths()
     check_floors(args.seeds, args.probe)
 
 if __name__ == "__main__":

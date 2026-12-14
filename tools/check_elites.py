@@ -79,8 +79,10 @@ def main():
         fail("TIER_STATS / NUMERALS must cover T1-T9")
 
     ### Depth curve ###
-    expected = {1: (0.15, (1, 2)), 2: (0.25, (2, 4)), 3: (0.35, (4, 7))}
-    for depth, (chance, tier_range) in expected.items():
+    expected = {1: (0.15, (1, 2), 1), 2: (0.25, (2, 3), 1), 3: (0.35, (3, 5), 1), 4: (0.45, (4, 7), 1), 5: (0.5, (6, 9), 3), 8: (0.5, (6, 9), 3)}
+    for depth, (chance, tier_range, champions) in expected.items():
+        if el.floor_max_champions(depth) != champions:
+            fail(f"depth {depth}: {el.floor_max_champions(depth)} champions")
         if abs(el.floor_elite_chance(depth) - chance) > 1e-9 or el.floor_tier_range(depth) != tier_range:
             fail(f"depth {depth}: chance {el.floor_elite_chance(depth)}, tiers {el.floor_tier_range(depth)}")
     for depth in range(1, 12):

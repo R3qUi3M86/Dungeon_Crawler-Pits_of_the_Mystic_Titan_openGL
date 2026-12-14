@@ -58,7 +58,7 @@ def check_roll(layout, table, taken, plan):
     return errors
 
 def check_elites(plan, plain_plan, depth):
-    """Elites: same layout as without elites, at most one per pack, tiers in range, at most one champion."""
+    """Elites: same layout as without elites, at most one per pack, tiers in range, no more champions than the depth allows."""
     errors = []
     if [entry[:3] for entry in plan["monsters"]] != [entry[:3] for entry in plain_plan["monsters"]] or plan["items"] != plain_plan["items"]:
         errors.append("elite rolls changed the layout")
@@ -74,7 +74,7 @@ def check_elites(plan, plain_plan, depth):
             if not low <= elite.tier <= high:
                 errors.append(f"T{elite.tier} outside {low}-{high}")
             champions += elite.tier >= elites.CHAMPION_TIER
-    if champions > elites.MAX_CHAMPIONS_PER_FLOOR:
+    if champions > elites.floor_max_champions(depth):
         errors.append(f"{champions} champions on one floor")
     if sum(1 for entry in plan["monsters"] if entry[3] is not None) != plan["elites"]:
         errors.append("elite count mismatch")

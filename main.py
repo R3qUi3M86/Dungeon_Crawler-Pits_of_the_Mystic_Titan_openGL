@@ -338,6 +338,8 @@ def check_keyboard_events():
                 cycle_debug_elite(backwards=bool(event.mod & pygame.KMOD_SHIFT))
             elif event.key == pygame.K_b:
                 debug_arena(go_to=bool(event.mod & pygame.KMOD_SHIFT))
+            elif event.key == pygame.K_n:
+                debug_skip_floor()
             elif event.key == pygame.K_ESCAPE:
                 entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
                 menu.menu()
@@ -574,6 +576,14 @@ def debug_arena(go_to=False):
     else:
         arena_manager.debug_kill_members()
 
+def debug_skip_floor():
+    """N: leave the floor as if through its exit (fade, card, shop, next floor). The run is no longer ranked."""
+    if not entity_manager.hero.is_living or cutscene_manager.playing_cutscene or not run_state.has_next_floor():
+        return
+    run_state.debug_skipped = True
+    collision_manager.moving_to_next_level = True
+    print(f"[debug] {run_state.floor_label()} skipped, this run won't be saved", flush=True)
+
 def free_tile_next_to_hero():
     """A passable tile around the hero (not its own), with no blocking item or living monster, nearest to it first."""
     hero = entity_manager.hero
@@ -694,10 +704,7 @@ def draw_gui():
 #Game initialization
 def enter_floor():
     """Make the run's current floor the one being played; entity_manager.initialize_game() builds it."""
-    if run_state.floor_index < 0:
-        floor = floors.handmade_floor(run_state.TEST_MAP)
-    else:
-        floor = floors.handmade_floor(floors.HANDMADE_FLOORS[run_state.floor_index])
+    floor = floors.build_floor()
     level_painter.set_floor(floor)
     play_music(floor.music)
 

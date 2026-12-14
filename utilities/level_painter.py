@@ -6,6 +6,7 @@ from entities.level.level import *
 from entities.level.tile import Tile
 from images.level.cave_images import empty_tile_image
 from utilities import entity_manager
+from utilities import pathfinder
 from utilities.constants import *
 
 TILE_SIZE = 48,48
@@ -183,6 +184,7 @@ def generate_pathfinding_matrix(impassable_tiles_type):
     global pathfinding_matrix
     global pathfinding_flying_matrix
 
+    pathfinder.drop_grids()  #they belong to the old matrices
     if impassable_tiles_type == IMPASSABLE_TILES:
         pathfinding_matrix = []
     elif impassable_tiles_type == WALL_LIKE:
