@@ -4,14 +4,17 @@
 #the same floor. tools/check_floors.py checks the pieces and thousands of floors.
 import random
 from entities.level.pieces import PIECES, ENTRANCE_ROOM, EXIT_ROOM, PLAIN_ROOM, WEAPON_ROOM, DOORWAY, WEAPON_CELL, ARENA_CELL, ITEM_MARKERS
-from utilities.constants import WALL_TORCH
-from utilities.spawn_planner import WALL, FLOOR, cell_at
+from utilities.constants import WALL_TORCH, NECROLIGHT
+from utilities.spawn_planner import WALL, FLOOR, EXIT, cell_at
 
 GRID_ROWS, GRID_COLS = 3, 4
 ROOMS_PER_FLOOR = (5, 6, 7, 8, 9)                         #floors 1-5; deeper floors use the last entry
 SIDE_ROOMS = ((1, 1), (1, 2), (1, 2), (2, 3), (2, 3))     #(min, max) of those rooms that lie off the main path
 LOOP_CHANCE = 0.5                                         #one extra corridor, never one that bypasses the weapon room
 MIRROR_CHANCE = 0.5
+ARENA_CHANCE = 0.6             #at most one arena per floor, in any room but the entrance...
+ARENA_MIN_DEPTH = 2
+ARENA_WEAPONS = (NECROLIGHT,)  #...and always exactly the room of these weapons
 GRID_GAP = 3                   #tiles between grid rows and columns: room for a corridor's bend
 CORRIDOR_WIDTH = 3             #also the width of a doorway
 WALL_BORDER = 2                #wall around a piece; an opened doorway cuts through it
@@ -26,8 +29,8 @@ OPPOSITE = {NORTH: SOUTH, SOUTH: NORTH, WEST: EAST, EAST: WEST}
 
 class GeneratedFloor():
     """layout: rows of map characters. items: [[(row, col), name]], as in LEVEL_ITEMS_DICT. arenas: LEVEL_ARENAS-shaped
-    entries. rooms: one dict per room: piece name, role, mirrored, grid cell, offset and size in the layout, and main (on the
-    main path, in order) or side. attempts: draws it took."""
+    entries. rooms: one dict per room: piece name, role, mirrored, grid cell, offset and size in the layout, main (on the main
+    path, in order) or side, and arena (is it the floor's arena). attempts: draws it took."""
     def __init__(self, layout, items, arenas, rooms):
         self.layout = layout
         self.items = items
@@ -48,6 +51,7 @@ class Room():
         self.doorway_cells = []
         self.weapon_cell = None
         self.arena_cell = None
+        self.open_sides = []
         self.offset = [0, 0]
         for row_index, row in enumerate(rows):
             tiles = []
@@ -87,12 +91,25 @@ class Room():
         return cells
 
     def open_doorway(self, side):
+        self.open_sides.append(side)
         for row, col in self.inward_cells(side, 0, WALL_BORDER - 1):
             self.tiles[row][col] = FLOOR
 
     def doorway_index(self, side):
         """The doorway's first row (W, E) or column (N, S) on the canvas."""
         return self.doorways[side] + self.offset[1 if side in (NORTH, SOUTH) else 0]
+
+    def arena_entry(self, shift=(0, 0)):
+        """The piece's arena as a LEVEL_ARENAS entry: one gate per opened doorway, on the border ring next to the room, and
+        one below the level exit. shift: added to the room's offset."""
+        gates = [self.inward_cells(side, WALL_BORDER - 1, WALL_BORDER - 1) for side in self.open_sides]
+        exit_gate = [(WALL_BORDER, col) for col, cell in enumerate(self.tiles[WALL_BORDER - 1]) if cell == EXIT]
+        if exit_gate:
+            gates.append(exit_gate)
+        d_row, d_col = self.offset[0] + shift[0], self.offset[1] + shift[1]
+        row, col = self.arena_cell or self.weapon_cell
+        return {"name": self.piece["name"], "seed": (row + d_row, col + d_col), "reward": (row + d_row, col + d_col),
+                "gates": [[(row + d_row, col + d_col) for row, col in gate] for gate in gates], **self.piece["arena"]}
 
 def layout_rng(seed):
     """The generator's own random stream for a floor seed. The spawn planner uses random.Random(seed), so neither one's
@@ -117,7 +134,8 @@ def try_generate(depth, weapon, rng):
     if not route:
         return None
     path, side_cells, links, weapon_cell = route
-    rooms = choose_rooms(depth, weapon, path, side_cells, links, weapon_cell, rng)
+    arena_cell = choose_arena_cell(depth, weapon, path, side_cells, weapon_cell, rng)
+    rooms = choose_rooms(depth, weapon, path, side_cells, links, weapon_cell, arena_cell, rng)
     if not rooms:
         return None
     grid_tops, grid_lefts = place_rooms(rooms, links)
@@ -130,15 +148,17 @@ def try_generate(depth, weapon, rng):
         if cell == weapon_cell:
             room_items.append((room.weapon_cell, weapon))
         items += [((row + room.offset[0], col + room.offset[1]), name) for (row, col), name in room_items]
-    items += [(tile, WALL_TORCH) for tile in corridor_torches(canvas, torch_runs)]
+    gate_tiles = [tile for gate in rooms[arena_cell].arena_entry()["gates"] for tile in gate] if arena_cell else []
+    items += [(tile, WALL_TORCH) for tile in corridor_torches(canvas, torch_runs, gate_tiles)]
 
     layout, shift = crop(canvas)
     if len(layout) > MAX_SIZE[0] or len(layout[0]) > MAX_SIZE[1]:
         return None
     room_infos = [{"name": rooms[cell].piece["name"], "role": rooms[cell].piece["role"], "mirrored": rooms[cell].mirrored,
                    "cell": cell, "offset": (rooms[cell].offset[0] + shift[0], rooms[cell].offset[1] + shift[1]),
-                   "size": rooms[cell].size, "main": cell in path} for cell in path + side_cells]
-    return GeneratedFloor(layout, [[(row + shift[0], col + shift[1]), name] for (row, col), name in items], [], room_infos)
+                   "size": rooms[cell].size, "main": cell in path, "arena": cell == arena_cell} for cell in path + side_cells]
+    arenas = [rooms[arena_cell].arena_entry(shift)] if arena_cell else []
+    return GeneratedFloor(layout, [[(row + shift[0], col + shift[1]), name] for (row, col), name in items], arenas, room_infos)
 
 ### Route ###
 def grid_neighbours(cell):
@@ -196,7 +216,15 @@ def bypasses(links, start, end, avoided):
     return end in reached
 
 ### Rooms ###
-def choose_rooms(depth, weapon, path, side_cells, links, weapon_cell, rng):
+def choose_arena_cell(depth, weapon, path, side_cells, weapon_cell, rng):
+    """The grid cell of the floor's arena, or None."""
+    if weapon in ARENA_WEAPONS:
+        return weapon_cell
+    if depth < ARENA_MIN_DEPTH or rng.random() >= ARENA_CHANCE:
+        return None
+    return rng.choice([cell for cell in path[1:] + side_cells if cell != weapon_cell])
+
+def choose_rooms(depth, weapon, path, side_cells, links, weapon_cell, arena_cell, rng):
     """{grid cell: Room} with the doorways the links need, opened; no piece twice. None if a cell finds no piece."""
     rooms = {}
     used = []
@@ -210,7 +238,7 @@ def choose_rooms(depth, weapon, path, side_cells, links, weapon_cell, rng):
         elif cell == weapon_cell:
             role = WEAPON_ROOM
         options = [piece for piece in PIECES if piece["role"] == role and piece["name"] not in used
-                   and piece.get("min_depth", 1) <= depth and (role != WEAPON_ROOM or weapon in piece["weapons"])]
+                   and piece.get("min_depth", 1) <= depth and ("arena" in piece) == (cell == arena_cell) and (role != WEAPON_ROOM or weapon in piece["weapons"])]
         rng.shuffle(options)
         mirrored = rng.random() < MIRROR_CHANCE
         fitting = [room for piece in options for room in (Room(piece, mirrored), Room(piece, not mirrored))
@@ -305,8 +333,8 @@ def build_canvas(rooms, links, tops, lefts):
                 torch_runs.append((gap, low, high + wide))
     return canvas, torch_runs
 
-def corridor_torches(canvas, runs):
-    """Tiles under the corridors' north walls, about one every CORRIDOR_TORCH_SPACING tiles."""
+def corridor_torches(canvas, runs, gate_tiles):
+    """Tiles under the corridors' north walls, about one every CORRIDOR_TORCH_SPACING tiles, and none on an arena gate."""
     torches = []
     for row, first, last in runs:
         length = last - first + 1
@@ -316,7 +344,7 @@ def corridor_torches(canvas, runs):
             for col in sorted(range(first, last + 1), key=lambda col: abs(col - middle)):
                 has_wall = all(cell_at(canvas, (row - up, col + d_col)) == WALL for up in (1, 2) for d_col in (-1, 0, 1))
                 crowded = any(max(abs(row - other[0]), abs(col - other[1])) < CORRIDOR_TORCH_SPACING // 2 for other in torches)
-                if has_wall and not crowded:
+                if has_wall and not crowded and (row, col) not in gate_tiles:
                     torches.append((row, col))
                     break
     return torches

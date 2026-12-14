@@ -15,8 +15,10 @@ sys.modules["settings"] = types.ModuleType("settings")  #the real settings modul
 
 from tools import tile_probe
 from tools.check_spawns import check_roll, check_elites
+from tools import check_arenas
 from entities.level import pieces
 from entities.level.level import ENTRANCE, EXIT, WALL, WATER, LAVA, FLOOR, FLOOR_PIT, SIMPLE_CRACK, CORNER_CRACK
+from utilities import arenas
 from utilities import floor_generator as fg
 from utilities import floors
 from utilities import run_state
@@ -24,6 +26,8 @@ from utilities import spawn_planner as sp
 from utilities.constants import EMERALD_CROSSBOW, NECROLIGHT, WALL_TORCH
 
 DEPTHS = (1, 2, 3, 4, 5)
+ARENA_SHARES = {1: 0, 4: 1}   #share of the floors with an arena; every other depth: fg.ARENA_CHANCE...
+ARENA_SHARE_TOLERANCE = 0.05   #...give or take this (more with few seeds)
 RUN_LENGTHS = range(4, 9)     #values of run_state.GENERATED_FLOORS that must work
 RUNS_PER_LENGTH = 40
 LAVA_DEPTH = 3
@@ -151,6 +155,17 @@ def piece_problems(piece):
             problems.append(f"{count} '{marker}' cells")
     if any(LAVA in row for row in rows) and piece.get("min_depth", 1) < LAVA_DEPTH:
         problems.append(f"lava before floor {LAVA_DEPTH}")
+    if "arena" in piece:
+        if piece["role"] == pieces.ENTRANCE_ROOM:
+            problems.append("an entrance can't be an arena")
+        if room.arena_cell is None and room.weapon_cell is None:
+            problems.append("an arena needs an 'R' cell")
+        if not {"waves", "wave_bonus"} <= set(piece["arena"]) <= {"waves", "wave_bonus", "wave_mult"}:
+            problems.append(f"arena data {piece['arena']}")
+    elif room.arena_cell is not None:
+        problems.append("an 'R' cell without arena data")
+    elif any(weapon in fg.ARENA_WEAPONS for weapon in piece.get("weapons", [])):
+        problems.append(f"a room for {piece['weapons']} has to be an arena")
     for (row, col), name in room.items:
         if name == WALL_TORCH and room.tiles[row - 1][col] != WALL:
             problems.append(f"the torch at {(row, col)} has no wall above")
@@ -167,6 +182,8 @@ def piece_problems(piece):
     cut_off = floor_cells(room.tiles) - solid - walkable_from(room.tiles, start, solid)
     if cut_off:
         problems.append(f"{len(cut_off)} floor cells can't be reached from the doorways, e.g. {min(cut_off)}")
+    if "arena" in piece:
+        problems += arenas.validate(["".join(row) for row in room.tiles], room.arena_entry(), None)
     if problems:
         return problems
 
@@ -225,6 +242,11 @@ def check_bad_pieces():
               "a wall in front of a doorway": ("floor cells inward", {"rows": with_row(4, "DX XX       XD")}),
               "a wall 1 tile high": ("thinner than 2 x 2", {"rows": with_row(11, "XX   XXXX   XX", tall)}),
               "a wall with a thin foot": ("thinner than 2 x 2", {"rows": with_row(10, "XX   XX     XX", with_row(11, "XX   XX     XX", with_row(12, "XX   XXXX   XX", tall)))}),
+              "an arena cell without arena data": ("without arena data", {"rows": with_row(5, "DX    R     XD")}),
+              "an arena without its cell": ("needs an 'R'", {"arena": {"waves": 2, "wave_bonus": 0}}),
+              "an arena with misspelled data": ("arena data", {"arena": {"waves": 2, "bonus": 0}, "rows": with_row(5, "DX    R     XD")}),
+              "an arena cell beside a wall": ("loot ring", {"arena": {"waves": 2, "wave_bonus": 0}, "rows": with_row(7, "XXR         XX")}),
+              "a Necrolight room without an arena": ("has to be an arena", {"role": pieces.WEAPON_ROOM, "weapons": [NECROLIGHT], "rows": with_row(5, "DX    W     XD")}),
               "a pit near a doorway": ("too close", {"rows": with_row(3, "XX O        XX")}),
               "a torch in a doorway": ("would hang", {"rows": with_row(2, "XX    t     XX")}),
               "a torch without a wall": ("no wall above", {"rows": with_row(3, "XX t        XX")}),
@@ -314,6 +336,19 @@ def floor_problems(floor, depth, weapon):
     for room in weapon_rooms:
         if weapon_bypass(layout, start, exits, room):
             problems.append(f"the weapon room '{room['name']}' can be bypassed")
+
+    arena_rooms = [room for room in floor.rooms if room["arena"]]
+    if len(floor.arenas) > 1 or [room["name"] for room in arena_rooms] != [arena["name"] for arena in floor.arenas]:
+        problems.append(f"arenas {[arena['name'] for arena in floor.arenas]} in rooms {[room['name'] for room in arena_rooms]}")
+    with_data = [piece["name"] for piece in pieces.PIECES if "arena" in piece]
+    if [name for name in names if name in with_data] != [room["name"] for room in arena_rooms]:
+        problems.append("an arena piece that isn't the floor's arena")
+    if weapon in fg.ARENA_WEAPONS and arena_rooms != weapon_rooms:
+        problems.append(f"{weapon} doesn't lie in the arena")
+    for arena in floor.arenas:
+        problems += [f"arena {arena['name']}: {text}" for text in arenas.validate(layout, arena, start)]
+        if any(tile in arenas.gate_cells(arena) for tile in tiles):
+            problems.append("an item on an arena gate")
     if floor.attempts > EXPECTED_ATTEMPTS:
         problems.append(f"{floor.attempts} attempts")
     return problems
@@ -325,8 +360,29 @@ def spawn_problems(floor, depth, seed):
     """The spawn planner on the floor as the game runs it: the rules of check_spawns.py."""
     table = fg.by_depth(floors.GENERATED_SPAWN_TABLE, depth)
     taken = {tuple(tile) for tile, _ in floor.items}
-    plan = sp.plan_floor(floor.layout, table, taken, random.Random(seed), depth)
-    return check_roll(floor.layout, table, taken, plan) + check_elites(plan, sp.plan_floor(floor.layout, table, taken, random.Random(seed)), depth)
+    floor_arenas = [(arena, arenas.room_cells(floor.layout, arena), arenas.gate_cells(arena)) for arena in floor.arenas]
+    plan = sp.plan_floor(floor.layout, table, taken, random.Random(seed), depth, floor_arenas)
+    roll_table = table
+    if floor_arenas:
+        check_arena_rules(floor, depth, seed, table, taken, floor_arenas)
+        roll_table = {**table, "monsters": (0, table["monsters"][1])}  #the waves are part of the total: check_plan counts both
+    plain_plan = sp.plan_floor(floor.layout, table, taken, random.Random(seed), None, floor_arenas)
+    return check_roll(floor.layout, roll_table, taken, plan) + check_elites(plan, plain_plan, depth)
+
+checked_wave_tiles = set()
+
+def check_arena_rules(floor, depth, seed, table, taken, floor_arenas):
+    """The rules of check_arenas.py. The slow one, wave tiles, runs once per piece, mirroring and pack size."""
+    key = f"depth {depth} seed {seed}"
+    check_arenas.check_plan(key, floor.layout, table, taken, floor_arenas, seed, depth)
+    mirrored = next(room["mirrored"] for room in floor.rooms if room["arena"])
+    for arena, room, gates in floor_arenas:
+        check_arenas.check_trigger(key, arena, room)
+        check_arenas.check_shove(key, arena, room, gates)
+        variant = arena["name"], mirrored, table["pack_size"]
+        if variant not in checked_wave_tiles:
+            checked_wave_tiles.add(variant)
+            check_arenas.check_wave_tiles(key, floor.layout, table, taken, arena, room)
 
 def check_sequences():
     """The floors and labels of a run from every start."""
@@ -385,7 +441,7 @@ def check_bypass_test():
 
 def check_floors(seeds, probes):
     for depth in DEPTHS:
-        totals = {"rows": 0, "cols": 0, "floor": 0, "rooms": 0, "side": 0, "attempts": 0}
+        totals = {"rows": 0, "cols": 0, "floor": 0, "rooms": 0, "side": 0, "attempts": 0, "arenas": 0}
         most_attempts = 0
         for seed in range(seeds):
             floor = generate(depth, seed)
@@ -405,15 +461,23 @@ def check_floors(seeds, probes):
             totals["rooms"] += len(floor.rooms)
             totals["side"] += sum(1 for room in floor.rooms if not room["main"])
             totals["attempts"] += floor.attempts
+            totals["arenas"] += len(floor.arenas)
             most_attempts = max(most_attempts, floor.attempts)
         average = {name: total / seeds for name, total in totals.items()}
+        share = ARENA_SHARES.get(depth, fg.ARENA_CHANCE)
+        tolerance = max(ARENA_SHARE_TOLERANCE, 2 / seeds**0.5) if 0 < share < 1 else 0
+        if abs(average["arenas"] - share) > tolerance:
+            fail(f"depth {depth}: {100 * average['arenas']:.0f}% of the floors have an arena, not {100 * share:.0f}%")
         print(f"OK   depth {depth}: {seeds} floors, {min(seeds, probes)} drawn; avg {average['rows']:.0f} x {average['cols']:.0f}, "
-              f"{average['floor']:.0f} floor tiles, {average['rooms']:.0f} rooms ({average['side']:.1f} side), "
+              f"{average['floor']:.0f} floor tiles, {average['rooms']:.0f} rooms ({average['side']:.1f} side), {100 * average['arenas']:.0f}% with an arena, "
               f"{average['attempts']:.2f} attempts (most {most_attempts})", flush=True)
 
 def show(depth, seed):
     floor = generate(depth, seed)
     rows = [list(row) for row in floor.layout]
+    for arena in floor.arenas:
+        for row, col in arenas.gate_cells(arena):
+            rows[row][col] = "="  #the gates of the arena
     markers = {name: marker for marker, name in pieces.ITEM_MARKERS.items()}
     for (row, col), name in floor.items:
         rows[row][col] = markers.get(name, pieces.WEAPON_CELL)
@@ -421,7 +485,7 @@ def show(depth, seed):
     print(f"depth {depth} seed {seed}: {len(rows)} x {len(rows[0])}, {len(floor_cells(floor.layout))} floor tiles, {floor.attempts} attempts")
     for room in floor.rooms:
         print(f"  grid {room['cell']} at {room['offset']}: {room['name']}{' (mirrored)' if room['mirrored'] else ''}, "
-              f"{'main path' if room['main'] else 'side room'}")
+              f"{'main path' if room['main'] else 'side room'}{', arena' if room['arena'] else ''}")
 
 def main():
     parser = argparse.ArgumentParser()

@@ -10,6 +10,8 @@
 #
 #A piece: "name", "role" (entrance, exit, room or weapon), "rows", and optionally "min_depth" (first floor it appears on),
 #"weapons" (the weapons the room may hold) and "arena" ("waves", "wave_bonus", "wave_mult" as in LEVEL_ARENAS).
+#A piece with "arena" is only used as the floor's arena. Its gates aren't drawn: the generator puts one on every doorway it
+#opened, and one below an arena exit's N block. Every room that may hold the Necrolight has to be an arena.
 #
 #To draw one: keep the wall border 2 thick and every wall at least 2 x 2; no liquid or pit within 3 tiles of a doorway;
 #liquids at least 2 x 2 and best 1 tile off every wall (the sprite picker has no sprite for some wall corners in liquid);
@@ -241,7 +243,7 @@ PIECES = [
          "XX                                XX",
          "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
          "XXXXXXXXXXXXXXXXDDDXXXXXXXXXXXXXXXXX"]},
-    {"name": "necrolight shrine", "role": "weapon", "weapons": [NECROLIGHT],  #from level 3
+    {"name": "necrolight shrine", "role": "weapon", "weapons": [NECROLIGHT], "arena": {"waves": 3, "wave_bonus": 3, "wave_mult": 3},  #from level 3
      "rows": [
          "XXXXXXXXXXXXXXDDDXXXXXXXXXXXXXX",
          "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
@@ -265,4 +267,59 @@ PIECES = [
          "XX                           XX",
          "XX                           XX",
          "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
-         "XXXXXXXXXXXXXXDDDXXXXXXXXXXXXXX"]}]
+         "XXXXXXXXXXXXXXDDDXXXXXXXXXXXXXX"]},
+    {"name": "exit hall", "role": "exit", "arena": {"waves": 2, "wave_bonus": 0},  #from level 2
+     "rows": [
+         "XXXXXXXXXXXXXXNNNXXXXXXXXX",
+         "XXXXXXXXXXXXXXNNNXXXXXXXXX",
+         "XXXXXXXX  t       t     XX",
+         "XXXXXX               `` XX",
+         "XXXX                 `` XX",
+         "DX                      XX",
+         "DX           R          XD",
+         "DX                      XD",
+         "XXXXXX        XXXX      XD",
+         "XXXXXX        XXXX      XX",
+         "XX  t          t       CXX",
+         "XX                      XX",
+         "XX                      XX",
+         "XXXXXXXXXXXXXXXXXXXXXXXXXX",
+         "XXXXXXXXXDDDXXXXXXXXXXXXXX"]},
+    {"name": "bone pit", "role": "room", "arena": {"waves": 2, "wave_bonus": 0},
+     "rows": [
+         "XXXXXXXXXXXDDDXXXXXXXXXX",
+         "XXXXXXXXXXXXXXXXXXXXXXXX",
+         "XX  t            t    XX",
+         "XX                    XX",
+         "XX   XX          XX   XX",
+         "XX   XX          XX   XX",
+         "XX   t           t    XX",
+         "DX         c          XD",
+         "DX                    XD",
+         "DX         R    C     XD",
+         "XX     c              XX",
+         "XX   XX          XX   XX",
+         "XX   XX          XX   XX",
+         "XX                    XX",
+         "XX       b            XX",
+         "XXXXXXXXXXXXXXXXXXXXXXXX",
+         "XXXXXXXXXXXDDDXXXXXXXXXX"]},
+    {"name": "flame court", "role": "room", "arena": {"waves": 2, "wave_bonus": 1},
+     "rows": [
+         "XXXXXXXXXXXDDDXXXXXXXXXXXX",
+         "XXXXXXXXXXXXXXXXXXXXXXXXXX",
+         "XXXXXX  t        t  XXXXXX",
+         "XXXXXX              XXXXXX",
+         "XXXX                  XXXX",
+         "XX                      XX",
+         "XX      p        p      XX",
+         "DX                      XD",
+         "DX          R           XD",
+         "DX                      XD",
+         "XX      p        p      XX",
+         "XX                      XX",
+         "XXXX                  XXXX",
+         "XXXXXX              XXXXXX",
+         "XXXXXX              XXXXXX",
+         "XXXXXXXXXXXXXXXXXXXXXXXXXX",
+         "XXXXXXXXXXXDDDXXXXXXXXXXXX"]}]
