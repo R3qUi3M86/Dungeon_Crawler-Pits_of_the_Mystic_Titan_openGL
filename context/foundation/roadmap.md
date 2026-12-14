@@ -54,7 +54,7 @@ Pits of the Mystic Titan is a top-down action dungeon crawler whose combat recen
 | S-04 | gold-shop              | spend collected gold in a shop between floors                               | S-03          | MS-05        | done |
 | S-05 | elite-monsters         | meet tinted, scaled elite monsters with one dangerous modifier each          | —             | MS-06        | done |
 | S-06 | arena-encounters       | get locked in a room until every monster in it is dead                       | —             | MS-07        | done |
-| S-07 | room-prefab-floors     | play generated floors built from room pieces, ending at the handcrafted boss floor | S-01, S-02    | MS-08        | in-progress |
+| S-07 | room-prefab-floors     | play generated floors built from room pieces, ending at the handcrafted boss floor | S-01, S-02    | MS-08        | done |
 
 ## Streams
 
@@ -195,7 +195,7 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
   - ~~Can the wall/floor sprite picker (`tile.py`) handle the joints between room pieces without visual glitches?~~ — **Answered 2026-12-14:** yes for joints of wall and floor. Only some liquid shapes against wall corners have no sprite; `tools/check_floors.py` finds them in the pieces.
   - ~~Monster depth scaling~~ — **Moved 2026-12-14** to the change `monster-balancing`, so the numbers are tuned once, on real floors. The question: the linear upgrade cards (Vitality, Keen edge, Heavy bolts, Grave power; from floor-upgrade-choice) stack without a cap, so endless floors need monsters that keep up. Starting proposal: monster HP about +10% per depth in `Monster.__init__`, damage via `base_damage` (fractional). — Owner: user. Block: no.
 - **Risk:** The biggest and riskiest slice, sequenced last so play-testing of the cheaper slices first shows whether endless floors are needed. It reuses S-02's placement rules and S-01's floor-by-floor run flow. Arenas (S-06) carry over: a room piece can hold `LEVEL_ARENAS`-shaped data (a seed cell, a reward cell and straight gates across its doorways), and `arenas.validate` checks it on the assembled floor.
-- **Status:** in-progress
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -237,3 +237,4 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 - **S-04: user can spend the gold they collected in a shop between floors (healing flasks, crossbow and necrolight ammo, and three new consumables: thunder stone, ward stone, invisibility elixir; no rerolls and no bought upgrades).** — Archived 2026-12-09 → `context/archive/2026-12-08-gold-shop/`. Lesson: —.
 - **S-05: user can meet elite versions of Ettins and Dark Bishops, recognizable by tint and size, each with one modifier that changes how to fight them (faster, shielded from the front, explodes on death...).** — Archived 2026-12-11 → `context/archive/2026-12-09-elite-monsters/`. Lesson: —.
 - **S-06: user can walk into a room that seals behind them and only reopens when every monster inside is dead.** — Archived 2026-12-13 → `context/archive/2026-12-11-arena-encounters/`. Lesson: —.
+- **S-07: user can play a run of generated floors assembled from hand-made ASCII room pieces, always connected from entrance to exit, with the handcrafted boss floor ending the run.** — Archived 2026-12-14 → `context/archive/2026-12-13-room-prefab-floors/`. Lesson: —.
