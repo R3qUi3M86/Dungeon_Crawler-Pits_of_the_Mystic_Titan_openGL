@@ -1247,6 +1247,13 @@ def use_consumable_of(name):
     if can_use_selected_consumable():
         use_consumable_item()
 
+def fill_ruby_pedestal(pedestal):
+    """The lich eye is placed: the full pedestal (ruby sprite and its red light) takes the empty one's place."""
+    usable_objects.remove(pedestal)
+    remove_item_from_the_map(pedestal)
+    put_item_in_matrices_and_lists(Item(pedestal.tile_index, RUBY_PEDESTAL_FULL))
+    hero.direct_proximity_items = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, ITEM)
+
 def use_puzzle():
     puzzle_object = None
 
@@ -1261,7 +1268,7 @@ def use_puzzle():
                 puzzle_key = item
         
         if puzzle_key:
-            #Change puzzle object status and image / texture_no
+            fill_ruby_pedestal(puzzle_object)
             sound_player.puzzle_solved_sound.play()
             menu.game_won = True
         else:
