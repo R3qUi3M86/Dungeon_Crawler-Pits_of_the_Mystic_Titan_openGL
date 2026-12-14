@@ -602,23 +602,23 @@ None. The user does all testing in the game; the implementer doesn't launch it.
 
 #### Manual
 
-- [x] 4.4 The Necrolight room on floor 4 seals, and the weapon can be taken as the waves start
-- [x] 4.5 Curtains stand correctly in horizontal and vertical doorways, and nothing crosses them
-- [x] 4.6 An arena exit stays closed until cleared; a side-room arena can be skipped
-- [x] 4.7 Arenas show up on some floors and not on others, and never on floor 1
-- [x] 4.8 Shift+B and B still work on generated floors
+- [x] 4.4 The Necrolight room on floor 4 seals, and the weapon can be taken as the waves start — b0b2482
+- [x] 4.5 Curtains stand correctly in horizontal and vertical doorways, and nothing crosses them — b0b2482
+- [x] 4.6 An arena exit stays closed until cleared; a side-room arena can be skipped — b0b2482
+- [x] 4.7 Arenas show up on some floors and not on others, and never on floor 1 — b0b2482
+- [x] 4.8 Shift+B and B still work on generated floors — b0b2482
 
 ### Phase 5: Full piece set and wrap-up
 
 #### Automated
 
-- [x] 5.1 tools/check_floors.py 5000 --probe 500 passes
-- [x] 5.2 All tools/check_*.py scripts pass
-- [x] 5.3 grep: AGENTS.md names pieces.py, floor_generator.py and check_floors.py
+- [x] 5.1 tools/check_floors.py 5000 --probe 500 passes — b0b2482
+- [x] 5.2 All tools/check_*.py scripts pass — b0b2482
+- [x] 5.3 grep: AGENTS.md names pieces.py, floor_generator.py and check_floors.py — b0b2482
 
 #### Manual
 
-- [x] 5.4 Two full runs feel different, and repeated rooms aren't annoying
-- [x] 5.5 Run length is acceptable (target about 25 minutes)
-- [x] 5.6 Ammo, flasks and gold last over five floors
-- [x] 5.7 Floors get harder from 1 to 5 without a floor that feels empty or unfair
+- [x] 5.4 Two full runs feel different, and repeated rooms aren't annoying — b0b2482
+- [x] 5.5 Run length is acceptable (target about 25 minutes) — b0b2482
+- [x] 5.6 Ammo, flasks and gold last over five floors — b0b2482
+- [x] 5.7 Floors get harder from 1 to 5 without a floor that feels empty or unfair — b0b2482
