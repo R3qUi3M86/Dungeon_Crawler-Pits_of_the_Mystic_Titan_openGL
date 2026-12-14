@@ -548,77 +548,77 @@ None. The user does all testing in the game; the implementer doesn't launch it.
 
 #### Automated
 
-- [ ] 1.1 py_compile passes on the new and changed files
-- [ ] 1.2 The existing tools/check_*.py scripts pass
-- [ ] 1.3 grep: no level_painter.levels or get_level_key left
+- [x] 1.1 py_compile passes on the new and changed files — 318e3c8
+- [x] 1.2 The existing tools/check_*.py scripts pass — 318e3c8
+- [x] 1.3 grep: no level_painter.levels or get_level_key left — 318e3c8
 
 #### Manual
 
-- [ ] 1.4 Levels 1-4 and the test map start, play and change floors as before
-- [ ] 1.5 Music is right on every floor, and the boss cutscene still starts
+- [x] 1.4 Levels 1-4 and the test map start, play and change floors as before — 318e3c8
+- [x] 1.5 Music is right on every floor, and the boss cutscene still starts — 318e3c8
 
 ### Phase 2: Pieces and generator
 
 #### Automated
 
-- [ ] 2.1 py_compile passes on the new and changed files
-- [ ] 2.2 tools/check_floors.py passes
-- [ ] 2.3 The script fails when a piece is deliberately broken
-- [ ] 2.4 The other tools/check_*.py scripts still pass
+- [x] 2.1 py_compile passes on the new and changed files — 709031e
+- [x] 2.2 tools/check_floors.py passes — 709031e
+- [x] 2.3 The script fails when a piece is deliberately broken — 709031e
+- [x] 2.4 The other tools/check_*.py scripts still pass — 709031e
 
 #### Manual
 
-- [ ] 2.5 A few --show floors look like sensible places
-- [ ] 2.6 The old levels still load and look the same
+- [x] 2.5 A few --show floors look like sensible places — 709031e
+- [x] 2.6 The old levels still load and look the same — 709031e
 
 ### Phase 3: The six-floor run
 
 #### Automated
 
-- [ ] 3.1 py_compile passes on the changed files
-- [ ] 3.2 tools/check_floors.py passes, including spawns and run lengths 4-8
-- [ ] 3.3 tools/check_elites.py and the other checks pass
-- [ ] 3.12 tools/check_pathfinder.py passes
+- [x] 3.1 py_compile passes on the changed files — e0a928e
+- [x] 3.2 tools/check_floors.py passes, including spawns and run lengths 4-8 — e0a928e
+- [x] 3.3 tools/check_elites.py and the other checks pass — e0a928e
+- [x] 3.12 tools/check_pathfinder.py passes — e0a928e
 
 #### Manual
 
-- [ ] 3.4 A run from Floor 1 plays five different generated floors and then the boss, with the right floor names
-- [ ] 3.5 The crossbow is on floor 2 and the Necrolight on floor 4, and neither can be missed
-- [ ] 3.6 No visible glitches at doorways and corridors
-- [ ] 3.7 Monsters chase through corridors, and floors 4-5 run smoothly
-- [ ] 3.8 The skip key walks a run to the boss, and the run is then not saved
-- [ ] 3.9 Boss floor, old levels 1-3 and the test map start from the menu, and old level 1 continues to 2, 3 and the boss
-- [ ] 3.10 GENERATED_FLOORS = 4 gives four floors and then the boss, with the Necrolight on floor 4
-- [ ] 3.11 FORCED_SEED gives the same floor again
-- [ ] 3.13 Monsters still chase as before on the old levels, and arena waves and summons arrive without a stutter
+- [x] 3.4 A run from Floor 1 plays five different generated floors and then the boss, with the right floor names — e0a928e
+- [x] 3.5 The crossbow is on floor 2 and the Necrolight on floor 4, and neither can be missed — e0a928e
+- [x] 3.6 No visible glitches at doorways and corridors — e0a928e
+- [x] 3.7 Monsters chase through corridors, and floors 4-5 run smoothly — e0a928e
+- [x] 3.8 The skip key walks a run to the boss, and the run is then not saved — e0a928e
+- [x] 3.9 Boss floor, old levels 1-3 and the test map start from the menu, and old level 1 continues to 2, 3 and the boss — e0a928e
+- [x] 3.10 GENERATED_FLOORS = 4 gives four floors and then the boss, with the Necrolight on floor 4 — e0a928e
+- [x] 3.11 FORCED_SEED gives the same floor again — e0a928e
+- [x] 3.13 Monsters still chase as before on the old levels, and arena waves and summons arrive without a stutter — e0a928e
 
 ### Phase 4: Arenas from pieces
 
 #### Automated
 
-- [ ] 4.1 py_compile passes on the changed files
-- [ ] 4.2 tools/check_floors.py passes with the arena rules
-- [ ] 4.3 tools/check_arenas.py still passes for the old levels
+- [x] 4.1 py_compile passes on the changed files — 914e059
+- [x] 4.2 tools/check_floors.py passes with the arena rules — 914e059
+- [x] 4.3 tools/check_arenas.py still passes for the old levels — 914e059
 
 #### Manual
 
-- [ ] 4.4 The Necrolight room on floor 4 seals, and the weapon can be taken as the waves start
-- [ ] 4.5 Curtains stand correctly in horizontal and vertical doorways, and nothing crosses them
-- [ ] 4.6 An arena exit stays closed until cleared; a side-room arena can be skipped
-- [ ] 4.7 Arenas show up on some floors and not on others, and never on floor 1
-- [ ] 4.8 Shift+B and B still work on generated floors
+- [x] 4.4 The Necrolight room on floor 4 seals, and the weapon can be taken as the waves start — b0b2482
+- [x] 4.5 Curtains stand correctly in horizontal and vertical doorways, and nothing crosses them — b0b2482
+- [x] 4.6 An arena exit stays closed until cleared; a side-room arena can be skipped — b0b2482
+- [x] 4.7 Arenas show up on some floors and not on others, and never on floor 1 — b0b2482
+- [x] 4.8 Shift+B and B still work on generated floors — b0b2482
 
 ### Phase 5: Full piece set and wrap-up
 
 #### Automated
 
-- [ ] 5.1 tools/check_floors.py 5000 --probe 500 passes
-- [ ] 5.2 All tools/check_*.py scripts pass
-- [ ] 5.3 grep: AGENTS.md names pieces.py, floor_generator.py and check_floors.py
+- [x] 5.1 tools/check_floors.py 5000 --probe 500 passes — b0b2482
+- [x] 5.2 All tools/check_*.py scripts pass — b0b2482
+- [x] 5.3 grep: AGENTS.md names pieces.py, floor_generator.py and check_floors.py — b0b2482
 
 #### Manual
 
-- [ ] 5.4 Two full runs feel different, and repeated rooms aren't annoying
-- [ ] 5.5 Run length is acceptable (target about 25 minutes)
-- [ ] 5.6 Ammo, flasks and gold last over five floors
-- [ ] 5.7 Floors get harder from 1 to 5 without a floor that feels empty or unfair
+- [x] 5.4 Two full runs feel different, and repeated rooms aren't annoying — b0b2482
+- [x] 5.5 Run length is acceptable (target about 25 minutes) — b0b2482
+- [x] 5.6 Ammo, flasks and gold last over five floors — b0b2482
+- [x] 5.7 Floors get harder from 1 to 5 without a floor that feels empty or unfair — b0b2482

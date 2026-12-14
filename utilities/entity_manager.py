@@ -965,23 +965,19 @@ def teleport_hero(tile_index):
     hero.direct_proximity_items = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, ITEM)
     hero.direct_proximity_projectiles = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, PROJECTILE)
 
-def get_level_key():
-    for key in LEVEL_LAYOUT_DICT:
-        if level_painter.level_layout == LEVEL_LAYOUT_DICT[key]:
-            return key
-
 #Monster entities
 def generate_monsters():
-    for monster_args in LEVEL_MONSTERS_DICT[get_level_key()]:
+    for monster_args in level_painter.current_floor.monsters:
         generate_monster(monster_args[0],monster_args[1],monster_args[2])
 
-#Randomized monsters and loot (floors listed in LEVEL_SPAWN_TABLE); runs after the fixed items and list monsters are placed
+#Randomized monsters and loot (floors with a spawn table); runs after the fixed items and list monsters are placed
 def generate_random_spawns():
-    level_key = get_level_key()
-    if level_key not in LEVEL_SPAWN_TABLE:
+    floor = level_painter.current_floor
+    if floor.spawn_table is None:
         return
 
-    seed = spawn_planner.FORCED_SEED if spawn_planner.FORCED_SEED is not None else spawn_planner.new_seed()
+    if floor.seed is None:
+        floor.seed = spawn_planner.FORCED_SEED if spawn_planner.FORCED_SEED is not None else spawn_planner.new_seed()
     taken_tiles = {tuple(hero.tile_index)}
     for row_index, row in enumerate(all_entity_matrix):
         for col_index, entities in enumerate(row):
@@ -989,9 +985,9 @@ def generate_random_spawns():
                 taken_tiles.add((row_index, col_index))
 
     depth = run_state.floor_index + 1  #elite chance and tiers grow with depth (utilities/elites.py)
-    layout = level_painter.level_layout
-    floor_arenas = [(arena, arenas.room_cells(layout, arena), arenas.gate_cells(arena)) for arena in LEVEL_ARENAS.get(level_key, [])]
-    plan = spawn_planner.plan_floor(layout, LEVEL_SPAWN_TABLE[level_key], taken_tiles, random.Random(seed), depth, floor_arenas)
+    layout = floor.layout
+    floor_arenas = [(arena, arenas.room_cells(layout, arena), arenas.gate_cells(arena)) for arena in floor.arenas]
+    plan = spawn_planner.plan_floor(layout, floor.spawn_table, taken_tiles, random.Random(floor.seed), depth, floor_arenas)
     arena_plans = [(*floor_arena, waves) for floor_arena, waves in zip(floor_arenas, plan["arena_waves"])]
     arena_manager.setup_floor(arena_plans)
     for tile_index, monster_type, facing_dir, elite in plan["monsters"]:
@@ -1007,7 +1003,7 @@ def generate_random_spawns():
         item_counts[item_name] = item_counts.get(item_name, 0) + 1
     monster_text = ", ".join(f"{count} {name}" for name, count in monster_counts.items())
     item_text = ", ".join(f"{count} {name}" for name, count in item_counts.items())
-    print(f"[spawns] {level_key} seed={seed}: {len(plan['monsters'])} monsters ({monster_text}) in {len(plan['anchors'])} packs; items: {item_text}")
+    print(f"[spawns] {floor.key} seed={floor.seed}: {len(plan['monsters'])} monsters ({monster_text}) in {len(plan['anchors'])} packs; items: {item_text}")
     elite_text = ", ".join(elite.describe(monster_type) for _, monster_type, _, elite in plan["monsters"] if elite)
     print(f"[spawns] elites: {elite_text or 'none'}")
     for arena, room, _, waves in arena_plans:
@@ -1084,7 +1080,7 @@ def remove_monster_from_the_game(monster):
 
 #Item entities
 def generate_items():
-    for item_args in LEVEL_ITEMS_DICT[get_level_key()]:
+    for item_args in level_painter.current_floor.items:
         generate_item(item_args[0], item_args[1])
 
 def generate_item(tile_index, item_name):
@@ -1252,6 +1248,13 @@ def use_consumable_of(name):
     if can_use_selected_consumable():
         use_consumable_item()
 
+def fill_ruby_pedestal(pedestal):
+    """The lich eye is placed: the full pedestal (ruby sprite and its red light) takes the empty one's place."""
+    usable_objects.remove(pedestal)
+    remove_item_from_the_map(pedestal)
+    put_item_in_matrices_and_lists(Item(pedestal.tile_index, RUBY_PEDESTAL_FULL))
+    hero.direct_proximity_items = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, ITEM)
+
 def use_puzzle():
     puzzle_object = None
 
@@ -1266,7 +1269,7 @@ def use_puzzle():
                 puzzle_key = item
         
         if puzzle_key:
-            #Change puzzle object status and image / texture_no
+            fill_ruby_pedestal(puzzle_object)
             sound_player.puzzle_solved_sound.play()
             menu.game_won = True
         else:

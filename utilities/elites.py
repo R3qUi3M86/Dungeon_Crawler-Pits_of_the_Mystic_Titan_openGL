@@ -108,24 +108,22 @@ PRESETS = [("Brute", ETTIN, 1, [(SWIFT, 1)]),
 PRESET_NAMES = [preset[0] for preset in PRESETS]
 PRESET_CHANCE = 0.4
 
-#Depth -> elites. Floors are 1-based (run_state.floor_index + 1). Compressed so today's 4-floor run meets every family
-#and one champion; S-07 (endless floors) can stretch these two functions.
+#Depth -> elites. Floors are 1-based (run_state.floor_index + 1). Spread over the five generated floors; the old levels
+#share the curve.
 CHAMPION_TIER = 7
-MAX_CHAMPIONS_PER_FLOOR = 1
+FLOOR_TIER_RANGES = ((1, 2), (2, 3), (3, 5), (4, 7), (6, 9))  #floors 1-5; deeper floors use the last entry
+
+def floor_max_champions(depth):
+    """Champions (T7+) a floor may hold, its packs and arena waves together; a further one is lowered to T6."""
+    return 3 if depth >= 5 else 1
 
 def floor_elite_chance(depth):
     """Chance that a pack has one elite member: 15% on floor 1, +10% per floor, at most 50%."""
     return min(0.15 + 0.10 * (depth - 1), 0.5)
 
 def floor_tier_range(depth):
-    """(min, max) elite tier on a floor: (1, 2), (2, 4), (4, 7), then +2 per floor, capped at T9."""
-    if depth <= 1:
-        return 1, 2
-    if depth == 2:
-        return 2, 4
-    low = min(4 + 2 * (depth - 3), MAX_TIER)
-    high = min(7 + 2 * (depth - 3), MAX_TIER)
-    return low, high
+    """(min, max) elite tier on a floor."""
+    return FLOOR_TIER_RANGES[min(max(depth, 1), len(FLOOR_TIER_RANGES)) - 1]
 
 def boss_summon_tier_range(phase):
     """(min, max) tier of an elite Iron Lich summon in boss phase 1, 2 or 3."""

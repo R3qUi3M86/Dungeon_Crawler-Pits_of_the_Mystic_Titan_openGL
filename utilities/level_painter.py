@@ -6,11 +6,12 @@ from entities.level.level import *
 from entities.level.tile import Tile
 from images.level.cave_images import empty_tile_image
 from utilities import entity_manager
+from utilities import pathfinder
 from utilities.constants import *
 
 TILE_SIZE = 48,48
-levels = [level_01_map, level_02_map, level_03_map, level_04_map]
-level_layout = None
+current_floor = None  #utilities/floors.py Floor being played; set it with set_floor
+level_layout = None   #its layout
 pathfinding_matrix = []
 pathfinding_flying_matrix = []
 level_surface = None
@@ -21,6 +22,14 @@ cutscene_tile_indices = None
 cutscene_place_index = None
 level_x_size = None
 level_y_size = None
+
+def set_floor(floor):
+    """Before entity_manager.initialize_game(), which builds the matrices from the layout."""
+    global current_floor
+    global level_layout
+
+    current_floor = floor
+    level_layout = floor.layout
 
 def set_player_tile_index():
     global player_starting_tile
@@ -175,6 +184,7 @@ def generate_pathfinding_matrix(impassable_tiles_type):
     global pathfinding_matrix
     global pathfinding_flying_matrix
 
+    pathfinder.drop_grids()  #they belong to the old matrices
     if impassable_tiles_type == IMPASSABLE_TILES:
         pathfinding_matrix = []
     elif impassable_tiles_type == WALL_LIKE:

@@ -42,6 +42,25 @@ def check_bad_data():
         if not arenas.validate(layout, arena, start):
             fail(f"validate missed {text}")
 
+def check_enclosed():
+    """enclosed_cells holds a pool inside the gates, and validate notices liquid that leads around a gate."""
+    rows = ["XXXXXXXXXXXXXXXXXX",
+            "X       XX       X",
+            "X       XX       X",
+            "X  ~~   XX       X",
+            "X  ~~            X",
+            "X       XX       X",
+            "X       XX       X",
+            "X       XX       X",
+            "XXXXXXXXXXXXXXXXXX"]
+    arena = {"name": "test", "seed": (5, 5), "reward": (5, 5), "gates": [[(4, 8)]], "waves": 1, "wave_bonus": 0}
+    room, inside = arenas.room_cells(rows, arena), arenas.enclosed_cells(rows, arena)
+    if inside - room != {(3, 3), (3, 4), (4, 3), (4, 4)} or not room <= inside or arenas.validate(rows, arena, (4, 15)):
+        fail("a pool inside the gates isn't part of the arena")
+    rows[6] = "X       ~~       X"
+    if (4, 15) in arenas.room_cells(rows, arena) or not arenas.validate(rows, arena, (4, 15)):
+        fail("validate missed liquid leading around a gate")
+
 def check_trigger(key, arena, room):
     gates = arenas.gate_cells(arena)
     for row, col in gates:
@@ -51,54 +70,58 @@ def check_trigger(key, arena, room):
     if not any(arenas.hero_triggers(tile, room, arena) for tile in room):
         fail(f"{key} {arena['name']}: never triggers")
 
-def check_plans(key, layout, table, taken, floor_arenas, seeds):
-    """The planner over many seeds: empty rooms, clear gates, wave sizes, the champion cap and the floor budget."""
-    depth = FLOOR_DEPTHS[key]
+def check_plan(where, layout, table, taken, floor_arenas, seed, depth):
+    """One seed of the planner: empty rooms, clear gates, wave sizes, the champion cap and the floor budget. Returns the
+    monsters outside, the wave members and the elites among those."""
     monster_tiles = set().union(*(room | gates for _, room, gates in floor_arenas))
     item_tiles = set().union(*(gates for _, _, gates in floor_arenas))
+    plan = sp.plan_floor(layout, table, taken, random.Random(seed), depth, floor_arenas)
+    if plan["warnings"]:
+        fail(f"{where}: " + "; ".join(plan["warnings"]))
+    if plan != sp.plan_floor(layout, table, taken, random.Random(seed), depth, floor_arenas):
+        fail(f"{where}: the same seed gave a different result")
+    for tile, name, _, _ in plan["monsters"]:
+        if tile in monster_tiles:
+            fail(f"{where}: {name} at {tile} is in an arena")
+    for tile, name in plan["items"]:
+        if tile in item_tiles:
+            fail(f"{where}: {name} at {tile} is on a gate")
+
+    if len(plan["arena_waves"]) != len(floor_arenas):
+        fail(f"{where}: {len(plan['arena_waves'])} wave plans for {len(floor_arenas)} arenas")
+    members = []
+    budget = len(plan["monsters"])
+    for (arena, _, _), waves in zip(floor_arenas, plan["arena_waves"]):
+        if len(waves) != arena["waves"]:
+            fail(f"{where}: {len(waves)} waves in {arena['name']}, not {arena['waves']}")
+        low, high = table["pack_size"]
+        mult = arena.get("wave_mult", 1)
+        budget += sum(len(wave) for wave in waves) // mult
+        for index, wave in enumerate(waves):
+            base = len(wave) // mult - arena["wave_bonus"] - index
+            if not low <= base <= high or len(wave) != len(waves[0]) + index * mult:
+                fail(f"{where}: wave {index} of {arena['name']} has {len(wave)} members")
+            if sum(1 for _, elite in wave if elite) > 1:
+                fail(f"{where}: wave {index} of {arena['name']} has more than one elite")
+            if any(name not in table["monster_types"] for name, _ in wave):
+                fail(f"{where}: unknown monster type in {arena['name']}")
+            members += wave
+
+    champions = arenas.count_champions(members) + arenas.count_champions([(name, elite) for _, name, _, elite in plan["monsters"]])
+    if champions > elites.floor_max_champions(depth):
+        fail(f"{where}: {champions} champions on one floor")
+    if not table["monsters"][0] <= budget <= table["monsters"][1]:
+        fail(f"{where}: {budget} monsters with the arenas (without wave_mult), outside {table['monsters']}")
+    return len(plan["monsters"]), len(members), sum(1 for _, elite in members if elite)
+
+def check_plans(key, layout, table, taken, floor_arenas, seeds):
+    """The planner over many seeds."""
     outside_total = arena_total = elite_total = 0
     for seed in range(seeds):
-        where = f"{key} seed={seed}"
-        plan = sp.plan_floor(layout, table, taken, random.Random(seed), depth, floor_arenas)
-        if plan["warnings"]:
-            fail(f"{where}: " + "; ".join(plan["warnings"]))
-        if plan != sp.plan_floor(layout, table, taken, random.Random(seed), depth, floor_arenas):
-            fail(f"{where}: the same seed gave a different result")
-        for tile, name, _, _ in plan["monsters"]:
-            if tile in monster_tiles:
-                fail(f"{where}: {name} at {tile} is in an arena")
-        for tile, name in plan["items"]:
-            if tile in item_tiles:
-                fail(f"{where}: {name} at {tile} is on a gate")
-
-        if len(plan["arena_waves"]) != len(floor_arenas):
-            fail(f"{where}: {len(plan['arena_waves'])} wave plans for {len(floor_arenas)} arenas")
-        members = []
-        budget = len(plan["monsters"])
-        for (arena, _, _), waves in zip(floor_arenas, plan["arena_waves"]):
-            if len(waves) != arena["waves"]:
-                fail(f"{where}: {len(waves)} waves in {arena['name']}, not {arena['waves']}")
-            low, high = table["pack_size"]
-            mult = arena.get("wave_mult", 1)
-            budget += sum(len(wave) for wave in waves) // mult
-            for index, wave in enumerate(waves):
-                base = len(wave) // mult - arena["wave_bonus"] - index
-                if not low <= base <= high or len(wave) != len(waves[0]) + index * mult:
-                    fail(f"{where}: wave {index} of {arena['name']} has {len(wave)} members")
-                if sum(1 for _, elite in wave if elite) > 1:
-                    fail(f"{where}: wave {index} of {arena['name']} has more than one elite")
-                if any(name not in table["monster_types"] for name, _ in wave):
-                    fail(f"{where}: unknown monster type in {arena['name']}")
-                members += wave
-
-        champions = arenas.count_champions(members) + arenas.count_champions([(name, elite) for _, name, _, elite in plan["monsters"]])
-        if champions > elites.MAX_CHAMPIONS_PER_FLOOR:
-            fail(f"{where}: {champions} champions on one floor")
-        if not table["monsters"][0] <= budget <= table["monsters"][1]:
-            fail(f"{where}: {budget} monsters with the arenas (without wave_mult), outside {table['monsters']}")
-        outside_total += len(plan["monsters"])
-        arena_total += len(members)
-        elite_total += sum(1 for _, elite in members if elite)
+        outside, members, member_elites = check_plan(f"{key} seed={seed}", layout, table, taken, floor_arenas, seed, FLOOR_DEPTHS[key])
+        outside_total += outside
+        arena_total += members
+        elite_total += member_elites
     print(f"OK   {key}: {seeds} seeds; avg {outside_total / seeds:.1f} monsters outside + {arena_total / seeds:.1f} in arenas "
           f"({elite_total / seeds:.2f} elites)")
 
@@ -158,6 +181,7 @@ def check_reward():
 def main():
     seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
     check_bad_data()
+    check_enclosed()
     check_reward()
     for key, level_arenas in LEVEL_ARENAS.items():
         layout = LEVEL_LAYOUT_DICT[key]

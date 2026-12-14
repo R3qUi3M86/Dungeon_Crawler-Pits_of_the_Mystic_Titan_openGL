@@ -10,6 +10,7 @@ from utilities.constants import *
 from utilities import arenas
 from utilities import entity_manager
 from utilities import level_painter
+from utilities import pathfinder
 from utilities import t_ctrl
 from utilities import util
 from utilities import run_state
@@ -32,7 +33,8 @@ class Arena:
     def __init__(self, data, room, gates, waves):
         self.name = data["name"]
         self.data = data
-        self.room = room            #set of (row, col)
+        self.room = room            #set of (row, col): the floor cells
+        self.inside = arenas.enclosed_cells(level_painter.level_layout, data)  #the room with its liquid and pits (flyers)
         self.gates = gates          #set of (row, col)
         self.waves = waves          #[[(monster name, elite or None)] per wave]
         self.spawn_cells = arenas.spawn_cells(level_painter.level_layout, room, data)
@@ -104,12 +106,12 @@ def tile_allowed_for(monster, tile_index):
     """May the monster blink (or summon) onto the tile? Never onto the field, nor to the other side of it."""
     if sealed_arena is None:
         return True
-    return tile_index not in sealed_arena.gates and (tile_index in sealed_arena.room) == holds(monster)
+    return tile_index not in sealed_arena.gates and (tile_index in sealed_arena.inside) == holds(monster)
 
 def on_monster_summoned(monster):
     """entity_manager.summon_new_monster: whatever arrives in the sealed room (a wave, a member's summon, the elite debug
     key) has to die too. A member only summons inside the room, see tile_allowed_for."""
-    if sealed_arena is not None and tuple(monster.tile_index) in sealed_arena.room:
+    if sealed_arena is not None and tuple(monster.tile_index) in sealed_arena.inside:
         sealed_arena.members.add(monster)
 
 def active_fields():
@@ -206,7 +208,7 @@ def seal(arena):
     global sealed_arena
     #chasers in the room or in a doorway are locked in
     arena.members = {monster for monster in entity_manager.all_monsters
-                     if is_alive(monster) and (tuple(monster.tile_index) in arena.room or tuple(monster.tile_index) in arena.gates)}
+                     if is_alive(monster) and (tuple(monster.tile_index) in arena.inside or tuple(monster.tile_index) in arena.gates)}
     for monster in arena.members:
         if tuple(monster.tile_index) in arena.gates:
             tile = arenas.shove_target(arena.room, arena.gates, blocked_tiles(arena), tuple(monster.tile_index))
@@ -261,14 +263,8 @@ def drop_reward(arena):
     print(f"[arenas] {arena.name} reward: " + ", ".join(f"{quantity or 1} {name}" for name, quantity in items), flush=True)
 
 def update_monster_grids(tiles):
-    """Every monster's pathfinder copied the matrix when it was built: bring the changed cells up to date. The weight
-    too: a monster summoned while the gates were closed copied 0, and A* multiplies the step cost by it."""
-    for monster in entity_manager.all_monsters:
-        pathfinder = monster.monster_ai.pathfinder
-        for row, col in tiles:
-            node = pathfinder.grid.node(col, row)
-            node.weight = pathfinder.matrix[row][col]
-            node.walkable = pathfinder.matrix[row][col] == 1
+    """The monsters search two grids built from the pathfinding matrices: bring the changed cells up to date."""
+    pathfinder.update_grids(tiles)
 
 #Waves
 def blocked_tiles(arena):

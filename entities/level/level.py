@@ -296,6 +296,25 @@ LEVEL_SPAWN_TABLE = {
                "items": {QUARTZ_FLASK: (4, 6), EMERALD_CROSSBOW_QUIVER: (1, 2), NECRO_LARGE_AMMO: (1, 2), NECRO_SMALL_AMMO: (4, 7)},
                "wall_items": {VASE: (16, 22)}}}
 
+#The generated floors (utilities/floor_generator.py): one row per depth, deeper floors use the last one
+GENERATED_SPAWN_TABLE = [
+    {"monsters": (8, 12), "monster_types": {ETTIN: 1.0}, "pack_size": (1, 3),
+     "items": {QUARTZ_FLASK: (1, 3), EMERALD_CROSSBOW_BOLTS: (0, 2)},
+     "wall_items": {VASE: (8, 12)}},
+    {"monsters": (22, 28), "monster_types": {ETTIN: 0.72, DARK_BISHOP: 0.28}, "pack_size": (2, 4),
+     "items": {QUARTZ_FLASK: (5, 8), EMERALD_CROSSBOW_BOLTS: (6, 9), EMERALD_CROSSBOW_QUIVER: (1, 2)},
+     "wall_items": {VASE: (18, 26)}},
+    {"monsters": (41, 49), "monster_types": {ETTIN: 0.68, DARK_BISHOP: 0.32}, "pack_size": (2, 4),
+     "items": {QUARTZ_FLASK: (4, 6), EMERALD_CROSSBOW_BOLTS: (5, 8), EMERALD_CROSSBOW_QUIVER: (1, 2)},
+     "wall_items": {VASE: (18, 26)}},
+    {"monsters": (54, 66), "monster_types": {ETTIN: 0.63, DARK_BISHOP: 0.37}, "pack_size": (2, 5),
+     "items": {QUARTZ_FLASK: (4, 6), EMERALD_CROSSBOW_BOLTS: (2, 4), EMERALD_CROSSBOW_QUIVER: (1, 2), NECRO_LARGE_AMMO: (1, 2), NECRO_SMALL_AMMO: (4, 7)},
+     "wall_items": {VASE: (16, 22)}},
+    {"monsters": (68, 82), "monster_types": {ETTIN: 0.60, DARK_BISHOP: 0.40}, "pack_size": (2, 5),
+     "items": {QUARTZ_FLASK: (5, 7), EMERALD_CROSSBOW_BOLTS: (2, 4), EMERALD_CROSSBOW_QUIVER: (1, 2), NECRO_LARGE_AMMO: (1, 2), NECRO_SMALL_AMMO: (6, 9)},
+     "wall_items": {VASE: (16, 22)}}]
+WEAPON_FLOORS = {EMERALD_CROSSBOW: 2, NECROLIGHT: 4}  #weapon -> the generated floor it lies on
+
 #Arena rooms: seal behind the hero until every monster inside is dead (utilities/arenas.py, checked by tools/check_arenas.py).
 #Tiles are (row, col). seed: any room cell (the room is the floor reachable from it with the gates closed); reward: the cell
 #the clear loot drops on; gates: straight runs of doorway cells. Wave k (from 0) has a pack_size roll + wave_bonus + k

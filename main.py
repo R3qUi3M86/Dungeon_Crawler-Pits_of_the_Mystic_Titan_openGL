@@ -30,6 +30,7 @@ from utilities import entity_manager
 from utilities.gui_manager import GuiManager
 from utilities import collision_manager
 from utilities import level_painter
+from utilities import floors
 from utilities import util
 from utilities import fade_overlay
 from utilities import menu
@@ -337,6 +338,8 @@ def check_keyboard_events():
                 cycle_debug_elite(backwards=bool(event.mod & pygame.KMOD_SHIFT))
             elif event.key == pygame.K_b:
                 debug_arena(go_to=bool(event.mod & pygame.KMOD_SHIFT))
+            elif event.key == pygame.K_n:
+                debug_skip_floor()
             elif event.key == pygame.K_ESCAPE:
                 entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
                 menu.menu()
@@ -573,6 +576,14 @@ def debug_arena(go_to=False):
     else:
         arena_manager.debug_kill_members()
 
+def debug_skip_floor():
+    """N: leave the floor as if through its exit (fade, card, shop, next floor). The run is no longer ranked."""
+    if not entity_manager.hero.is_living or cutscene_manager.playing_cutscene or not run_state.has_next_floor():
+        return
+    run_state.debug_skipped = True
+    collision_manager.moving_to_next_level = True
+    print(f"[debug] {run_state.floor_label()} skipped, this run won't be saved", flush=True)
+
 def free_tile_next_to_hero():
     """A passable tile around the hero (not its own), with no blocking item or living monster, nearest to it first."""
     hero = entity_manager.hero
@@ -691,6 +702,12 @@ def draw_gui():
     cursor.cursor.cursor_w.draw_object(9999)
 
 #Game initialization
+def enter_floor():
+    """Make the run's current floor the one being played; entity_manager.initialize_game() builds it."""
+    floor = floors.build_floor()
+    level_painter.set_floor(floor)
+    play_music(floor.music)
+
 def start_new_game():
     global game_won_delay
     global gui_manager
@@ -708,12 +725,7 @@ def start_new_game():
     feedback.reset()
     entity_manager.create_new_player()
     run_state.start_run(run_state.TEST_MAP if SMOKE_FRAMES else run_state.selected_start)  #smoke run uses the test map showcase
-    if run_state.floor_index < 0:
-        level_painter.level_layout = level_painter.test_map
-        play_music(0)
-    else:
-        level_painter.level_layout = level_painter.levels[run_state.floor_index]
-        play_music(run_state.floor_index)
+    enter_floor()
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
@@ -732,9 +744,7 @@ def start_next_level():
     entity_manager.clear_all_lists()
     feedback.reset()
     run_state.floor_cleared()
-    next_level_index = run_state.floor_index
-    level_painter.level_layout = level_painter.levels[next_level_index]
-    play_music(next_level_index)
+    enter_floor()
     entity_manager.initialize_game()
     if gui_manager:
         gui_manager.clear_elite_labels()
@@ -784,7 +794,7 @@ def main_game_loop():
         pygame.display.flip()
         if SMOKE_FRAMES:
             check_smoke_run(time.perf_counter() - frame_start)
-        if entity_manager.hero.tile_index in level_painter.cutscene_tile_indices and level_painter.level_layout is level_painter.level_04_map and not cutscene_manager.playing_cutscene:
+        if entity_manager.hero.tile_index in level_painter.cutscene_tile_indices and level_painter.current_floor.is_boss_floor and not cutscene_manager.playing_cutscene:
             cutscene_manager.playing_cutscene = True
             level_painter.cutscene_tile_indices = []
 
