@@ -28,6 +28,7 @@ from utilities.constants import EMERALD_CROSSBOW, NECROLIGHT, WALL_TORCH
 DEPTHS = (1, 2, 3, 4, 5)
 ARENA_SHARES = {1: 0, 4: 1}   #share of the floors with an arena; every other depth: fg.ARENA_CHANCE...
 ARENA_SHARE_TOLERANCE = 0.05   #...give or take this (more with few seeds)
+FLOOR_TILES = {1: (500, 900), 5: (1200, 1900)}  #average floor tiles at a depth (checked from 200 seeds on)
 RUN_LENGTHS = range(4, 9)     #values of run_state.GENERATED_FLOORS that must work
 RUNS_PER_LENGTH = 40
 LAVA_DEPTH = 3
@@ -202,6 +203,11 @@ def check_pieces():
         problems = piece_problems(piece)
         if problems:
             fail(f"piece '{piece['name']}': " + "; ".join(problems[:5]))
+    for depth in DEPTHS:
+        allowed = sum(1 for piece in pieces.PIECES if piece["role"] == pieces.PLAIN_ROOM and "arena" not in piece and piece.get("min_depth", 1) <= depth)
+        needed = fg.by_depth(fg.ROOMS_PER_FLOOR, depth) - 2 - (1 if floors.weapon_on_floor(depth) else 0)
+        if allowed < needed:
+            fail(f"depth {depth} needs {needed} ordinary rooms, only {allowed} are allowed there")
     roles = ", ".join(f"{sum(1 for piece in pieces.PIECES if piece['role'] == role)} {role}"
                       for role in (pieces.ENTRANCE_ROOM, pieces.EXIT_ROOM, pieces.PLAIN_ROOM, pieces.WEAPON_ROOM))
     print(f"OK   {len(names)} pieces ({roles})")
@@ -468,6 +474,9 @@ def check_floors(seeds, probes):
         tolerance = max(ARENA_SHARE_TOLERANCE, 2 / seeds**0.5) if 0 < share < 1 else 0
         if abs(average["arenas"] - share) > tolerance:
             fail(f"depth {depth}: {100 * average['arenas']:.0f}% of the floors have an arena, not {100 * share:.0f}%")
+        low, high = FLOOR_TILES.get(depth, (0, average["floor"]))
+        if seeds >= 200 and not low <= average["floor"] <= high:
+            fail(f"depth {depth}: {average['floor']:.0f} floor tiles on average, outside {low}-{high}")
         print(f"OK   depth {depth}: {seeds} floors, {min(seeds, probes)} drawn; avg {average['rows']:.0f} x {average['cols']:.0f}, "
               f"{average['floor']:.0f} floor tiles, {average['rooms']:.0f} rooms ({average['side']:.1f} side), {100 * average['arenas']:.0f}% with an arena, "
               f"{average['attempts']:.2f} attempts (most {most_attempts})", flush=True)

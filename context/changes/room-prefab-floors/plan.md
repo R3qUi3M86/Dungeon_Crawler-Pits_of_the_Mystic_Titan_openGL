@@ -596,29 +596,29 @@ None. The user does all testing in the game; the implementer doesn't launch it.
 
 #### Automated
 
-- [x] 4.1 py_compile passes on the changed files
-- [x] 4.2 tools/check_floors.py passes with the arena rules
-- [x] 4.3 tools/check_arenas.py still passes for the old levels
+- [x] 4.1 py_compile passes on the changed files — 914e059
+- [x] 4.2 tools/check_floors.py passes with the arena rules — 914e059
+- [x] 4.3 tools/check_arenas.py still passes for the old levels — 914e059
 
 #### Manual
 
-- [ ] 4.4 The Necrolight room on floor 4 seals, and the weapon can be taken as the waves start
-- [ ] 4.5 Curtains stand correctly in horizontal and vertical doorways, and nothing crosses them
-- [ ] 4.6 An arena exit stays closed until cleared; a side-room arena can be skipped
-- [ ] 4.7 Arenas show up on some floors and not on others, and never on floor 1
-- [ ] 4.8 Shift+B and B still work on generated floors
+- [x] 4.4 The Necrolight room on floor 4 seals, and the weapon can be taken as the waves start
+- [x] 4.5 Curtains stand correctly in horizontal and vertical doorways, and nothing crosses them
+- [x] 4.6 An arena exit stays closed until cleared; a side-room arena can be skipped
+- [x] 4.7 Arenas show up on some floors and not on others, and never on floor 1
+- [x] 4.8 Shift+B and B still work on generated floors
 
 ### Phase 5: Full piece set and wrap-up
 
 #### Automated
 
-- [ ] 5.1 tools/check_floors.py 5000 --probe 500 passes
-- [ ] 5.2 All tools/check_*.py scripts pass
-- [ ] 5.3 grep: AGENTS.md names pieces.py, floor_generator.py and check_floors.py
+- [x] 5.1 tools/check_floors.py 5000 --probe 500 passes
+- [x] 5.2 All tools/check_*.py scripts pass
+- [x] 5.3 grep: AGENTS.md names pieces.py, floor_generator.py and check_floors.py
 
 #### Manual
 
-- [ ] 5.4 Two full runs feel different, and repeated rooms aren't annoying
-- [ ] 5.5 Run length is acceptable (target about 25 minutes)
-- [ ] 5.6 Ammo, flasks and gold last over five floors
-- [ ] 5.7 Floors get harder from 1 to 5 without a floor that feels empty or unfair
+- [x] 5.4 Two full runs feel different, and repeated rooms aren't annoying
+- [x] 5.5 Run length is acceptable (target about 25 minutes)
+- [x] 5.6 Ammo, flasks and gold last over five floors
+- [x] 5.7 Floors get harder from 1 to 5 without a floor that feels empty or unfair

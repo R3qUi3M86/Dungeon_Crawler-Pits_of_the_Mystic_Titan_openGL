@@ -191,9 +191,9 @@ What's already in place in the codebase as of `2026-12-03` (auto-researched + us
 - **Blockers:** —
 - **Unknowns:**
   - ~~Run structure: how many floors per run, and where do the handcrafted maps go?~~ — **Answered 2026-12-13:** six floors, five generated and then the handcrafted boss floor. Levels 1-3 are retired: first kept as unranked legacy maps in the start-map menu, deleted once the generated floors have proven themselves.
-  - Which generated floors hold the crossbow and the Necrolight, which today lie only on levels 2 and 3? Proposal: the crossbow on floor 2, the Necrolight on floor 3 or 4 behind an arena. — Owner: user. Block: no.
-  - Can the wall/floor sprite picker (`tile.py`) handle the joints between room pieces without visual glitches? — Owner: TBD (research in `/10x-plan`). Block: no.
-  - Monster depth scaling: the linear upgrade cards (Vitality, Keen edge, Heavy bolts, Grave power; from floor-upgrade-choice) stack without a cap, so endless floors need monsters that keep up. Starting proposal: monster HP about +10% per depth in `Monster.__init__`, damage via `base_damage` (fractional). — Owner: user. Block: no.
+  - ~~Which generated floors hold the crossbow and the Necrolight, which today lie only on levels 2 and 3?~~ — **Answered 2026-12-14:** the crossbow on floor 2, the Necrolight on floor 4 inside an arena, both in rooms that can't be bypassed.
+  - ~~Can the wall/floor sprite picker (`tile.py`) handle the joints between room pieces without visual glitches?~~ — **Answered 2026-12-14:** yes for joints of wall and floor. Only some liquid shapes against wall corners have no sprite; `tools/check_floors.py` finds them in the pieces.
+  - ~~Monster depth scaling~~ — **Moved 2026-12-14** to the change `monster-balancing`, so the numbers are tuned once, on real floors. The question: the linear upgrade cards (Vitality, Keen edge, Heavy bolts, Grave power; from floor-upgrade-choice) stack without a cap, so endless floors need monsters that keep up. Starting proposal: monster HP about +10% per depth in `Monster.__init__`, damage via `base_damage` (fractional). — Owner: user. Block: no.
 - **Risk:** The biggest and riskiest slice, sequenced last so play-testing of the cheaper slices first shows whether endless floors are needed. It reuses S-02's placement rules and S-01's floor-by-floor run flow. Arenas (S-06) carry over: a room piece can hold `LEVEL_ARENAS`-shaped data (a seed cell, a reward cell and straight gates across its doorways), and `arenas.validate` checks it on the assembled floor.
 - **Status:** in-progress
 

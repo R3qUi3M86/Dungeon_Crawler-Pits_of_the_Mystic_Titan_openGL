@@ -15,13 +15,19 @@ Keep changes small and match the existing style unless asked to refactor.
 Gameplay: WSAD to move, the mouse to aim, LMB to attack, RMB for the weapon's alternative attack (sword: dash;
 crossbow: hold to charge a piercing shot; necrolight: black hole), 1/2/3 to switch weapon, SPACE to use the
 selected consumable (mouse wheel cycles the owned types; H / Q / E / R select and use flask / thunder stone / ward stone /
-invisibility elixir), F to use a puzzle object (e.g. a ruby pedestal), ESC for the menu. Arena rooms (level 2 exit room, level 3
-Necrolight shrine) seal behind the hero until every wave inside is dead, then drop loot. Debug keys: TAB toggles
+invisibility elixir), F to use a puzzle object (e.g. a ruby pedestal), ESC for the menu. Arena rooms (on generated floors
+2-5, always the Necrolight's room on floor 4; also the old level 2 exit room and old level 3 shrine) seal behind the hero until every
+wave inside is dead, then drop loot. Debug keys: TAB toggles
 the wall-hiding mode, P resurrects the player, L toggles lighting, J toggles shadows, I prints render stats, K toggles the run-stats test build (debug modifiers on hero/weapon/alt stats), U opens the floor upgrade screen mid-floor (stack cards for testing), O opens the gold shop mid-floor with 500 extra gold
 to the console, G spawns an elite next to the hero (Ettin and Dark Bishop in turn), T cycles its tier T1-T9 and Shift+T
 cycles a forced affix or preset (both print to the console), B kills everything in the sealed arena, Shift+B jumps to the nearest
-arena not entered yet (both print to the console). There are four levels plus a boss (Iron Lich) with an
-entry cutscene on level 4.
+arena not entered yet (both print to the console), N skips to the next floor through the normal exit (card, shop; the run is then
+not saved).
+
+A run is six floors: five generated ones (`run_state.GENERATED_FLOORS`, at least 4), then the handmade boss floor (Iron Lich, with an
+entry cutscene). The crossbow lies on floor 2 and the Necrolight on floor 4 (`WEAPON_FLOORS`), in rooms that can't be bypassed. The
+start menu also offers the boss floor, the old handmade levels 1-3 and the test map as unranked practice. Every floor prints a
+`[floor] ... seed=...` line; set `spawn_planner.FORCED_SEED` to that seed to get the floor again at the same depth.
 
 ## Running it
 
@@ -39,7 +45,8 @@ entry cutscene on level 4.
     `main.py`).
 - Window: 1280x720, OpenGL context created in `settings.py` at import time (importing almost any module
   opens the window, because `settings` is imported everywhere).
-- `main.py:start_new_game` currently loads `level_painter.test_map` (a debug map), not `levels[0]`.
+- `main.py:enter_floor` loads the run's current floor (`floors.build_floor`, see "Generated floors"). Only the smoke run
+  (`PITS_SMOKE=<frames>`) starts on the test map.
 
 ## Layout
 
@@ -54,7 +61,9 @@ entities/               Game objects (all subclass pygame.sprite.Sprite, carry G
   items/item.py           Pickables + decor (torches, vases, pedestals, corpses...)
   projectiles/            Projectiles (bolts, necro balls, magic missiles, spike balls, whirlwind, red orb)
   effect.py               Visual effects (blood, explosions...)
-  level/level.py          ASCII level maps + per-level item/monster spawn lists (test_map, level_01..04)
+  level/level.py          ASCII level maps + per-level item/monster spawn lists (test_map, level_01..04), and the spawn table and
+                          weapon floors of the generated floors
+  level/pieces.py         ASCII room pieces the generated floors are built from
   level/tile.py           Tile logic: picks a wall/floor/lava sprite from neighbours (large, rule-heavy)
   colliders/collider.py   Mask-based colliders (pygame masks)
   cursor.py               Custom mouse cursor
@@ -62,6 +71,10 @@ entities/               Game objects (all subclass pygame.sprite.Sprite, carry G
 utilities/              "Managers" (modules used as singletons via module globals)
   entity_manager.py       Core world state: entity lists, far-proximity matrices (only objects near the
                           player are updated/rendered), spawning, per-frame update -> instance buffers
+  run_state.py            The current run: its sequence of floors, depth, kills, gold, time; is it ranked
+  floors.py               The Floor object (layout, items, spawn table, arenas, music, seed) and build_floor for the current one;
+                          level_painter.current_floor is the floor being played
+  floor_generator.py      Builds a floor from room pieces (pure logic, checked headlessly by tools/check_floors.py)
   level_painter.py        Builds the level from the ASCII map, pathfinding matrices
   collision_manager.py    All collision resolution (player/monster/projectile/item vs level and each other)
   combat_manager.py       Damage
@@ -74,7 +87,8 @@ utilities/              "Managers" (modules used as singletons via module global
                           characters, projectiles, sight, blinks and pathfinding without touching a tile
   run_stats.py            Run stats: base values + source-tagged modifiers for hero/weapon/alt numbers (hero.stats);
                           pure logic, importable headlessly
-  monster_ai.py, pathfinder.py   Monster behaviour + A* (pathfinding lib)
+  monster_ai.py, pathfinder.py   Monster behaviour + A* (pathfinding lib); all monsters share two grids per floor, walkers and
+                          flyers (checked by tools/check_pathfinder.py)
   cutscene_manager.py     Boss entry cutscene
   menu.py                 Main/pause/settings/score menus (pygame surfaces wrapped as GL textures)
   opengl_menu_wraper.py   Wraps a pygame surface into a GL quad/texture (menu, cursor, fade)
@@ -91,6 +105,24 @@ images/                 PNG sprite sheets (+ .psd sources) and *_images.py modul
 sounds/                 WAV/OGG assets + sound_player.py (pygame.mixer: music, SFX, ambient)
 fonts/                  OTF fonts + fonts.py
 ```
+
+## Generated floors
+
+`floor_generator.generate` walks a main path over a 3 x 4 grid from an entrance to an exit, adds side rooms and sometimes a loop, gives
+every grid cell a piece from `pieces.py` (no piece twice, half of them mirrored) and joins facing doorways with 3-wide corridors. The
+room counts, side rooms, loop and arena chances are constants at its top. The layout uses its own random stream
+(`layout_rng(seed)`), the spawn planner uses `random.Random(seed)`.
+
+To add a room: draw it in `entities/level/pieces.py` (the markers and drawing rules are at the top of the file), then run
+
+    ./venv/Scripts/python.exe tools/check_floors.py                  # every piece, 1000 floors per depth (a few minutes)
+    ./venv/Scripts/python.exe tools/check_floors.py 50 --probe 20    # quick run
+    ./venv/Scripts/python.exe tools/check_floors.py --show 3 7       # print depth 3, seed 7 as ASCII
+
+It names the broken rule and the cell. It also runs the real sprite picker without a window (`tools/tile_probe.py`), because
+`tile.py` has no sprite for some liquid shapes next to walls. In the game such a tile is drawn blank and prints a `[tile] warning`.
+A piece with `"arena"` data is only used as the floor's arena; the generator places its gates. Changing the pieces or the generator
+changes what a printed seed gives.
 
 ## Rendering pipeline (the OpenGL part)
 
@@ -151,7 +183,8 @@ statement is missing), `sounds/sound_player.py` (mixer 44100 -> 48000 Hz), `util
 
 ## Conventions for agents
 
-- No test suite or linter. To verify a change, launch the game (from the repo root) and check by eye; a
+- No test suite or linter, but the pure logic has headless checks: run the `tools/check_*.py` scripts that cover what you changed.
+  To verify anything visible, launch the game (from the repo root) and check by eye; a
   short `timeout 15 ./venv/Scripts/python.exe main.py` at least catches import and shader-compile errors.
 - Shader code lives in Python triple-quoted strings in `shader.py`. Attribute locations must match
   `instance_renderer.bind_atrib_pointers()` and the instance layout built in the `generate_*` functions.
