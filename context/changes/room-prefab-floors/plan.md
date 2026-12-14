@@ -548,28 +548,28 @@ None. The user does all testing in the game; the implementer doesn't launch it.
 
 #### Automated
 
-- [x] 1.1 py_compile passes on the new and changed files
-- [x] 1.2 The existing tools/check_*.py scripts pass
-- [x] 1.3 grep: no level_painter.levels or get_level_key left
+- [x] 1.1 py_compile passes on the new and changed files — 318e3c8
+- [x] 1.2 The existing tools/check_*.py scripts pass — 318e3c8
+- [x] 1.3 grep: no level_painter.levels or get_level_key left — 318e3c8
 
 #### Manual
 
-- [x] 1.4 Levels 1-4 and the test map start, play and change floors as before
-- [x] 1.5 Music is right on every floor, and the boss cutscene still starts
+- [x] 1.4 Levels 1-4 and the test map start, play and change floors as before — 318e3c8
+- [x] 1.5 Music is right on every floor, and the boss cutscene still starts — 318e3c8
 
 ### Phase 2: Pieces and generator
 
 #### Automated
 
-- [ ] 2.1 py_compile passes on the new and changed files
-- [ ] 2.2 tools/check_floors.py passes
-- [ ] 2.3 The script fails when a piece is deliberately broken
-- [ ] 2.4 The other tools/check_*.py scripts still pass
+- [x] 2.1 py_compile passes on the new and changed files
+- [x] 2.2 tools/check_floors.py passes
+- [x] 2.3 The script fails when a piece is deliberately broken
+- [x] 2.4 The other tools/check_*.py scripts still pass
 
 #### Manual
 
-- [ ] 2.5 A few --show floors look like sensible places
-- [ ] 2.6 The old levels still load and look the same
+- [x] 2.5 A few --show floors look like sensible places
+- [x] 2.6 The old levels still load and look the same
 
 ### Phase 3: The six-floor run
 

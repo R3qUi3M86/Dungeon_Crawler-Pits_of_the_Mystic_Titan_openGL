@@ -47,6 +47,10 @@ class Tile(pygame.sprite.Sprite):
         self.is_exit_tile = False
         self.is_animated = False
         self.image_unscaled = self.get_tile_image()
+        if self.image_unscaled is None:  #a wall shape without a sprite must not end the run (tools/check_floors.py looks for them)
+            print(f"[tile] warning: no sprite for '{type}' at {tile_index}, {wall_mode} layer, floor {level_painter.current_floor.key}", flush=True)
+            self.image_unscaled = blank
+            self.texture_index = [4,17]
         self.image = pygame.transform.scale(self.image_unscaled, size)
         self.cluster_x_y = self.get_cluster_x_y()
         self.rect = self.image.get_rect(center = (self.map_position))
