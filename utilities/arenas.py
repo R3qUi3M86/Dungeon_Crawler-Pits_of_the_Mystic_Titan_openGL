@@ -27,12 +27,19 @@ def neighbours(tile):
 
 def room_cells(layout, arena):
     """Every floor cell reachable from the seed (4-connected) with the gates closed."""
+    return flood_fill(layout, arena, lambda cell: cell in spawn_planner.FLOOR_LIKE)
+
+def enclosed_cells(layout, arena):
+    """Every cell inside the closed gates, liquid and pits included: a flying monster over a pool is in the arena too."""
+    return flood_fill(layout, arena, lambda cell: cell not in spawn_planner.WALL_LIKE)
+
+def flood_fill(layout, arena, is_open):
     gates = gate_cells(arena)
     room = {arena["seed"]}
     frontier = [arena["seed"]]
     while frontier:
         for tile in neighbours(frontier.pop()):
-            if tile not in room and tile not in gates and spawn_planner.cell_at(layout, tile) in spawn_planner.FLOOR_LIKE:
+            if tile not in room and tile not in gates and is_open(spawn_planner.cell_at(layout, tile)):
                 room.add(tile)
                 frontier.append(tile)
     return room
@@ -72,6 +79,8 @@ def validate(layout, arena, start_tile):
             problems.append(f"gate {gate} does not touch the room")
     if start_tile in room:
         problems.append(f"the room leaks to the start tile {start_tile}")
+    elif start_tile in enclosed_cells(layout, arena):
+        problems.append(f"flying monsters can leave over liquid to the start tile {start_tile}")
     for tile in sorted(room):
         if any(spawn_planner.cell_at(layout, other) in (spawn_planner.ENTRANCE, spawn_planner.EXIT) for other in neighbours(tile)):
             problems.append(f"room cell {tile} touches the level entrance or exit")

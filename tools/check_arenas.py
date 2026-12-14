@@ -42,6 +42,25 @@ def check_bad_data():
         if not arenas.validate(layout, arena, start):
             fail(f"validate missed {text}")
 
+def check_enclosed():
+    """enclosed_cells holds a pool inside the gates, and validate notices liquid that leads around a gate."""
+    rows = ["XXXXXXXXXXXXXXXXXX",
+            "X       XX       X",
+            "X       XX       X",
+            "X  ~~   XX       X",
+            "X  ~~            X",
+            "X       XX       X",
+            "X       XX       X",
+            "X       XX       X",
+            "XXXXXXXXXXXXXXXXXX"]
+    arena = {"name": "test", "seed": (5, 5), "reward": (5, 5), "gates": [[(4, 8)]], "waves": 1, "wave_bonus": 0}
+    room, inside = arenas.room_cells(rows, arena), arenas.enclosed_cells(rows, arena)
+    if inside - room != {(3, 3), (3, 4), (4, 3), (4, 4)} or not room <= inside or arenas.validate(rows, arena, (4, 15)):
+        fail("a pool inside the gates isn't part of the arena")
+    rows[6] = "X       ~~       X"
+    if (4, 15) in arenas.room_cells(rows, arena) or not arenas.validate(rows, arena, (4, 15)):
+        fail("validate missed liquid leading around a gate")
+
 def check_trigger(key, arena, room):
     gates = arenas.gate_cells(arena)
     for row, col in gates:
@@ -162,6 +181,7 @@ def check_reward():
 def main():
     seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
     check_bad_data()
+    check_enclosed()
     check_reward()
     for key, level_arenas in LEVEL_ARENAS.items():
         layout = LEVEL_LAYOUT_DICT[key]
