@@ -548,14 +548,14 @@ None. The user does all testing in the game; the implementer doesn't launch it.
 
 #### Automated
 
-- [ ] 1.1 py_compile passes on the new and changed files
-- [ ] 1.2 The existing tools/check_*.py scripts pass
-- [ ] 1.3 grep: no level_painter.levels or get_level_key left
+- [x] 1.1 py_compile passes on the new and changed files
+- [x] 1.2 The existing tools/check_*.py scripts pass
+- [x] 1.3 grep: no level_painter.levels or get_level_key left
 
 #### Manual
 
-- [ ] 1.4 Levels 1-4 and the test map start, play and change floors as before
-- [ ] 1.5 Music is right on every floor, and the boss cutscene still starts
+- [x] 1.4 Levels 1-4 and the test map start, play and change floors as before
+- [x] 1.5 Music is right on every floor, and the boss cutscene still starts
 
 ### Phase 2: Pieces and generator
 

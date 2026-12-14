@@ -30,6 +30,7 @@ from utilities import entity_manager
 from utilities.gui_manager import GuiManager
 from utilities import collision_manager
 from utilities import level_painter
+from utilities import floors
 from utilities import util
 from utilities import fade_overlay
 from utilities import menu
@@ -691,6 +692,15 @@ def draw_gui():
     cursor.cursor.cursor_w.draw_object(9999)
 
 #Game initialization
+def enter_floor():
+    """Make the run's current floor the one being played; entity_manager.initialize_game() builds it."""
+    if run_state.floor_index < 0:
+        floor = floors.handmade_floor(run_state.TEST_MAP)
+    else:
+        floor = floors.handmade_floor(floors.HANDMADE_FLOORS[run_state.floor_index])
+    level_painter.set_floor(floor)
+    play_music(floor.music)
+
 def start_new_game():
     global game_won_delay
     global gui_manager
@@ -708,12 +718,7 @@ def start_new_game():
     feedback.reset()
     entity_manager.create_new_player()
     run_state.start_run(run_state.TEST_MAP if SMOKE_FRAMES else run_state.selected_start)  #smoke run uses the test map showcase
-    if run_state.floor_index < 0:
-        level_painter.level_layout = level_painter.test_map
-        play_music(0)
-    else:
-        level_painter.level_layout = level_painter.levels[run_state.floor_index]
-        play_music(run_state.floor_index)
+    enter_floor()
     level_painter.cutscene_place_index = CUTSCENE_PLACE_INDEX
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
@@ -732,9 +737,7 @@ def start_next_level():
     entity_manager.clear_all_lists()
     feedback.reset()
     run_state.floor_cleared()
-    next_level_index = run_state.floor_index
-    level_painter.level_layout = level_painter.levels[next_level_index]
-    play_music(next_level_index)
+    enter_floor()
     entity_manager.initialize_game()
     if gui_manager:
         gui_manager.clear_elite_labels()
@@ -784,7 +787,7 @@ def main_game_loop():
         pygame.display.flip()
         if SMOKE_FRAMES:
             check_smoke_run(time.perf_counter() - frame_start)
-        if entity_manager.hero.tile_index in level_painter.cutscene_tile_indices and level_painter.level_layout is level_painter.level_04_map and not cutscene_manager.playing_cutscene:
+        if entity_manager.hero.tile_index in level_painter.cutscene_tile_indices and level_painter.current_floor.is_boss_floor and not cutscene_manager.playing_cutscene:
             cutscene_manager.playing_cutscene = True
             level_painter.cutscene_tile_indices = []
 

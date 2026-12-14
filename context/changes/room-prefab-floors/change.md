@@ -1,7 +1,7 @@
 ---
 change_id: room-prefab-floors
 title: Generated floors from room pieces replace handmade levels 1-3
-status: plan_reviewed
+status: implementing
 created: 2026-12-13
 updated: 2026-12-14
 archived_at: null

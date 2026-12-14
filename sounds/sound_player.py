@@ -397,10 +397,12 @@ def increment_ambient_sound_timer():
         sound_group_choice = random.choice([0,1])
         if sound_group_choice == 0:
             random.choice(ambient_rocks_sounds).play()
-        elif level_painter.level_layout != level_painter.levels[3]:
-            random.choice(ambient_water_sounds).play()
         else:
-            random.choice(ambient_lava_sounds).play()
+            floor = level_painter.current_floor
+            if floor.has_lava and (not floor.has_water or random.choice([True, False])):
+                random.choice(ambient_lava_sounds).play()
+            else:
+                random.choice(ambient_water_sounds).play()
 
     ambient_sound_timer += 0.02 * t_ctrl.dt
         

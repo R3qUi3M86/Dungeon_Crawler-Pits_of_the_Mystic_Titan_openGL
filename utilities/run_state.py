@@ -4,7 +4,7 @@ import time
 from utilities import high_scores
 
 TEST_MAP = "test"
-START_MAPS = [0, 1, 2, 3, TEST_MAP]  #floor indices into level_painter.levels, or the debug test map
+START_MAPS = [0, 1, 2, 3, TEST_MAP]  #floor indices into floors.HANDMADE_FLOORS, or the debug test map
 DEATH = "death"
 WIN = "win"
 
