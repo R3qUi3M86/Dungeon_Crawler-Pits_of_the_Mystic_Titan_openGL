@@ -782,13 +782,6 @@ def main_game_loop():
         draw_sprites()
         draw_gui()
 
-        ################
-        ####Debuging####
-        ################
-        #util.increment_print_matrix_timer(entity_manager.far_proximity_level_matrix, "S")
-        #util.increment_print_matrix_timer(entity_manager.level_sprites_matrix, "S", True)
-        #util.increment_print_matrix_timer(entity_manager.far_proximity_entity_matrix, "S")
-
         #Other
         increment_ambient_sound_timer()
         pygame.display.flip()

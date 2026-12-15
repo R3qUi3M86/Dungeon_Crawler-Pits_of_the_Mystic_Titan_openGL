@@ -25,7 +25,7 @@ shadowVAO = VAO[TYPE_SHADOW]
 VAOlist = [tilesVAO, charVAO, itemVAO, effectVAO, projVAO, shadowVAO]
 
 quadVBO = VBO[0]
-tile_inst_VBO = VBO[1]
+tile_inst_VBO = VBO[1]  #static: a floor's tiles, uploaded once (build_floor_tiles)
 char_inst_VBO = VBO[2]
 item_inst_VBO = VBO[3]
 effect_inst_VBO = VBO[4]
@@ -37,24 +37,9 @@ textures = []
 ADD = "add_instance"
 REMOVE = "remove_instance"
 
-###TILE BUFFERS
-BASE_TILES = 'base_layer_tiles'
-tile_inst_buffer = None
-tile_temp_inst_buffer = None
-tile_inst_arr_len = None
-
-PRIM_TILES = 'primary_overlay_tiles'
-prim_tile_inst_buffer = None
-prim_tile_temp_inst_buffer = None
-prim_tile_inst_arr_len = None
-
-SEC_TILES = 'secondary_overlay_tiles'
-sec_tile_inst_buffer = None
-sec_tile_temp_inst_buffer = None
-sec_tile_inst_arr_len = None
-
-merged_tile_inst_buffer = None
-merged_tile_inst_arr_len = None
+###TILES (tile_inst_VBO holds the whole floor: the base tiles first, then the primary and secondary wall overlays)
+tile_inst_arr_len = 0       #all of them
+base_tile_inst_arr_len = 0  #only the base tiles: what is drawn with the walls hidden
 
 ###CHARACTER BUFFERS
 character_inst_buffer = None
@@ -214,107 +199,31 @@ def tile_effect(tile):
         return [edge_y, underglow, falloff, LAVA_SURFACE_EFFECT]
     return [0, 0, 0, 0]
 
-def generate_tile_instance_buffer(tile_sprites, mode=BASE_TILES):
-    global tile_temp_inst_buffer
-    global prim_tile_temp_inst_buffer
-    global sec_tile_temp_inst_buffer
-    
-    if mode == BASE_TILES:
-        tile_temp_inst_buffer = {}
-    elif mode == PRIM_TILES:
-        prim_tile_temp_inst_buffer = {}
-    elif mode == SEC_TILES:
-        sec_tile_temp_inst_buffer = {}
+def tile_instance(tile):
+    """One tile instance (31 floats). Nothing in it changes after the floor is painted."""
+    x_offset = tile.tile_index[1] + 0.5
+    y_offset = ((level_painter.level_y_size-1) - tile.tile_index[0]) + 0.5
+    return [*tile.color, x_offset, y_offset, tile.z_offset, *tile.model, *tile.texture_index, TYPE_TILE, tile.alpha_thresh, *tile_effect(tile)]
 
-    for tile in tile_sprites:
-        x_offset = tile.tile_index[1] + 0.5
-        y_offset = ((level_painter.level_y_size-1) - tile.tile_index[0]) + 0.5
-        
-        if mode == BASE_TILES:
-            tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, tile_effect(tile)])
-        elif mode == PRIM_TILES:
-            prim_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, tile_effect(tile)])
-        elif mode == SEC_TILES:
-            sec_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                    tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, tile_effect(tile)])
-
-    update_tile_instance_buffer(mode)
-
-def update_tile_temp_instance_buffer(tile, flag, mode=BASE_TILES):
-    global tile_temp_inst_buffer
-    global prim_tile_temp_inst_buffer
-    global sec_tile_temp_inst_buffer
-
-    if flag == REMOVE:
-        if mode == BASE_TILES:
-            del tile_temp_inst_buffer[tile.tile_index]
-        elif mode == PRIM_TILES:
-            del prim_tile_temp_inst_buffer[tile.tile_index]
-        elif mode == SEC_TILES:
-            del sec_tile_temp_inst_buffer[tile.tile_index]
-    
-    elif flag == ADD:
-        x_offset = tile.tile_index[1] + 0.5
-        y_offset = ((level_painter.level_y_size-1) - tile.tile_index[0]) + 0.5
-        if mode == BASE_TILES:
-            tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, tile_effect(tile)])
-        elif mode == PRIM_TILES:
-            prim_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                     tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, tile_effect(tile)])
-        elif mode == SEC_TILES:
-            sec_tile_temp_inst_buffer[tile.tile_index] = np.hstack([tile.color, [x_offset, y_offset, tile.z_offset], 
-                                                                    tile.model, tile.texture_index, TYPE_TILE, tile.alpha_thresh, tile_effect(tile)])
-
-def update_tile_instance_buffer(mode=BASE_TILES):
-    global tile_inst_buffer
+def build_floor_tiles(base_rows, primary_rows, secondary_rows):
+    """Upload the tiles of a new floor, once. Each argument is a whole-map matrix of tiles; a 0 cell has no tile."""
     global tile_inst_arr_len
-    
-    global prim_tile_inst_buffer
-    global prim_tile_inst_arr_len
-    
-    global sec_tile_inst_buffer
-    global sec_tile_inst_arr_len
+    global base_tile_inst_arr_len
 
-    if mode == BASE_TILES:
-        tile_inst_buffer = list(tile_temp_inst_buffer.values())
-        tile_inst_arr_len = len(tile_inst_buffer)
-        tile_inst_buffer = np.array(tile_inst_buffer, np.float32).flatten()
+    instances = []
+    for layer in (base_rows, primary_rows, secondary_rows):
+        instances += [tile_instance(tile) for row in layer for tile in row if tile != 0]
+        if layer is base_rows:
+            base_tile_inst_arr_len = len(instances)
+    tile_inst_arr_len = len(instances)
+    buffer = np.array(instances, np.float32)
 
-    elif mode == PRIM_TILES:
-        prim_tile_inst_buffer = list(prim_tile_temp_inst_buffer.values())
-        prim_tile_inst_arr_len = len(prim_tile_inst_buffer)
-        prim_tile_inst_buffer = np.array(prim_tile_inst_buffer, np.float32).flatten()
-    
-    elif mode == SEC_TILES:
-        sec_tile_inst_buffer = list(sec_tile_temp_inst_buffer.values())
-        sec_tile_inst_arr_len = len(sec_tile_inst_buffer)
-        sec_tile_inst_buffer = np.array(sec_tile_inst_buffer, np.float32).flatten()
-
-def merge_tile_buffers():
-    global merged_tile_inst_buffer
-    global merged_tile_inst_arr_len
-
-    merged_tile_inst_buffer = []
-    merged_tile_inst_buffer.append(tile_inst_buffer)
-    merged_tile_inst_buffer.append(prim_tile_inst_buffer)
-    merged_tile_inst_buffer.append(sec_tile_inst_buffer)
-    merged_tile_inst_buffer = np.hstack(merged_tile_inst_buffer)
-
-    merged_tile_inst_arr_len = tile_inst_arr_len + prim_tile_inst_arr_len + sec_tile_inst_arr_len
-
-def bind_tile_instance_buffer(wall_drawing_mode):
     glBindVertexArray(tilesVAO)
-
-    if wall_drawing_mode == VISIBLE:
-        glBufferData(GL_ARRAY_BUFFER, merged_tile_inst_buffer.nbytes, merged_tile_inst_buffer, GL_STATIC_DRAW)
-    elif wall_drawing_mode == HIDDEN:
-        glBufferData(GL_ARRAY_BUFFER, tile_inst_buffer.nbytes, tile_inst_buffer, GL_STATIC_DRAW)
-
-    bind_atrib_pointers()
-    glBindTexture(GL_TEXTURE_2D_ARRAY, textures[0])
+    glBindBuffer(GL_ARRAY_BUFFER, tile_inst_VBO)
+    glBufferData(GL_ARRAY_BUFFER, buffer.nbytes, buffer, GL_STATIC_DRAW)
+    bind_atrib_pointers()  #the VAO remembers tile_inst_VBO: drawing the tiles needs no upload and no pointers
+    #the other passes upload into whatever buffer is bound: it must never be the tiles' one
+    glBindBuffer(GL_ARRAY_BUFFER, char_inst_VBO)
 
 #Characters
 def character_instance(sprite, cloak=0.0):
@@ -681,13 +590,14 @@ def bind_atrib_pointers():
 
 ###Render calls
 def render_level_tiles(wall_drawing_mode):
-    bind_tile_instance_buffer(wall_drawing_mode)
+    glBindVertexArray(tilesVAO)
+    glBindTexture(GL_TEXTURE_2D_ARRAY, textures[TYPE_TILE])
     glUniform1f(shader.alpha_loc1, 1.0)
     glUniform1i(shader.switcher_loc1, 0) #if condition for UI ELEMENTS; all others switcher = 2
     if wall_drawing_mode == VISIBLE:
-        glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, merged_tile_inst_arr_len)
-    elif wall_drawing_mode == HIDDEN:
         glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, tile_inst_arr_len)
+    elif wall_drawing_mode == HIDDEN:
+        glDrawElementsInstanced(GL_TRIANGLES, len(quad_indices), GL_UNSIGNED_INT, None, base_tile_inst_arr_len)
 
 def render_characters():
     bind_character_instance_buffer()

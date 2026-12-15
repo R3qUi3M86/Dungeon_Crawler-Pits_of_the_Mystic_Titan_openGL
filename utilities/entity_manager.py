@@ -17,7 +17,6 @@ from utilities import feedback
 from utilities import t_ctrl
 import time
 shadow_build_seconds = 0.0  #last frame's light collection + shadow buffer build time (smoke run reports it as shadow_ms)
-from utilities.instance_renderer import ADD
 from entities.level.level import *
 from entities.characters.monster import Monster
 from utilities import cutscene_manager  #after Monster: monster.py imports it first (circular with this module)
@@ -45,9 +44,6 @@ all_entity_matrix = [[[]]]
 ### Far proximity ###
 #Matrices
 far_proximity_index_matrix = [[]] #Only indices
-far_proximity_level_matrix = [[]]
-far_proximity_primary_wall_matrix = [[]]
-far_proximity_secondary_wall_matrix = [[]]
 far_proximity_entity_matrix = [[[]]]
 
 #Lists
@@ -58,10 +54,6 @@ VOLATILE_FLASH_INTERVAL = 0.2  #s between the corpse's white flashes during the 
 far_proximity_character_list = [] #For faster collision type handling
 far_proximity_item_list = [] #For faster collision type handling
 far_proximity_projectile_list = [] #For faster collision type handling
-
-initial_far_proximity_level_list = [] #For initial OpenGL rendering during level start
-initial_far_proximity_primary_wall_list = [] #For initial OpenGL rendering during level start
-initial_far_proximity_secondary_wall_list = [] #For initial OpenGL rendering during level start
 
 #Initialization
 def clear_all_lists():
@@ -76,9 +68,6 @@ def clear_all_lists():
     global far_proximity_character_list
     global far_proximity_item_list
     global far_proximity_projectile_list
-    global initial_far_proximity_level_list
-    global initial_far_proximity_primary_wall_list
-    global initial_far_proximity_secondary_wall_list
 
     entities_id = []
     usable_objects = []
@@ -89,9 +78,6 @@ def clear_all_lists():
     far_proximity_character_list = []
     far_proximity_item_list = []
     far_proximity_projectile_list = []
-    initial_far_proximity_level_list = []
-    initial_far_proximity_primary_wall_list = []
-    initial_far_proximity_secondary_wall_list = []
 
     gui_manager = None
     boss = None
@@ -121,30 +107,17 @@ def initialize_player():
         give_item_to_player(Item((0,0),SWORD), notify=False)
 
 def initialize_level_matrices():
-    initialize_level_matrix(level_matrix)
-    initialize_level_matrix(primary_wall_matrix)
-    initialize_level_matrix(secondary_wall_matrix)
-
-def initialize_level_matrix(matrix):
     global level_matrix
     global primary_wall_matrix
     global secondary_wall_matrix
 
-    new_level_matrix = []
-    x = len(level_painter.level_layout)
-    y = len(level_painter.level_layout[0])
-    for _ in range(x):
-        row = []
-        for _ in range (y):
-            row.append(0)
-        new_level_matrix.append(row)
+    level_matrix = empty_level_matrix()
+    primary_wall_matrix = empty_level_matrix()
+    secondary_wall_matrix = empty_level_matrix()
 
-    if matrix == level_matrix:
-        level_matrix = new_level_matrix
-    elif matrix == primary_wall_matrix:
-        primary_wall_matrix = new_level_matrix
-    elif matrix == secondary_wall_matrix:
-        secondary_wall_matrix = new_level_matrix
+def empty_level_matrix():
+    """A grid the size of the floor, 0 in every cell."""
+    return [[0] * len(row) for row in level_painter.level_layout]
 
 def initialize_all_entities_matrix():
     global all_entity_matrix
@@ -160,64 +133,6 @@ def initialize_all_entities_matrix():
             row.append([])
         all_entity_matrix.append(row)
 
-def initialize_far_proximity_matrix_and_lists(matrix_type):
-    if matrix_type == far_proximity_level_matrix:
-        initialize_far_proximity_level_matrix()
-        initialize_far_proximity_primary_wall_matrix()
-        initialize_far_proximity_secondary_wall_matrix()
-        init_far_proximity_level_list()
-        init_far_proximity_primary_wall_list()
-        init_far_proximity_secondary_wall_list()
-    
-    elif matrix_type == far_proximity_entity_matrix:
-        initialize_far_proximity_entity_matrix()
-        initialize_far_proximity_all_entities_lists()
-
-def initialize_far_proximity_level_matrix():
-    global far_proximity_level_matrix
-    
-    matrix = []
-    for row in far_proximity_index_matrix:
-        new_tiles_row = []
-        for cell in row:
-            if 0 <= cell[0] < len(level_painter.level_layout) and 0 <= cell[1] < len(level_painter.level_layout[0]):
-                tile = level_matrix[cell[0]][cell[1]]
-                new_tiles_row.append(tile)
-        if len(new_tiles_row) > 0:
-            matrix.append(new_tiles_row)
-
-    far_proximity_level_matrix = matrix 
-
-def initialize_far_proximity_primary_wall_matrix():
-    global far_proximity_primary_wall_matrix
-    
-    matrix = []
-    for row in far_proximity_index_matrix:
-        new_tiles_row = []
-        for cell in row:
-            if 0 <= cell[0] < len(level_painter.level_layout) and 0 <= cell[1] < len(level_painter.level_layout[0]):
-                tile = primary_wall_matrix[cell[0]][cell[1]]
-                new_tiles_row.append(tile)
-        if len(new_tiles_row) > 0:
-            matrix.append(new_tiles_row)
-
-    far_proximity_primary_wall_matrix = matrix
-
-def initialize_far_proximity_secondary_wall_matrix():
-    global far_proximity_secondary_wall_matrix
-    
-    matrix = []
-    for row in far_proximity_index_matrix:
-        new_tiles_row = []
-        for cell in row:
-            if 0 <= cell[0] < len(level_painter.level_layout) and 0 <= cell[1] < len(level_painter.level_layout[0]):
-                tile = secondary_wall_matrix[cell[0]][cell[1]]
-                new_tiles_row.append(tile)
-        if len(new_tiles_row) > 0:
-            matrix.append(new_tiles_row)
-
-    far_proximity_secondary_wall_matrix = matrix
-
 def initialize_far_proximity_entity_matrix():
     global far_proximity_entity_matrix
 
@@ -232,30 +147,6 @@ def initialize_far_proximity_entity_matrix():
             matrix.append(new_list)
 
     far_proximity_entity_matrix = matrix 
-
-def init_far_proximity_level_list():
-    global initial_far_proximity_level_list
-
-    initial_far_proximity_level_list = []
-    for row in far_proximity_level_matrix:
-        for tile in row:
-            initial_far_proximity_level_list.append(tile)
-
-def init_far_proximity_primary_wall_list():
-    global initial_far_proximity_primary_wall_list
-
-    for row in far_proximity_primary_wall_matrix:
-        for tile in row:
-            if tile != 0:
-                initial_far_proximity_primary_wall_list.append(tile)
-
-def init_far_proximity_secondary_wall_list():
-    global initial_far_proximity_secondary_wall_list
-
-    for row in far_proximity_secondary_wall_matrix:
-        for tile in row:
-            if tile != 0:
-                initial_far_proximity_secondary_wall_list.append(tile)
 
 def initialize_far_proximity_all_entities_lists():
     global far_proximity_character_list
@@ -284,10 +175,7 @@ def finish_init():
     init_static_GL_buffers()
 
 def init_static_GL_buffers():
-    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_level_list, mode=instance_renderer.BASE_TILES)
-    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_primary_wall_list, mode=instance_renderer.PRIM_TILES)
-    instance_renderer.generate_tile_instance_buffer(initial_far_proximity_secondary_wall_list, mode=instance_renderer.SEC_TILES)
-    instance_renderer.merge_tile_buffers()
+    instance_renderer.build_floor_tiles(level_matrix, primary_wall_matrix, secondary_wall_matrix)
 
 #Getters   
 def get_direct_proximity_objects_list(matrix, object_type = IMPASSABLE_TILES):
@@ -435,15 +323,6 @@ def update_all_nearby_monsters_and_self_direct_proximity_monsters_lists(direct_p
 def update_far_proximity_matrices_and_lists(offset = None):
     update_far_proximity_index_matrix(offset)
     update_far_proximity_matrix_and_lists(far_proximity_entity_matrix, offset)
-    update_far_proximity_matrix_and_lists(far_proximity_level_matrix, offset)
-    update_far_proximity_matrix_and_lists(far_proximity_primary_wall_matrix, offset)
-    update_far_proximity_matrix_and_lists(far_proximity_secondary_wall_matrix, offset)
-
-    if offset != None:
-        instance_renderer.update_tile_instance_buffer(mode=instance_renderer.BASE_TILES)
-        instance_renderer.update_tile_instance_buffer(mode=instance_renderer.PRIM_TILES)
-        instance_renderer.update_tile_instance_buffer(mode=instance_renderer.SEC_TILES)
-        instance_renderer.merge_tile_buffers()
 
 def update_far_proximity_index_matrix(offset = None):
     global far_proximity_index_matrix
@@ -482,7 +361,8 @@ def update_far_proximity_index_matrix(offset = None):
 
 def update_far_proximity_matrix_and_lists(matrix_type, offset = None):
     if offset == None:
-        initialize_far_proximity_matrix_and_lists(matrix_type)
+        initialize_far_proximity_entity_matrix()
+        initialize_far_proximity_all_entities_lists()
     else:
         offset_far_proximity_matrix_and_update_lists(matrix_type, offset)
 
@@ -518,9 +398,6 @@ def offset_far_proximity_matrix_and_update_lists(matrix_type, offset):
 #X = +1
 def remove_first_row_from_matrix_and_objects_from_lists(matrix_type):
     global far_proximity_entity_matrix
-    global far_proximity_level_matrix
-    global far_proximity_primary_wall_matrix
-    global far_proximity_secondary_wall_matrix
 
     global far_proximity_character_list
     global far_proximity_item_list
@@ -542,29 +419,8 @@ def remove_first_row_from_matrix_and_objects_from_lists(matrix_type):
 
             del far_proximity_entity_matrix[0]
 
-        #Level sprites (2D MATRIX)
-        elif matrix_type == far_proximity_level_matrix:
-            for tile in far_proximity_level_matrix[0]:
-                instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.REMOVE, mode=instance_renderer.BASE_TILES)
-            del far_proximity_level_matrix[0]
-
-        elif matrix_type == far_proximity_primary_wall_matrix:
-            for tile in far_proximity_primary_wall_matrix[0]:
-                if tile != 0:
-                    instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.REMOVE, mode=instance_renderer.PRIM_TILES)
-            del far_proximity_primary_wall_matrix[0]
-
-        elif matrix_type == far_proximity_secondary_wall_matrix:
-            for tile in far_proximity_secondary_wall_matrix[0]:
-                if tile != 0:
-                    instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.REMOVE, mode=instance_renderer.SEC_TILES)
-            del far_proximity_secondary_wall_matrix[0]
-
 def append_last_row_to_matrix_and_objects_to_lists(matrix_type, tile_indices_matrix):
     global far_proximity_entity_matrix
-    global far_proximity_level_matrix
-    global far_proximity_primary_wall_matrix
-    global far_proximity_secondary_wall_matrix
 
     global far_proximity_character_list
     global far_proximity_item_list
@@ -592,45 +448,9 @@ def append_last_row_to_matrix_and_objects_to_lists(matrix_type, tile_indices_mat
 
             far_proximity_entity_matrix.append(new_entities_row)
 
-        #Level sprites (2D MATRIX)
-        elif matrix_type == far_proximity_level_matrix:
-            new_level_tiles_row = []
-            
-            for tile_index in tile_indices_matrix[-1]:
-                if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    tile = level_matrix[tile_index[0]][tile_index[1]]
-                    new_level_tiles_row.append(tile)
-                    instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.BASE_TILES) 
-            far_proximity_level_matrix.append(new_level_tiles_row)
-
-        elif matrix_type == far_proximity_primary_wall_matrix:
-            new_level_tiles_row = []
-            
-            for tile_index in tile_indices_matrix[-1]:
-                if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    tile = primary_wall_matrix[tile_index[0]][tile_index[1]]
-                    new_level_tiles_row.append(tile)
-                    if tile != 0:
-                        instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.PRIM_TILES)
-            far_proximity_primary_wall_matrix.append(new_level_tiles_row)
-
-        elif matrix_type == far_proximity_secondary_wall_matrix:
-            new_level_tiles_row = []
-            
-            for tile_index in tile_indices_matrix[-1]:
-                if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    tile = secondary_wall_matrix[tile_index[0]][tile_index[1]]
-                    new_level_tiles_row.append(tile)
-                    if tile != 0:
-                        instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.SEC_TILES)
-            far_proximity_secondary_wall_matrix.append(new_level_tiles_row)
-
 #X = -1
 def remove_last_row_from_matrix_and_objects_from_lists(matrix_type):
     global far_proximity_entity_matrix
-    global far_proximity_level_matrix
-    global far_proximity_primary_wall_matrix
-    global far_proximity_secondary_wall_matrix
 
     global far_proximity_character_list
     global far_proximity_item_list
@@ -653,29 +473,8 @@ def remove_last_row_from_matrix_and_objects_from_lists(matrix_type):
 
             del far_proximity_entity_matrix[-1]
 
-        #Level sprites (2D MATRIX)
-        elif matrix_type == far_proximity_level_matrix:
-            for tile in far_proximity_level_matrix[-1]:
-                instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.REMOVE, instance_renderer.BASE_TILES)
-            del far_proximity_level_matrix[-1]
-
-        elif matrix_type == far_proximity_primary_wall_matrix:
-            for tile in far_proximity_primary_wall_matrix[-1]:
-                if tile != 0:
-                    instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.REMOVE, instance_renderer.PRIM_TILES)
-            del far_proximity_primary_wall_matrix[-1]
-
-        elif matrix_type == far_proximity_secondary_wall_matrix:
-            for tile in far_proximity_secondary_wall_matrix[-1]:
-                if tile != 0:
-                    instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.REMOVE, instance_renderer.SEC_TILES)
-            del far_proximity_secondary_wall_matrix[-1]
-
 def insert_first_row_in_matrix_and_append_objects_to_lists(matrix_type, tile_indices_matrix):
     global far_proximity_entity_matrix
-    global far_proximity_level_matrix
-    global far_proximity_primary_wall_matrix
-    global far_proximity_secondary_wall_matrix
 
     global far_proximity_character_list
     global far_proximity_item_list
@@ -705,46 +504,10 @@ def insert_first_row_in_matrix_and_append_objects_to_lists(matrix_type, tile_ind
 
             far_proximity_entity_matrix.insert(0, new_entities_row)
 
-        #Level sprites (2D MATRIX)
-        elif matrix_type == far_proximity_level_matrix:
-            new_level_tiles_row = []
-            
-            for tile_index in tile_indices_matrix[0]:
-                if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    tile = level_matrix[tile_index[0]][tile_index[1]]
-                    new_level_tiles_row.append(tile)
-                    instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.BASE_TILES)
-            far_proximity_level_matrix.insert(0, new_level_tiles_row)
-
-        elif matrix_type == far_proximity_primary_wall_matrix:
-            new_level_tiles_row = []
-            
-            for tile_index in tile_indices_matrix[0]:
-                if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    tile = primary_wall_matrix[tile_index[0]][tile_index[1]]
-                    new_level_tiles_row.append(tile)
-                    if tile != 0:
-                        instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.PRIM_TILES)
-            far_proximity_primary_wall_matrix.insert(0, new_level_tiles_row)
-
-        elif matrix_type == far_proximity_secondary_wall_matrix:
-            new_level_tiles_row = []
-            
-            for tile_index in tile_indices_matrix[0]:
-                if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    tile = secondary_wall_matrix[tile_index[0]][tile_index[1]]
-                    new_level_tiles_row.append(tile)
-                    if tile != 0:
-                        instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.SEC_TILES)
-            far_proximity_secondary_wall_matrix.insert(0, new_level_tiles_row)
-
 ### Y MATRIX OFFSET ###
 #Y = +1
 def remove_first_col_from_matrix_and_objects_from_lists(matrix_type):
     global far_proximity_entity_matrix
-    global far_proximity_level_matrix
-    global far_proximity_primary_wall_matrix
-    global far_proximity_secondary_wall_matrix
 
     global far_proximity_character_list
     global far_proximity_item_list
@@ -766,29 +529,8 @@ def remove_first_col_from_matrix_and_objects_from_lists(matrix_type):
 
                 del far_proximity_entity_matrix[i][0]
 
-        #Level sprites (2D MATRIX)
-        elif matrix_type == far_proximity_level_matrix:
-            for i, tile_row in enumerate(far_proximity_level_matrix):
-                instance_renderer.update_tile_temp_instance_buffer(tile_row[0], instance_renderer.REMOVE, mode=instance_renderer.BASE_TILES)
-                del far_proximity_level_matrix[i][0]
-
-        elif matrix_type == far_proximity_primary_wall_matrix:
-            for i, tile_row in enumerate(far_proximity_primary_wall_matrix):
-                if tile_row[0] != 0:
-                    instance_renderer.update_tile_temp_instance_buffer(tile_row[0], instance_renderer.REMOVE, mode=instance_renderer.PRIM_TILES)   
-                del far_proximity_primary_wall_matrix[i][0]
-
-        elif matrix_type == far_proximity_secondary_wall_matrix:
-            for i, tile_row in enumerate(far_proximity_secondary_wall_matrix):
-                if tile_row[0] != 0:
-                    instance_renderer.update_tile_temp_instance_buffer(tile_row[0], instance_renderer.REMOVE, mode=instance_renderer.SEC_TILES)   
-                del far_proximity_secondary_wall_matrix[i][0]
-                
 def append_last_col_to_matrix_and_objects_to_lists(matrix_type):
     global far_proximity_entity_matrix
-    global far_proximity_level_matrix
-    global far_proximity_primary_wall_matrix
-    global far_proximity_secondary_wall_matrix
 
     global far_proximity_character_list
     global far_proximity_item_list
@@ -812,31 +554,11 @@ def append_last_col_to_matrix_and_objects_to_lists(matrix_type):
 
                 far_proximity_entity_matrix[i].append(entities)
 
-            #Level sprites (2D MATRIX)
-            elif matrix_type == far_proximity_level_matrix:
-                tile = level_matrix[row_indices[-1][0]][row_indices[-1][1]]
-                far_proximity_level_matrix[i].append(tile)
-                instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.BASE_TILES)
-
-            elif matrix_type == far_proximity_primary_wall_matrix:
-                tile = primary_wall_matrix[row_indices[-1][0]][row_indices[-1][1]]
-                far_proximity_primary_wall_matrix[i].append(tile)
-                if tile != 0:
-                    instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.PRIM_TILES)
-
-            elif matrix_type == far_proximity_secondary_wall_matrix:
-                tile = secondary_wall_matrix[row_indices[-1][0]][row_indices[-1][1]]
-                far_proximity_secondary_wall_matrix[i].append(tile)
-                if tile != 0:
-                    instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.SEC_TILES)
             i += 1
 
 #Y = -1
 def remove_last_col_from_matrix_and_objects_from_lists(matrix_type):
     global far_proximity_entity_matrix
-    global far_proximity_level_matrix
-    global far_proximity_primary_wall_matrix
-    global far_proximity_secondary_wall_matrix
 
     global far_proximity_character_list
     global far_proximity_item_list
@@ -857,29 +579,8 @@ def remove_last_col_from_matrix_and_objects_from_lists(matrix_type):
 
                 del far_proximity_entity_matrix[i][-1]
 
-        #Level sprites (2D MATRIX)
-        elif matrix_type == far_proximity_level_matrix:
-            for i, tile_row in enumerate(far_proximity_level_matrix):
-                instance_renderer.update_tile_temp_instance_buffer(tile_row[-1], instance_renderer.REMOVE, mode=instance_renderer.BASE_TILES)
-                del far_proximity_level_matrix[i][-1]
-
-        elif matrix_type == far_proximity_primary_wall_matrix:
-            for i, tile_row in enumerate(far_proximity_primary_wall_matrix):
-                if tile_row[-1] != 0:
-                    instance_renderer.update_tile_temp_instance_buffer(tile_row[-1], instance_renderer.REMOVE, mode=instance_renderer.PRIM_TILES)  
-                del far_proximity_primary_wall_matrix[i][-1]
-
-        elif matrix_type == far_proximity_secondary_wall_matrix:
-            for i, tile_row in enumerate(far_proximity_secondary_wall_matrix):
-                if tile_row[-1] != 0:
-                    instance_renderer.update_tile_temp_instance_buffer(tile_row[-1], instance_renderer.REMOVE, mode=instance_renderer.SEC_TILES)
-                del far_proximity_secondary_wall_matrix[i][-1]
-                    
 def insert_first_col_in_matrix_and_append_objects_to_lists(matrix_type):
     global far_proximity_entity_matrix
-    global far_proximity_level_matrix
-    global far_proximity_primary_wall_matrix
-    global far_proximity_secondary_wall_matrix
 
     global far_proximity_character_list
     global far_proximity_item_list
@@ -903,23 +604,6 @@ def insert_first_col_in_matrix_and_append_objects_to_lists(matrix_type):
 
                 far_proximity_entity_matrix[i].insert(0,entities)
         
-            #Level sprites (2D MATRIX)
-            elif matrix_type == far_proximity_level_matrix:
-                tile = level_matrix[row_indices[0][0]][row_indices[0][1]]
-                far_proximity_level_matrix[i].insert(0, tile)
-                instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.BASE_TILES)
-
-            elif matrix_type == far_proximity_primary_wall_matrix:
-                tile = primary_wall_matrix[row_indices[0][0]][row_indices[0][1]]
-                far_proximity_primary_wall_matrix[i].insert(0, tile)
-                if tile != 0:
-                    instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.PRIM_TILES)
-
-            elif matrix_type == far_proximity_secondary_wall_matrix:
-                tile = secondary_wall_matrix[row_indices[0][0]][row_indices[0][1]]
-                far_proximity_secondary_wall_matrix[i].insert(0, tile)
-                if tile != 0:
-                    instance_renderer.update_tile_temp_instance_buffer(tile, instance_renderer.ADD, mode=instance_renderer.SEC_TILES)
             i += 1
 
 def get_diagonal_corrected_far_proximity_index_matrix(y_offset):
