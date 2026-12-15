@@ -47,6 +47,7 @@ BLACK_HOLE_MAX_TRAVEL = 300     #ground px
 #cap stops a spinning whirlwind living forever. Not the black hole ball (BLACK_HOLE_MAX_TRAVEL) or an open hole
 SHOT_RANGE = 960
 SHOT_PATH_LIMIT = 4 * SHOT_RANGE
+SPIKE_SHARD_SHARE = 0.2    #each of a spike ball's 18 burst shards deals this share of the ball's damage (Lich 5 -> 1)
 BLACK_HOLE_DURATION = 4.0       #s
 BLACK_HOLE_RADIUS = 550         #ground px: most of the screen
 BLACK_HOLE_CORE = 110           #ground px: the collapse hits everything this close (full damage + launch)
@@ -634,7 +635,7 @@ class Projectile(pygame.sprite.Sprite):
             entity_manager.put_projectile_in_matrices_and_lists(bolt)
 
     def launch_spike_shards(self):
-        entity_manager.launch_shard_ring(self.prev_map_pos, self.tile_index, 18, MONSTER, max(0, self.damage - 4))
+        entity_manager.launch_shard_ring(self.prev_map_pos, self.tile_index, 18, MONSTER, self.damage * SPIKE_SHARD_SHARE)
 
     def deal_aoe_damage(self):
         #hero shots keep the fraction (run-stat upgrades); monster shots stay whole numbers as before
