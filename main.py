@@ -416,20 +416,22 @@ def check_next_level_travel():
     elif collision_manager.moving_to_next_level and fade_overlay.fading_in:
         collision_manager.moving_to_next_level = False
         if entity_manager.hero.is_living:
-            offer_upgrade(f"{run_state.floor_label()} cleared")
+            for weapons in upgrades.floor_offer_weapons(owned_weapons()):  #two picks: the sword, then the other weapons
+                offer_upgrade(f"{run_state.floor_label()} cleared. {upgrades.weapons_label(weapons)}", weapons)
             offer_shop()
             start_next_level()
         #else: killed during the fade - stay on this floor (not cleared); the death sequence ends the run here
 
-def offer_upgrade(title):
-    """Offer 1 of 3 upgrade cards (utilities/upgrades.py) and apply the pick. On a floor exit it runs on the black fade,
-    before the next floor is built from the hero's stats; the debug U key opens it mid-floor. A slot no card can fill
+def offer_upgrade(title, weapons=None):
+    """Offer 1 of 3 upgrade cards (utilities/upgrades.py) and apply the pick. On a floor exit it runs twice on the black
+    fade (upgrades.floor_offer_weapons), before the next floor is built from the hero's stats; the debug U key opens one
+    open offer mid-floor. weapons: the weapon cards to draw from (None = every owned weapon). A slot no card can fill
     is a gold purse."""
     hero = entity_manager.hero
     hero.cancel_charge()  #a release in the menu must not fire on return
     floor_number = run_state.floor_index + 1  #the floor just cleared (the test map counts as 0)
     owned = {name for name, weapon in hero.weapons.items() if weapon}
-    offer = upgrades.roll_offer(upgrade_rng, hero.upgrade_stacks, owned)
+    offer = upgrades.roll_offer(upgrade_rng, hero.upgrade_stacks, owned, weapons)
     cards = [upgrades.describe(hero.stats, card_id, hero.upgrade_stacks, floor_number) for card_id in offer]
 
     #menu() fades with the dt of the last game frame: a hit-stop frame (dt x 0.05) would round its fade step to 0

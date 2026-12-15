@@ -124,10 +124,12 @@ def is_eligible(card, stacks, owned_weapons):
         return False
     return card.cap is None or stacks.get(card.id, 0) < card.cap
 
-def roll_offer(rng, stacks, owned_weapons):
+def roll_offer(rng, stacks, owned_weapons, weapons=None):
     """OFFER_SIZE entries: different cards drawn by weight from the eligible ones (weapon owned, not at its cap), at
-    most MAX_BEHAVIOUR_PER_OFFER behaviour cards; a slot no card can fill is a GOLD_PURSE. rng: a random.Random."""
-    eligible = [card for card in CARD_LIST if is_eligible(card, stacks, owned_weapons)]
+    most MAX_BEHAVIOUR_PER_OFFER behaviour cards; a slot no card can fill is a GOLD_PURSE. rng: a random.Random.
+    weapons: a set to limit the weapon cards to (cards needing no weapon stay in); None = every owned weapon."""
+    eligible = [card for card in CARD_LIST if is_eligible(card, stacks, owned_weapons)
+                and (weapons is None or card.needs is None or card.needs in weapons)]
     offer = []
     behaviours = 0
     for _ in range(OFFER_SIZE):
@@ -141,6 +143,17 @@ def roll_offer(rng, stacks, owned_weapons):
         if card.kind == BEHAVIOUR:
             behaviours += 1
     return offer
+
+#A floor exit gives two picks: a sword offer, then one for the other weapons owned (their cards mixed), or the sword
+#again while the hero has no other weapon. Hero cards (no weapon needed) can show in both.
+WEAPON_LABELS = {SWORD: "Sword", EMERALD_CROSSBOW: "Crossbow", NECROLIGHT: "Necrolight"}
+
+def floor_offer_weapons(owned_weapons):
+    others = {weapon for weapon in owned_weapons if weapon != SWORD}
+    return [{SWORD}, others or {SWORD}]
+
+def weapons_label(weapons):
+    return " and ".join(WEAPON_LABELS[weapon] for weapon in WEAPON_LABELS if weapon in weapons)
 
 #Picking
 def apply_card(stats, card_id, stacks):

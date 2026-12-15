@@ -149,6 +149,33 @@ def check_offers(seeds):
         share = ", ".join(f"{entry} {counts[entry] / seeds:.0%}" for entry in sorted(counts, key=lambda e: -counts[e]))
         print(f"  {name} ({purses} purse(s) per offer): {share}")
 
+def check_floor_offers(seeds):
+    """A floor exit's two offers: the sword first, then the other owned weapons (the sword when there are none); a
+    limited offer only holds cards of its weapons or cards needing none."""
+    everything = {SWORD, EMERALD_CROSSBOW, NECROLIGHT}
+    expected = [({SWORD}, [{SWORD}, {SWORD}]),
+                ({SWORD, EMERALD_CROSSBOW}, [{SWORD}, {EMERALD_CROSSBOW}]),
+                (everything, [{SWORD}, {EMERALD_CROSSBOW, NECROLIGHT}])]
+    for owned, offers in expected:
+        if up.floor_offer_weapons(owned) != offers:
+            fail(f"floor offers for {sorted(owned)}: {up.floor_offer_weapons(owned)}, expected {offers}")
+    for owned, offers in expected:
+        for weapons in offers:
+            seen = Counter()
+            for seed in range(seeds):
+                offer = up.roll_offer(random.Random(seed), {}, owned, weapons)
+                for entry in offer:
+                    if entry == up.GOLD_PURSE:
+                        fail(f"{up.weapons_label(weapons)} offer, owned {sorted(owned)}, seed {seed}: a gold purse with cards left")
+                    needs = up.CARDS[entry].needs
+                    if needs is not None and needs not in weapons:
+                        fail(f"{up.weapons_label(weapons)} offer, seed {seed}: {entry} needs {needs}")
+                    seen[needs] += 1
+            if not any(needs in weapons for needs in seen):
+                fail(f"{up.weapons_label(weapons)} offer never holds a card of its weapon")
+        print(f"  owned {', '.join(up.WEAPON_LABELS[w] for w in up.WEAPON_LABELS if w in owned)}: "
+              f"{' then '.join(up.weapons_label(weapons) for weapons in offers)}")
+
 def check_behaviour_offers(seeds):
     """With behaviour cards eligible, offers still hold at most MAX_BEHAVIOUR_PER_OFFER of them, and do hold one often
     enough to be seen."""
@@ -167,6 +194,8 @@ def main():
     check_test_build()
     check_offers(seeds)
     check_behaviour_offers(seeds)
+    print("Floor exit offers:")
+    check_floor_offers(seeds)
     print(f"OK: {len(up.CARD_LIST)} cards, offers checked over {seeds} seeds per scenario")
 
 if __name__ == "__main__":
