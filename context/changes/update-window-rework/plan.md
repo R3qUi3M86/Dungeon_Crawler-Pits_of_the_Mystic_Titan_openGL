@@ -528,40 +528,40 @@ No saved data is affected. Printed floor seeds still give the same floors, becau
 
 #### Manual
 
-- [x] 2.5 A normal run over floors 1-3 plays as before
-- [x] 2.6 Running back and forth never crashes or shows anything twice
-- [x] 2.7 An arena seals, its waves arrive and it opens; Shift+B works
-- [x] 2.8 The boss cutscene plays and the Iron Lich is the one that enters
+- [x] 2.5 A normal run over floors 1-3 plays as before — 7528755
+- [x] 2.6 Running back and forth never crashes or shows anything twice — 7528755
+- [x] 2.7 An arena seals, its waves arrive and it opens; Shift+B works — 7528755
+- [x] 2.8 The boss cutscene plays and the Iron Lich is the one that enters — 7528755
 
 ### Phase 3: Projectiles, area damage and busy monsters
 
 #### Automated
 
-- [x] 3.1 All modules compile
-- [x] 3.2 Only monsters still use the hero-distance limit
-- [x] 3.3 Arena rules still pass
+- [x] 3.1 All modules compile — 7528755
+- [x] 3.2 Only monsters still use the hero-distance limit — 7528755
+- [x] 3.3 Arena rules still pass — 7528755
 
 #### Manual
 
-- [x] 3.4 A black hole left off-screen deals its damage
-- [x] 3.5 A second black hole can't be opened while the first is still open off-screen
-- [x] 3.6 Shots don't disappear on screen when you run away from them
-- [x] 3.7 The thunder stone still turns enemy missiles around
-- [x] 3.8 Fed holes, Volatile and Undying elites, and vases work as before
-- [x] 3.9 An arena opens normally when its last monster dies far from you
+- [x] 3.4 A black hole left off-screen deals its damage — 7528755
+- [x] 3.5 A second black hole can't be opened while the first is still open off-screen — 7528755
+- [x] 3.6 Shots don't disappear on screen when you run away from them — 7528755
+- [x] 3.7 The thunder stone still turns enemy missiles around — 7528755
+- [x] 3.8 Fed holes, Volatile and Undying elites, and vases work as before — 7528755
+- [x] 3.9 An arena opens normally when its last monster dies far from you — 7528755
 
 ### Phase 4: Debug minimap
 
 #### Automated
 
-- [ ] 4.1 All modules compile
+- [x] 4.1 All modules compile
 
 #### Manual
 
-- [ ] 4.2 M shows and hides a map that matches what you see
-- [ ] 4.3 Woken groups and a black hole's victims change colour
-- [ ] 4.4 The map is right after a floor change and a new run
-- [ ] 4.5 No visible slowdown while it is open
+- [x] 4.2 M shows and hides a map that matches what you see
+- [x] 4.3 Woken groups and a black hole's victims change colour
+- [x] 4.4 The map is right after a floor change and a new run
+- [x] 4.5 No visible slowdown while it is open
 
 ### Phase 5: Off-screen chase and recovery
 

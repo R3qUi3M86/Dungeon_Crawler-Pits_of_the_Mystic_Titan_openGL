@@ -28,6 +28,7 @@ from OpenGL.GL import *
 from utilities.constants import *
 from utilities import entity_manager
 from utilities.gui_manager import GuiManager
+from gui import gui_debug_minimap
 from utilities import collision_manager
 from utilities import level_painter
 from utilities import floors
@@ -340,6 +341,8 @@ def check_keyboard_events():
                 debug_arena(go_to=bool(event.mod & pygame.KMOD_SHIFT))
             elif event.key == pygame.K_n:
                 debug_skip_floor()
+            elif event.key == pygame.K_m:
+                toggle_debug_minimap()
             elif event.key == pygame.K_ESCAPE:
                 entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
                 menu.menu()
@@ -352,6 +355,10 @@ def check_keyboard_events():
 def toggle_lighting():
     shader.lighting_enabled = not shader.lighting_enabled
     print(f"[debug] lighting {'ON' if shader.lighting_enabled else 'OFF'}")
+
+def toggle_debug_minimap():
+    gui_debug_minimap.enabled = not gui_debug_minimap.enabled
+    print(f"[debug] minimap {'ON' if gui_debug_minimap.enabled else 'OFF'}")
 
 def toggle_shadows():
     instance_renderer.shadows_enabled = not instance_renderer.shadows_enabled
@@ -688,6 +695,7 @@ def draw_gui():
     glUseProgram(shader.gui_shader)
     gui_renderer.render_static_elements(gui_manager.get_elite_labels())  #world-anchored: under the HUD
     gui_renderer.render_static_elements(gui_manager.gui_static_elements)
+    gui_renderer.render_static_elements(gui_manager.get_debug_elements())  #over the HUD, under the cursor
 
     if fade_overlay.fading_in:
         fade_overlay.fade_in()
@@ -732,7 +740,7 @@ def start_new_game():
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
     if gui_manager:
-        gui_manager.clear_elite_labels()
+        gui_manager.release_textures()
     gui_manager = GuiManager(entity_manager.hero)
     cutscene_manager.gui_manager = gui_manager
     entity_manager.gui_manager = gui_manager
@@ -749,7 +757,7 @@ def start_next_level():
     enter_floor()
     entity_manager.initialize_game()
     if gui_manager:
-        gui_manager.clear_elite_labels()
+        gui_manager.release_textures()
     gui_manager = GuiManager(entity_manager.hero)
     cutscene_manager.gui_manager = gui_manager
     entity_manager.gui_manager = gui_manager
