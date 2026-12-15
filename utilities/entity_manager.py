@@ -213,11 +213,15 @@ def update_all_objects_in_far_proximity():
 
     #Updates may remove entities (overkills, lava sinks, finished effects) or add them (summons, drops, spells):
     #iterate over snapshots and skip anything removed earlier in the same frame. New entities update next frame.
+    #near monsters, plus far ones that are busy (Monster.is_busy: deaths, holds, knockbacks, the sealed arena finish
+    #off-screen); only the near ones are drawn
+    near_characters = set(far_proximity_character_list)
+    far_busy = [monster for monster in all_monsters if monster not in near_characters and monster.is_busy()]
     render_char_list = []
-    for character in list(far_proximity_character_list):
-        if character in far_proximity_character_list:
+    for character in list(far_proximity_character_list) + far_busy:
+        if character in all_monsters:
             character.update()
-            if character in far_proximity_character_list:
+            if character in near_characters and character in all_monsters:
                 render_char_list.append(character)
 
     render_char_list.append(hero)
@@ -239,11 +243,13 @@ def update_all_objects_in_far_proximity():
 
     # @profile
     def update_projectiles():
+        #every projectile flies on wherever the hero is (SHOT_RANGE ends it); only the near ones are drawn
+        near_projectiles = set(far_proximity_projectile_list)
         render_projectile_list = []
-        for projectile in list(far_proximity_projectile_list):
-            if projectile in far_proximity_projectile_list:
+        for projectile in list(all_projectiles):
+            if projectile in all_projectiles:
                 projectile.update()
-                if not projectile.is_destroyed:
+                if not projectile.is_destroyed and projectile in near_projectiles:
                     render_projectile_list.append(projectile)
         return render_projectile_list
     
@@ -455,7 +461,7 @@ def detonate_volatile_blast(blast):
         return math.hypot(position[0] - x, (position[1] - y) / lighting.GROUND_SQUASH)
     if hero.is_living and ground_distance(hero.map_position) <= radius:
         hero.take_damage(blast["damage"], from_monster=True)
-    for monster in list(far_proximity_character_list):
+    for monster in list(all_monsters):
         if monster is blast["source"] or not monster.is_living or monster.is_summoned or monster.is_sinking:
             continue
         if ground_distance(monster.map_position) <= radius:

@@ -521,34 +521,34 @@ No saved data is affected. Printed floor seeds still give the same floors, becau
 
 #### Automated
 
-- [x] 2.1 All modules compile
-- [x] 2.2 No deleted name is left
-- [x] 2.3 Arena rules still pass
-- [x] 2.4 Pathfinding still passes
+- [x] 2.1 All modules compile — 07243c7
+- [x] 2.2 No deleted name is left — 07243c7
+- [x] 2.3 Arena rules still pass — 07243c7
+- [x] 2.4 Pathfinding still passes — 07243c7
 
 #### Manual
 
-- [ ] 2.5 A normal run over floors 1-3 plays as before
-- [ ] 2.6 Running back and forth never crashes or shows anything twice
-- [ ] 2.7 An arena seals, its waves arrive and it opens; Shift+B works
-- [ ] 2.8 The boss cutscene plays and the Iron Lich is the one that enters
+- [x] 2.5 A normal run over floors 1-3 plays as before
+- [x] 2.6 Running back and forth never crashes or shows anything twice
+- [x] 2.7 An arena seals, its waves arrive and it opens; Shift+B works
+- [x] 2.8 The boss cutscene plays and the Iron Lich is the one that enters
 
 ### Phase 3: Projectiles, area damage and busy monsters
 
 #### Automated
 
-- [ ] 3.1 All modules compile
-- [ ] 3.2 Only monsters still use the hero-distance limit
-- [ ] 3.3 Arena rules still pass
+- [x] 3.1 All modules compile
+- [x] 3.2 Only monsters still use the hero-distance limit
+- [x] 3.3 Arena rules still pass
 
 #### Manual
 
-- [ ] 3.4 A black hole left off-screen deals its damage
-- [ ] 3.5 A second black hole can't be opened while the first is still open off-screen
-- [ ] 3.6 Shots don't disappear on screen when you run away from them
-- [ ] 3.7 The thunder stone still turns enemy missiles around
-- [ ] 3.8 Fed holes, Volatile and Undying elites, and vases work as before
-- [ ] 3.9 An arena opens normally when its last monster dies far from you
+- [x] 3.4 A black hole left off-screen deals its damage
+- [x] 3.5 A second black hole can't be opened while the first is still open off-screen
+- [x] 3.6 Shots don't disappear on screen when you run away from them
+- [x] 3.7 The thunder stone still turns enemy missiles around
+- [x] 3.8 Fed holes, Volatile and Undying elites, and vases work as before
+- [x] 3.9 An arena opens normally when its last monster dies far from you
 
 ### Phase 4: Debug minimap
 

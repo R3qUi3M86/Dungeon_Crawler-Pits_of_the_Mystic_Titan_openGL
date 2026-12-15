@@ -329,6 +329,7 @@ class Monster(pygame.sprite.Sprite):
         self.stun_timer = 0
         self.is_sinking = False
         self.sink_timer = 0
+        self.is_far = False  #past the freeze limit this frame (update)
         self.bh_pull_vector = 0,0    #black hole pull, px per frame (60 fps), refreshed by the hole every frame
         self.bh_held_timer = 0       #> 0 while a black hole holds the monster; runs out on its own once the hole is gone
 
@@ -372,7 +373,8 @@ class Monster(pygame.sprite.Sprite):
 
     #Update functions
     def update(self):
-        if not self.leaving_far_proximity_matrix_margin() and not cutscene_manager.playing_cutscene:
+        self.is_far = self.leaving_far_proximity_matrix_margin()
+        if (not self.is_far or self.is_busy()) and not cutscene_manager.playing_cutscene:
             self.activate()
             
             self.increment_all_weapons_cooldown()
@@ -573,7 +575,7 @@ class Monster(pygame.sprite.Sprite):
                 if projectile.launched_by == PLAYER:
                     collision_manager.projectile_vs_entity_collision(projectile)
 
-            if self.leaving_far_proximity_matrix_margin() or (not self.is_living and not self.is_knocked_back()) or self.has_collided or (abs(traveled_distance_x) >= abs(frame_travel_x) and abs(traveled_distance_y) >= abs(frame_travel_y)):
+            if (not self.is_living and not self.is_knocked_back()) or self.has_collided or (abs(traveled_distance_x) >= abs(frame_travel_x) and abs(traveled_distance_y) >= abs(frame_travel_y)):
                 break
 
         self.has_collided = False
@@ -631,6 +633,9 @@ class Monster(pygame.sprite.Sprite):
                 self.monster_ai.increment_direction_change_decision_timer()
                 self.monster_ai.reset_obstacle_avoidance_flags()
                 self.monster_ai.end_pathfinding()
+
+            elif self.is_far and not arena_manager.holds(self) and not self.is_preparing_attack and not self.is_attacking:
+                self.speed_vector = 0,0  #far and busy: it finishes what it is in (a strike already started too), nothing new
 
             elif self.flee_timer > 0:
                 self.flee_from_hero()  #its Commander died
@@ -1230,7 +1235,7 @@ class Monster(pygame.sprite.Sprite):
         sound_player.play_slam_blast_sound()
         self.take_damage(blast, with_feedback=False, kind=DMG_SLAM)  #the slam itself already flashed heavy
         rx, ry = SLAM_BLAST_RADIUS
-        for monster in list(entity_manager.far_proximity_character_list):
+        for monster in list(entity_manager.all_monsters):
             if monster is self or not monster.is_living or monster.is_summoned or monster.is_sinking or monster.is_dead:
                 continue
             offset_x = monster.map_position[0] - self.map_position[0]
@@ -1427,7 +1432,7 @@ class Monster(pygame.sprite.Sprite):
 
     def pack_around(self):
         """Living monsters (not this one, not mid-summon) within COMMANDER_RADIUS."""
-        return [monster for monster in entity_manager.far_proximity_character_list
+        return [monster for monster in entity_manager.all_monsters
                 if monster is not self and monster.is_living and not monster.is_summoned
                 and util.get_absolute_distance(self.map_position, monster.map_position) <= COMMANDER_RADIUS]
 
@@ -1844,6 +1849,14 @@ class Monster(pygame.sprite.Sprite):
 
 
     #Conditions
+    def is_busy(self):
+        """In the middle of something it finishes even far from the hero (Monster.update runs in full): a summon fade,
+        a lava sink, a knockback, a black hole hold, a blink, a stun, pain, its death or overkill animation, fallen
+        (Undying), or locked in the sealed arena."""
+        return (self.is_summoned or self.is_sinking or self.is_knocked_back() or self.is_held_by_black_hole()
+                or self.is_vanished() or self.is_stunned or self.is_in_pain or self.is_fallen
+                or (not self.is_living and not self.is_dead) or arena_manager.holds(self))
+
     def leaving_far_proximity_matrix_margin(self):
         hero_tile_index = entity_manager.hero.tile_index
         tile_row_offset = int(screen_height/2/TILE_SIZE[Y])+2
