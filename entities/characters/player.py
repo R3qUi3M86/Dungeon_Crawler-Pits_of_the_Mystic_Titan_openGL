@@ -46,6 +46,9 @@ DASH_DURATION = 0.18      #s: about 115 px of ground covered
 DASH_COOLDOWN = 1.0       #s from dash start until the next dash (run stat minimum 0.5: utilities/run_stats.py)
 DASH_TRAIL_EFFECT = 6     #shader effect: sharp sprite over a fading streak behind it (utilities/shader.py dashTrail)
 GROUND_SQUASH_Y = GROUND_SQUASH  #on-screen foreshortening of ground y (utilities/lighting.py)
+#held WSAD (d - a, w - s) -> the sector the walking hero faces
+WALK_SECTORS = {(1, 0): SECTOR_E, (1, 1): SECTOR_NE, (0, 1): SECTOR_N, (-1, 1): SECTOR_NW,
+                (-1, 0): SECTOR_W, (-1, -1): SECTOR_SW, (0, -1): SECTOR_S, (1, -1): SECTOR_SE}
 
 #Sword combo: fresh LMB presses inside the window after a swing chain hit 1 -> hit 2 (faster) -> heavy finisher.
 #Holding LMB keeps auto-swinging hit 1. Per step: (attack speed multiplier, damage bonus, hit arc in degrees either
@@ -216,7 +219,8 @@ class Hero(pygame.sprite.Sprite):
         self.speed = HERO_BASE_SPEED
         self.speed_scalar = 0,0
         self.speed_vector = 0,0
-        self.facing_direction = SECTOR_S
+        self.facing_direction = SECTOR_S  #the aim (towards the mouse); attacks use it
+        self.body_direction = SECTOR_S  #where the sprite faces: the walk (WSAD), the dash, or the aim while attacking
 
         #Dash
         self.is_dashing = False
@@ -379,6 +383,7 @@ class Hero(pygame.sprite.Sprite):
 
     def update_animation(self):
         if not self.is_dead:
+            self.update_body_direction()
             self.set_character_animation_direction_indices()
             
             if self.is_living:
@@ -563,9 +568,24 @@ class Hero(pygame.sprite.Sprite):
                 if self.ammo[weapon.NAME] != -1:
                     self.ammo[weapon.NAME] = max(self.ammo[weapon.NAME] - 1, 0)  #never -1 (= infinite) if an alt spent ammo mid-shot
 
+    def update_body_direction(self):
+        """The sprite faces the aim while attacking or charging (so swings and shots point at the mouse), the dash
+        while dashing, and otherwise the held WSAD direction while walking; standing still it keeps its last facing."""
+        if not self.is_living:
+            return
+        if self.is_attacking or self.is_charging:
+            self.body_direction = self.facing_direction
+        elif self.is_dashing:
+            self.body_direction = util.get_facing_direction((0, 0), self.dash_vector)
+        elif self.speed_vector[0] != 0 or self.speed_vector[1] != 0:
+            keys = pygame.key.get_pressed()
+            held = (keys[pygame.K_d] - keys[pygame.K_a], keys[pygame.K_w] - keys[pygame.K_s])
+            if held in WALK_SECTORS:
+                self.body_direction = WALK_SECTORS[held]
+
     def set_character_animation_direction_indices(self):
         for sector in SECTORS:
-            if sector == self.facing_direction:
+            if sector == self.body_direction:
                 self.texture_index[1] = sector
                 self.character_walk_index[0] = sector
                 self.character_attack_index[0] = sector
@@ -974,21 +994,21 @@ class Hero(pygame.sprite.Sprite):
 
     #Conditions
     def facing_southwards(self):
-        if self.facing_direction == SECTOR_S or self.facing_direction == SECTOR_SE or self.facing_direction == SECTOR_SW or self.facing_direction == SECTOR_E or self.facing_direction == SECTOR_W:
+        if self.body_direction == SECTOR_S or self.body_direction == SECTOR_SE or self.body_direction == SECTOR_SW or self.body_direction == SECTOR_E or self.body_direction == SECTOR_W:
             return True
         return False
     
     def facing_eastwards(self):
-        if self.facing_direction == SECTOR_E or self.facing_direction == SECTOR_SE or self.facing_direction == SECTOR_NE or self.facing_direction == SECTOR_N or self.facing_direction == SECTOR_S:
+        if self.body_direction == SECTOR_E or self.body_direction == SECTOR_SE or self.body_direction == SECTOR_NE or self.body_direction == SECTOR_N or self.body_direction == SECTOR_S:
             return True
         return False
     
     def facing_northwards(self):
-        if self.facing_direction == SECTOR_N or self.facing_direction == SECTOR_NE or self.facing_direction == SECTOR_NW or self.facing_direction == SECTOR_E or self.facing_direction == SECTOR_W:
+        if self.body_direction == SECTOR_N or self.body_direction == SECTOR_NE or self.body_direction == SECTOR_NW or self.body_direction == SECTOR_E or self.body_direction == SECTOR_W:
             return True
         return False
 
     def facing_westwards(self):
-        if self.facing_direction == SECTOR_W or self.facing_direction == SECTOR_SW or self.facing_direction == SECTOR_NW or self.facing_direction == SECTOR_N or self.facing_direction == SECTOR_S:
+        if self.body_direction == SECTOR_W or self.body_direction == SECTOR_SW or self.body_direction == SECTOR_NW or self.body_direction == SECTOR_N or self.body_direction == SECTOR_S:
             return True
         return False
