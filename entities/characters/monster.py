@@ -120,6 +120,8 @@ REPULSOR_PUSH = 150                 #px, heavy
 #Defense affixes
 BULWARK_BLOCKED = (DMG_MELEE, DMG_PROJECTILE)  #hit kinds its front stops; slam, thunder, black hole and aoe get through
 BLOCK_FLASH_SECONDS = 0.3           #blue flash when Bulwark blocks
+BULWARK_TURN_SECONDS = 0.35         #it turns one sector (45 degrees) per this, 180 degrees in 1.4 s: the sprite and the
+                                    #guarded front follow guard_facing, so circling or dashing past it gets a hit behind it
 WARD_CHARGES_BY_RANK = (3, 4, 5)
 WARD_RECHARGE_SECONDS = 4.0         #without being hit, the ward refills
 WARD_FLASH_SECONDS = 0.35
@@ -341,6 +343,8 @@ class Monster(pygame.sprite.Sprite):
         self.volley_weapon = None
         self.repulsor_hits = 0
         self.block_flash = 0         #Bulwark: 1 when it blocks, fades over BLOCK_FLASH_SECONDS
+        self.guard_facing = facing_direction  #Bulwark: the sector its guard covers, trails facing_direction
+        self.guard_turn_timer = 0
         self.ward_charges_max = 0    #Warded (set in apply_elite_stats)
         self.ward_charges = 0
         self.ward_flash = 0.0
@@ -492,7 +496,7 @@ class Monster(pygame.sprite.Sprite):
             return []
         if envelope <= 0:
             return []
-        angle = math.radians(self.facing_direction * 45)
+        angle = math.radians(self.shown_facing() * 45)  #on the sprite: a Bulwark shows its guard
         hand_x = self.map_position[0] + math.cos(angle) * BISHOP_HAND_FORWARD
         hand_y = self.map_position[1] + math.sin(angle) * BISHOP_HAND_FORWARD * GROUND_SQUASH
         return [((hand_x, hand_y, BISHOP_HAND_LIGHT_RADIUS, BISHOP_HAND_HEIGHT), (*BISHOP_HAND_LIGHT_COLOR, BISHOP_HAND_LIGHT_INTENSITY * envelope))]
@@ -847,8 +851,9 @@ class Monster(pygame.sprite.Sprite):
             self.is_summoned = False
 
     def set_character_animation_direction_indices(self):
+        shown = self.shown_facing()
         for sector in SECTORS:
-            if sector == self.facing_direction:
+            if sector == shown:
                 self.texture_index[1] = sector
                 self.character_walk_index[0] = sector
                 self.character_attack_index[0] = sector
@@ -891,6 +896,7 @@ class Monster(pygame.sprite.Sprite):
     def start_walking(self):
         if not self.monster_ai.is_using_ability:
             if not self.monster_ai.is_following_path and not self.monster_ai.is_path_finding:
+                self.monster_ai.keep_chase_on_hero()
                 self.monster_ai.increment_direction_change_decision_timer()
                 self.monster_ai.increment_pathfinding_prepare_timer()
                 self.set_speed_vector()
@@ -1523,9 +1529,30 @@ class Monster(pygame.sprite.Sprite):
             return False
         source = self.map_position[0] - direction[0], self.map_position[1] - direction[1]
         sector = util.get_facing_direction(self.map_position, source)
-        return (sector - self.facing_direction) % 8 in (0, 1, 7)
+        return (sector - self.guard_facing) % 8 in (0, 1, 7)
+
+    def shown_facing(self):
+        """The sector the sprite faces: a Bulwark shows its slow-turning guard, everyone else the facing."""
+        return self.guard_facing if self.has_affix(elites.BULWARK) else self.facing_direction
+
+    def guard_is_turning(self):
+        """Bulwark: its guard (and sprite) hasn't come round to the facing yet; the attack wind-up waits for it."""
+        return self.has_affix(elites.BULWARK) and self.guard_facing != self.facing_direction
+
+    def turn_guard(self, seconds):
+        """Bulwark: the guard swings toward the facing one sector at a time, the shorter way round."""
+        if self.guard_facing == self.facing_direction:
+            self.guard_turn_timer = 0
+            return
+        self.guard_turn_timer += seconds
+        if self.guard_turn_timer >= BULWARK_TURN_SECONDS:
+            self.guard_turn_timer -= BULWARK_TURN_SECONDS
+            step = 1 if (self.facing_direction - self.guard_facing) % 8 <= 4 else -1
+            self.guard_facing = (self.guard_facing + step) % 8
 
     def update_defense_affixes(self, seconds):
+        if self.has_affix(elites.BULWARK):
+            self.turn_guard(seconds)
         if self.block_flash > 0:
             self.block_flash = max(self.block_flash - seconds / BLOCK_FLASH_SECONDS, 0)
         if self.ward_flash > 0:

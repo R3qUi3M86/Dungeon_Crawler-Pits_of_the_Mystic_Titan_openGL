@@ -506,16 +506,16 @@ No saved data is affected. Printed floor seeds still give the same floors, becau
 
 #### Automated
 
-- [x] 1.1 All modules compile
-- [x] 1.2 No deleted tile name is left
-- [x] 1.3 Floors still build
+- [x] 1.1 All modules compile — c702a24
+- [x] 1.2 No deleted tile name is left — c702a24
+- [x] 1.3 Floors still build — c702a24
 
 #### Manual
 
-- [x] 1.4 Walls, floor, water and lava look the same, also at the map edges
-- [x] 1.5 TAB hides and shows walls as before
-- [x] 1.6 Characters, items, shadows and the HUD draw correctly after entering a second floor
-- [x] 1.7 No visible slowdown on a large floor
+- [x] 1.4 Walls, floor, water and lava look the same, also at the map edges — c702a24
+- [x] 1.5 TAB hides and shows walls as before — c702a24
+- [x] 1.6 Characters, items, shadows and the HUD draw correctly after entering a second floor — c702a24
+- [x] 1.7 No visible slowdown on a large floor — c702a24
 
 ### Phase 2: Entity lists rebuilt every frame
 
