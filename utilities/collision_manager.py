@@ -177,6 +177,8 @@ def projectile_vs_level_collision(projectile_sprite):
                 projectile_sprite.has_impacted = True
 
 def projectile_vs_entity_collision(projectile_sprite):
+    if projectile_sprite.is_destroyed:
+        return  #out of the game (entity_manager.remove_projectile_from_from_matrices_and_lists)
     for character in projectile_sprite.direct_proximity_characters:
         #an invulnerable hero lets projectiles fly through (nothing grants i-frames today: the dash no longer does);
         #guarded here because this check runs from monster movement, hero movement and the projectile's own update

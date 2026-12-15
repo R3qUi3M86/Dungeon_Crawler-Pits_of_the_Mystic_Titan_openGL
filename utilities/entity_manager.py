@@ -32,7 +32,9 @@ usable_objects = []
 ##### Entities #####
 ### Whole level ###
 hero = Hero()
-all_monsters = []
+all_monsters = []     #every monster in the game (corpses too); a vaporized one is taken out
+all_items = []        #every item on the map
+all_projectiles = []  #every projectile in flight or playing its impact
 boss = None
 gui_manager: GuiManager = None
 
@@ -41,10 +43,10 @@ primary_wall_matrix = [[]]
 secondary_wall_matrix = [[]]
 all_entity_matrix = [[[]]]
 
-### Far proximity ###
-#Matrices
-far_proximity_index_matrix = [[]] #Only indices
-far_proximity_entity_matrix = [[[]]]
+### Near the hero ###
+#The near lists hold what is within NEAR_RANGE of the hero, rebuilt every frame (rebuild_near_lists) from the lists
+#above; the add and remove functions below keep both in step during a frame
+NEAR_RANGE = 11, 17  #rows, cols each way from the hero's tile (the old 23 x 35 far proximity window)
 
 #Lists
 effect_list = []
@@ -61,6 +63,8 @@ def clear_all_lists():
     global gui_manager
     global usable_objects
     global all_monsters
+    global all_items
+    global all_projectiles
     global boss
     global effect_list
     global thunder_waves
@@ -72,6 +76,8 @@ def clear_all_lists():
     entities_id = []
     usable_objects = []
     all_monsters = []
+    all_items = []
+    all_projectiles = []
     effect_list = []
     thunder_waves = []
     pending_blasts = []
@@ -96,7 +102,7 @@ def initialize_game():
     generate_items()
     generate_monsters()
     generate_random_spawns()
-    update_far_proximity_matrices_and_lists()
+    rebuild_near_lists()
     finish_init()
 
 def initialize_player():
@@ -132,38 +138,6 @@ def initialize_all_entities_matrix():
         for _ in range (y):
             row.append([])
         all_entity_matrix.append(row)
-
-def initialize_far_proximity_entity_matrix():
-    global far_proximity_entity_matrix
-
-    matrix = []
-    for row in far_proximity_index_matrix:
-        new_list = []
-        for cell in row:
-            if 0 <= cell[0] < len(level_painter.level_layout) and 0 <= cell[1] < len(level_painter.level_layout[0]):
-                new_list.append(all_entity_matrix[cell[0]][cell[1]])
-
-        if len(new_list) > 0:
-            matrix.append(new_list)
-
-    far_proximity_entity_matrix = matrix 
-
-def initialize_far_proximity_all_entities_lists():
-    global far_proximity_character_list
-    global far_proximity_item_list
-    global far_proximity_projectile_list
-
-    for row in far_proximity_entity_matrix:
-        for entity_list in row:
-            for entity in entity_list:
-                if entity.TYPE == MONSTER:
-                    far_proximity_character_list.append(entity)
-                
-                elif entity.TYPE == ITEM:
-                    far_proximity_item_list.append(entity)
-
-                elif entity.TYPE == PROJECTILE:
-                    far_proximity_projectile_list.append(entity)
 
 def finish_init():
     hero.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(hero.tile_index)
@@ -232,21 +206,9 @@ def get_entity_by_id(entity_id):
         if monster.id == entity_id:
             return monster
 
-def get_far_proximity_entity_matrix_index(tile_index):
-    i = 0
-    for row in far_proximity_index_matrix:
-        if row[0][0] >= 0:
-            j = 0
-            for cell in row:
-                if cell[1] >= 0:
-                    if cell == tile_index:
-                        return i,j
-                    else:
-                        j += 1
-            i += 1
-
 #Objects updates
 def update_all_objects_in_far_proximity():
+    rebuild_near_lists()  #the hero has moved (update_all_objects_position_in_far_proximity)
     hero.update()
 
     #Updates may remove entities (overkills, lava sinks, finished effects) or add them (summons, drops, spells):
@@ -319,327 +281,17 @@ def update_all_nearby_monsters_and_self_direct_proximity_monsters_lists(direct_p
                     monster = entity
                     monster.direct_proximity_monsters = get_direct_proximity_objects_list(monster.direct_proximity_index_matrix, MONSTER)
 
-##### Matrix updates #####
-def update_far_proximity_matrices_and_lists(offset = None):
-    update_far_proximity_index_matrix(offset)
-    update_far_proximity_matrix_and_lists(far_proximity_entity_matrix, offset)
-
-def update_far_proximity_index_matrix(offset = None):
-    global far_proximity_index_matrix
-
-    size = screen_height // TILE_SIZE[Y] + far_matrix_offset_y, screen_width // TILE_SIZE[X] + far_matrix_offset_x
-
-    if offset == None:
-        far_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(hero.tile_index, size)
-    else:
-        new_entities_and_shadows_row = []
-        if offset[0] == 1:
-            del far_proximity_index_matrix[0]
-            for index in far_proximity_index_matrix[-1]:
-                new_tile_index = index[0]+1, index[1]
-                new_entities_and_shadows_row.append(new_tile_index)
-            far_proximity_index_matrix.append(new_entities_and_shadows_row)
-
-        elif offset[0] == -1:
-            del far_proximity_index_matrix[-1]
-            for index in far_proximity_index_matrix[0]:
-                new_tile_index = index[0]-1, index[1]
-                new_entities_and_shadows_row.append(new_tile_index)
-            far_proximity_index_matrix.insert(0, new_entities_and_shadows_row)
-
-        if offset[1] == 1:
-            for row in far_proximity_index_matrix:
-                del row[0]
-                new_tile_index = row[-1][0], row[-1][1]+1
-                row.append(new_tile_index)
-
-        elif offset[1] == -1:          
-            for row in far_proximity_index_matrix:
-                del row[-1]
-                new_tile_index = row[0][0], row[0][1]-1
-                row.insert(0, new_tile_index)
-
-def update_far_proximity_matrix_and_lists(matrix_type, offset = None):
-    if offset == None:
-        initialize_far_proximity_entity_matrix()
-        initialize_far_proximity_all_entities_lists()
-    else:
-        offset_far_proximity_matrix_and_update_lists(matrix_type, offset)
-
-def offset_far_proximity_matrix_and_update_lists(matrix_type, offset):
-    corrected_y_offset_matrix = None
-    if offset[0] != 0 and offset[1] != 0:
-        corrected_y_offset_matrix = get_diagonal_corrected_far_proximity_index_matrix(offset[1])
-        if offset[0] == 1:
-            remove_first_row_from_matrix_and_objects_from_lists(matrix_type)
-            append_last_row_to_matrix_and_objects_to_lists(matrix_type, corrected_y_offset_matrix)
-
-        elif offset[0] == -1:
-            remove_last_row_from_matrix_and_objects_from_lists(matrix_type)
-            insert_first_row_in_matrix_and_append_objects_to_lists(matrix_type, corrected_y_offset_matrix)
-    else:
-        if offset[0] == 1:
-            remove_first_row_from_matrix_and_objects_from_lists(matrix_type)
-            append_last_row_to_matrix_and_objects_to_lists(matrix_type, far_proximity_index_matrix)
-
-        elif offset[0] == -1:
-            remove_last_row_from_matrix_and_objects_from_lists(matrix_type)
-            insert_first_row_in_matrix_and_append_objects_to_lists(matrix_type, far_proximity_index_matrix)
-
-    if offset[1] == 1:
-        remove_first_col_from_matrix_and_objects_from_lists(matrix_type)
-        append_last_col_to_matrix_and_objects_to_lists(matrix_type)
-
-    elif offset[1] == -1:
-        remove_last_col_from_matrix_and_objects_from_lists(matrix_type)
-        insert_first_col_in_matrix_and_append_objects_to_lists(matrix_type)
- 
-### X MATRIX OFFSET ### 
-#X = +1
-def remove_first_row_from_matrix_and_objects_from_lists(matrix_type):
-    global far_proximity_entity_matrix
-
-    global far_proximity_character_list
-    global far_proximity_item_list
-    global far_proximity_projectile_list
-    
-    #Entities and shadows (3D MATRIX)
-    if far_proximity_index_matrix[0][0][0] > 0: 
-        if matrix_type == far_proximity_entity_matrix: #3D MATRIX
-            for cell in far_proximity_entity_matrix[0]:
-                for object in cell:
-                    if object.TYPE == MONSTER:
-                        far_proximity_character_list.remove(object)
-
-                    elif object.TYPE == ITEM:
-                        far_proximity_item_list.remove(object)
-
-                    elif object.TYPE == PROJECTILE:
-                        far_proximity_projectile_list.remove(object)
-
-            del far_proximity_entity_matrix[0]
-
-def append_last_row_to_matrix_and_objects_to_lists(matrix_type, tile_indices_matrix):
-    global far_proximity_entity_matrix
-
-    global far_proximity_character_list
-    global far_proximity_item_list
-    global far_proximity_projectile_list
-    
-    if tile_indices_matrix[-1][0][0] < len(level_painter.level_layout):
-
-        #Entities and shadows (3D MATRIX)
-        if matrix_type == far_proximity_entity_matrix:
-            new_entities_row = []
-            
-            for tile_index in tile_indices_matrix[-1]:
-                if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    entities = all_entity_matrix[tile_index[0]][tile_index[1]]
-                    
-                    for entity in entities:
-                        if entity.TYPE is MONSTER:
-                            far_proximity_character_list.append(entity)
-                        elif entity.TYPE is ITEM:
-                            far_proximity_item_list.append(entity)
-                        elif entity.TYPE is PROJECTILE:
-                            far_proximity_projectile_list.append(entity)                                
-
-                    new_entities_row.append(entities)
-
-            far_proximity_entity_matrix.append(new_entities_row)
-
-#X = -1
-def remove_last_row_from_matrix_and_objects_from_lists(matrix_type):
-    global far_proximity_entity_matrix
-
-    global far_proximity_character_list
-    global far_proximity_item_list
-    global far_proximity_projectile_list
-    
-    if far_proximity_index_matrix[-1][0][0] < len(level_painter.level_layout)-1: 
-        
-        #Entities and shadows (3D MATRIX)
-        if matrix_type == far_proximity_entity_matrix:
-            for cell in far_proximity_entity_matrix[-1]:
-                for entity in cell:
-                    if entity.TYPE == MONSTER:
-                        far_proximity_character_list.remove(entity)
-
-                    elif entity.TYPE == ITEM:
-                        far_proximity_item_list.remove(entity)
-
-                    elif entity.TYPE == PROJECTILE:
-                        far_proximity_projectile_list.remove(entity)
-
-            del far_proximity_entity_matrix[-1]
-
-def insert_first_row_in_matrix_and_append_objects_to_lists(matrix_type, tile_indices_matrix):
-    global far_proximity_entity_matrix
-
-    global far_proximity_character_list
-    global far_proximity_item_list
-    global far_proximity_projectile_list
-
-    if tile_indices_matrix[0][0][0] >= 0:
-
-        #Entities and shadows (3D MATRIX)
-        if matrix_type == far_proximity_entity_matrix:
-            new_entities_row = []
-
-            for tile_index in tile_indices_matrix[0]:
-                if 0 <= tile_index[1] < len(level_painter.level_layout[0]):
-                    entities = all_entity_matrix[tile_index[0]][tile_index[1]]
-
-                    for entity in entities:
-                        if entity.TYPE is MONSTER:
-                            far_proximity_character_list.append(entity)
-
-                        elif entity.TYPE is ITEM:
-                            far_proximity_item_list.append(entity)
-
-                        elif entity.TYPE is PROJECTILE:
-                            far_proximity_projectile_list.append(entity)                                
-
-                    new_entities_row.append(entities)
-
-            far_proximity_entity_matrix.insert(0, new_entities_row)
-
-### Y MATRIX OFFSET ###
-#Y = +1
-def remove_first_col_from_matrix_and_objects_from_lists(matrix_type):
-    global far_proximity_entity_matrix
-
-    global far_proximity_character_list
-    global far_proximity_item_list
-    global far_proximity_projectile_list
-    
-    if far_proximity_index_matrix[0][0][1] > 0:
-
-        #Entities and shadows (3D MATRIX)
-        if matrix_type == far_proximity_entity_matrix:
-            for i, objects_row in enumerate(far_proximity_entity_matrix):
-                
-                for entity in objects_row[0]:
-                    if entity.TYPE is MONSTER:
-                        far_proximity_character_list.remove(entity)
-                    elif entity.TYPE is ITEM:
-                        far_proximity_item_list.remove(entity)
-                    elif entity.TYPE is PROJECTILE:
-                        far_proximity_projectile_list.remove(entity)
-
-                del far_proximity_entity_matrix[i][0]
-
-def append_last_col_to_matrix_and_objects_to_lists(matrix_type):
-    global far_proximity_entity_matrix
-
-    global far_proximity_character_list
-    global far_proximity_item_list
-    global far_proximity_projectile_list
-
-    i = 0
-    for row_indices in far_proximity_index_matrix:
-        if 0 <= row_indices[-1][0] < len(level_painter.level_layout) and row_indices[-1][1] < len(level_painter.level_layout[0]):
-            
-            #Entities and shadows (3D MATRIX)
-            if matrix_type == far_proximity_entity_matrix:
-                entities = all_entity_matrix[row_indices[-1][0]][row_indices[-1][1]]
-
-                for entity in entities:
-                    if entity.TYPE is MONSTER:
-                        far_proximity_character_list.append(entity)
-                    elif entity.TYPE is ITEM:
-                        far_proximity_item_list.append(entity)
-                    elif entity.TYPE is PROJECTILE:
-                        far_proximity_projectile_list.append(entity)
-
-                far_proximity_entity_matrix[i].append(entities)
-
-            i += 1
-
-#Y = -1
-def remove_last_col_from_matrix_and_objects_from_lists(matrix_type):
-    global far_proximity_entity_matrix
-
-    global far_proximity_character_list
-    global far_proximity_item_list
-    global far_proximity_projectile_list
-
-    if far_proximity_index_matrix[0][-1][1] < len(level_painter.level_layout[0])-1:
-        
-        #Entities and shadows (3D MATRIX)
-        if matrix_type == far_proximity_entity_matrix:
-            for i, objects_row in enumerate(far_proximity_entity_matrix):
-                for entity in objects_row[-1]:
-                    if entity.TYPE is MONSTER:
-                        far_proximity_character_list.remove(entity)
-                    elif entity.TYPE is ITEM:
-                        far_proximity_item_list.remove(entity)
-                    elif entity.TYPE is PROJECTILE:
-                        far_proximity_projectile_list.remove(entity)
-
-                del far_proximity_entity_matrix[i][-1]
-
-def insert_first_col_in_matrix_and_append_objects_to_lists(matrix_type):
-    global far_proximity_entity_matrix
-
-    global far_proximity_character_list
-    global far_proximity_item_list
-    global far_proximity_projectile_list
-
-    i = 0
-    for row_indices in far_proximity_index_matrix:
-        if 0 <= row_indices[0][0] < len(level_painter.level_layout) and 0 <= row_indices[0][1]:
-
-            #Entities and shadows (3D MATRIX)
-            if matrix_type == far_proximity_entity_matrix:
-                entities = all_entity_matrix[row_indices[0][0]][row_indices[0][1]]
-
-                for entity in entities:
-                    if entity.TYPE is MONSTER:
-                        far_proximity_character_list.append(entity)
-                    elif entity.TYPE is ITEM:
-                        far_proximity_item_list.append(entity)
-                    elif entity.TYPE is PROJECTILE:
-                        far_proximity_projectile_list.append(entity)
-
-                far_proximity_entity_matrix[i].insert(0,entities)
-        
-            i += 1
-
-def get_diagonal_corrected_far_proximity_index_matrix(y_offset):
-    matrix = []
-    for row in far_proximity_index_matrix:
-        new_matrix_row = []
-        for cell in row:
-            new_matrix_row.append(cell)
-        matrix.append(new_matrix_row)
-
-    for row in matrix:
-        if y_offset == 1:
-            del row[-1]
-            row.insert(0, (row[0][0],row[0][1]-1))
-
-        elif y_offset == -1:
-            del row[0]
-            row.append((row[-1][0],row[-1][1]+1))
-
-    return matrix
-
 #Entity matrix movement
 def move_entity_in_all_matrices(entity, old_tile_index, new_tile_index):
     all_entity_matrix[old_tile_index[0]][old_tile_index[1]].remove(entity)
     all_entity_matrix[new_tile_index[0]][new_tile_index[1]].append(entity)
 
 def teleport_hero(tile_index):
-    """Debug (Shift+B): put the hero on a tile. The far proximity window moves there one tile at a time, as if it walked."""
+    """Debug (Shift+B): put the hero on a tile."""
     hero.reset_dash()
     hero.speed_scalar = 0,0
     hero.speed_vector = 0,0
-    while tuple(hero.tile_index) != tuple(tile_index):
-        row_step = max(min(tile_index[0] - hero.tile_index[0], 1), -1)
-        col_step = max(min(tile_index[1] - hero.tile_index[1], 1), -1) if row_step == 0 else 0
-        hero.tile_index = hero.tile_index[0] + row_step, hero.tile_index[1] + col_step
-        update_far_proximity_matrices_and_lists((row_step, col_step))
+    hero.tile_index = tuple(tile_index)
     hero.prevous_tile_index = hero.tile_index
     hero.map_position = level_matrix[tile_index[0]][tile_index[1]].map_position
     hero.update_colliders_position()
@@ -648,6 +300,7 @@ def teleport_hero(tile_index):
     hero.direct_proximity_monsters = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, MONSTER)
     hero.direct_proximity_items = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, ITEM)
     hero.direct_proximity_projectiles = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, PROJECTILE)
+    rebuild_near_lists()
 
 #Monster entities
 def generate_monsters():
@@ -716,8 +369,6 @@ def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER, eli
     global all_entity_matrix
     global all_monsters
     global boss
-    global far_proximity_entity_matrix
-    global far_proximity_character_list
 
     new_monster = Monster(tile_index, monster_type, elite=elite)
     new_monster.update_position()
@@ -734,33 +385,22 @@ def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER, eli
 
     all_entity_matrix[tile_index[0]][tile_index[1]].append(new_monster)
     all_monsters.append(new_monster)
-  
-    if entity_is_in_far_proximity_matrix(tile_index):
+    if is_in_near_range(tile_index):
         far_proximity_character_list.append(new_monster)
     arena_manager.on_monster_summoned(new_monster)
     return new_monster
 
 def relocate_monster(monster, tile_index):
-    """Put a monster down on another tile (an arena gate closing on it); update_tile_index keeps the matrices right, the
-    character list has to follow when the move crosses the far proximity window's edge."""
-    was_near = entity_is_in_far_proximity_matrix(monster.tile_index)
+    """Put a monster down on another tile (an arena gate closing on it); update_tile_index keeps the cell grid right and
+    the near list follows on the next frame."""
     monster.end_knockback()
     monster.monster_ai.end_pathfinding()
     monster.map_position = level_matrix[tile_index[0]][tile_index[1]].map_position
     monster.update_tile_index()
     monster.update_owned_sprites_position()
-    is_near = entity_is_in_far_proximity_matrix(monster.tile_index)
-    if was_near and not is_near:
-        far_proximity_character_list.remove(monster)
-    elif is_near and not was_near:
-        far_proximity_character_list.append(monster)
 
 def remove_monster_from_the_game(monster):
-    tile_index = monster.tile_index
-    all_entity_matrix[tile_index[0]][tile_index[1]].remove(monster)
-
-    if entity_is_in_far_proximity_matrix(tile_index):
-        far_proximity_character_list.remove(monster)
+    remove_from_game(monster, all_monsters, far_proximity_character_list)
 
 #Item entities
 def generate_items():
@@ -774,6 +414,7 @@ def generate_item(tile_index, item_name):
     item = Item(tile_index, item_name)
 
     all_entity_matrix[tile_index[0]][tile_index[1]].append(item)
+    all_items.append(item)
 
     if item.can_collide and not item.is_destructible and not item.is_pickable:
         level_painter.pathfinding_matrix[tile_index[0]][tile_index[1]] = 0
@@ -840,18 +481,10 @@ def drop_item(dropping_entity, dropped_item, quantity=None, offset=(0, 1)):
     hero.direct_proximity_items = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, ITEM)
 
 def put_item_in_matrices_and_lists(new_item):
-    tile_index = new_item.tile_index
-    all_entity_matrix[tile_index[0]][tile_index[1]].append(new_item)
-
-    if entity_is_in_far_proximity_matrix(tile_index):
-        far_proximity_item_list.append(new_item)
+    put_in_game(new_item, all_items, far_proximity_item_list)
 
 def remove_item_from_the_map(item):
-    tile_index = item.tile_index
-    all_entity_matrix[tile_index[0]][tile_index[1]].remove(item)
-    
-    if entity_is_in_far_proximity_matrix(tile_index):
-        far_proximity_item_list.remove(item)
+    remove_from_game(item, all_items, far_proximity_item_list)
 
 def give_item_to_player(item, notify=True):
     if notify:
@@ -1036,18 +669,35 @@ def thunder_stone():
 
 #Projectiles
 def put_projectile_in_matrices_and_lists(new_projectile):
-    tile_index = new_projectile.tile_index
-    all_entity_matrix[tile_index[0]][tile_index[1]].append(new_projectile)
-
-    if entity_is_in_far_proximity_matrix(tile_index):
-        far_proximity_projectile_list.append(new_projectile)
+    put_in_game(new_projectile, all_projectiles, far_proximity_projectile_list)
 
 def remove_projectile_from_from_matrices_and_lists(projectile):
-    tile_index = projectile.tile_index
-    all_entity_matrix[tile_index[0]][tile_index[1]].remove(projectile)
+    projectile.is_destroyed = True  #out of the game: it never hits anything again
+    remove_from_game(projectile, all_projectiles, far_proximity_projectile_list)
 
-    if entity_is_in_far_proximity_matrix(tile_index):
-        far_proximity_projectile_list.remove(projectile)
+#In the game / near the hero
+def put_in_game(entity, game_list, near_list):
+    tile_index = entity.tile_index
+    all_entity_matrix[tile_index[0]][tile_index[1]].append(entity)
+    game_list.append(entity)
+    if is_in_near_range(tile_index):
+        near_list.append(entity)
+
+def remove_from_game(entity, game_list, near_list):
+    """Out of the cell grid, the in-game list and the near list; removing something already gone does nothing."""
+    cell = all_entity_matrix[entity.tile_index[0]][entity.tile_index[1]]
+    if entity in cell:
+        cell.remove(entity)
+    if entity in game_list:
+        game_list.remove(entity)
+    if entity in near_list:
+        near_list.remove(entity)
+
+def rebuild_near_lists():
+    """Refill the near lists in place (other modules read them through this module) from everything in the game."""
+    far_proximity_character_list[:] = [monster for monster in all_monsters if is_in_near_range(monster.tile_index)]
+    far_proximity_item_list[:] = [item for item in all_items if is_in_near_range(item.tile_index)]
+    far_proximity_projectile_list[:] = [projectile for projectile in all_projectiles if is_in_near_range(projectile.tile_index)]
 
 #Misc
 def wake_up_any_sleeping_monsters_in_far_proximity_matrix():
@@ -1070,7 +720,5 @@ def fix_player_position_to_pixel_accuracy():
     hero.map_position = math.ceil(hero.map_position[0]), math.ceil(hero.map_position[1])
 
 #Conditions
-def entity_is_in_far_proximity_matrix(new_tile_index):
-    if (far_proximity_index_matrix[0][0][0] <= new_tile_index[0] <= far_proximity_index_matrix[-1][0][0]) and (far_proximity_index_matrix[0][0][1] <= new_tile_index[1] <= far_proximity_index_matrix[0][-1][1]):
-        return True
-    return False
+def is_in_near_range(tile_index):
+    return abs(tile_index[0] - hero.tile_index[0]) <= NEAR_RANGE[0] and abs(tile_index[1] - hero.tile_index[1]) <= NEAR_RANGE[1]

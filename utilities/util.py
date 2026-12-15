@@ -145,12 +145,6 @@ def elipses_intersect(entity1_map_pos,entity2_map_pos,entity1_a_b,entity2_a_b):
     
         return False
 
-def get_tile_offset(prevous_tile_index, tile_index):
-    offset_x = tile_index[X] - prevous_tile_index[X]
-    offset_y = tile_index[Y] - prevous_tile_index[Y]
-
-    return offset_x,offset_y
-
 def get_tile_index(map_pos):
     return int((level_painter.level_y_size -1) - map_pos[1]//level_painter.TILE_SIZE[Y]), int(map_pos[0]//level_painter.TILE_SIZE[X])
 

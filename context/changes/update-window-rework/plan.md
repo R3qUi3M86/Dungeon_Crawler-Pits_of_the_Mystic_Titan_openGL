@@ -521,10 +521,10 @@ No saved data is affected. Printed floor seeds still give the same floors, becau
 
 #### Automated
 
-- [ ] 2.1 All modules compile
-- [ ] 2.2 No deleted name is left
-- [ ] 2.3 Arena rules still pass
-- [ ] 2.4 Pathfinding still passes
+- [x] 2.1 All modules compile
+- [x] 2.2 No deleted name is left
+- [x] 2.3 Arena rules still pass
+- [x] 2.4 Pathfinding still passes
 
 #### Manual
 

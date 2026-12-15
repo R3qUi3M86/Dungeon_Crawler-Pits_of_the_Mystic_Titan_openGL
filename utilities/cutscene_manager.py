@@ -98,8 +98,7 @@ def play_boss_entry_cutscene():
 def set_boss():
     global boss
 
-    entity_manager.summon_new_monster(IRON_LICH,(cutscene_tile_index[0]-1, cutscene_tile_index[1]),BOSS_ENTRY)
-    boss = entity_manager.far_proximity_character_list[-1]
+    boss = entity_manager.summon_new_monster(IRON_LICH,(cutscene_tile_index[0]-1, cutscene_tile_index[1]),BOSS_ENTRY)
     boss.texture_no[1] = 243
     boss.alpha_thresh = 0.58
     boss.speed_vector = (0,-0.08)

@@ -588,7 +588,7 @@ class Projectile(pygame.sprite.Sprite):
 
     def is_active_black_hole(self):
         """Flying or open, and still in the game (a level change or despawn frees the hero's one-hole slot)."""
-        return not self.is_disintegrating and not self.is_destroyed and self in entity_manager.far_proximity_projectile_list
+        return not self.is_disintegrating and not self.is_destroyed and self in entity_manager.all_projectiles
 
     #Special behaviours
     def spawn_pierce_impact(self):
