@@ -76,7 +76,7 @@ CARD_LIST = [
     Card("swift_feet", "Swift feet", [Mod("move_speed", [0.35], "Move speed")], cap=4, weight=8),
     Card("deep_flask", "Deep flask", [Mod("flask_heal", [0.20], "Flask heals", unit=" HP", show=flask_hp)], cap=2, weight=6),
     #Sword
-    Card("keen_edge", "Keen edge", [Mod("melee_damage_bonus", [1], "Sword hits", show=sword_hit)], needs=SWORD, cap=None, weight=10),
+    Card("keen_edge", "Keen edge", [Mod("melee_damage_bonus", [2], "Sword hits", show=sword_hit)], needs=SWORD, cap=None, weight=10),
     Card("flurry", "Flurry", [Mod("attack_speed", [0.45], "Swing speed", weapon=SWORD, unit="x",
                                   show=multiple_of_base("attack_speed", SWORD))], needs=SWORD, cap=4, weight=8),
     Card("long_blade", "Long blade", [Mod("melee_reach", [0.15], "Sword reach", unit="x", show=multiple_of_base("melee_reach"))],
