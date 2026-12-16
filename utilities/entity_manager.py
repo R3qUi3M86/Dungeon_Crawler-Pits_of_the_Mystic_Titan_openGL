@@ -46,16 +46,15 @@ all_entity_matrix = [[[]]]
 ### Near the hero ###
 #The near lists hold what is within NEAR_RANGE of the hero, rebuilt every frame (rebuild_near_lists) from the lists
 #above; the add and remove functions below keep both in step during a frame
-NEAR_RANGE = 11, 17  #rows, cols each way from the hero's tile (the old 23 x 35 far proximity window)
+NEAR_RANGE = 11, 17  #rows, cols each way from the hero's tile (23 x 35 tiles; off-screen: the screen shows about 15 x 27)
 
 #Lists
 effect_list = []
 thunder_waves = []  #thunder stone shockwaves playing (entities/effect.py ThunderWave)
 pending_blasts = []  #elite Volatile corpses on their fuse (register_volatile_blast / update_pending_blasts)
-VOLATILE_FLASH_INTERVAL = 0.2  #s between the corpse's white flashes during the fuse
-far_proximity_character_list = [] #For faster collision type handling
-far_proximity_item_list = [] #For faster collision type handling
-far_proximity_projectile_list = [] #For faster collision type handling
+near_characters = [] #For faster collision type handling
+near_items = [] #For faster collision type handling
+near_projectiles = [] #For faster collision type handling
 
 #Initialization
 def clear_all_lists():
@@ -69,9 +68,9 @@ def clear_all_lists():
     global effect_list
     global thunder_waves
     global pending_blasts
-    global far_proximity_character_list
-    global far_proximity_item_list
-    global far_proximity_projectile_list
+    global near_characters
+    global near_items
+    global near_projectiles
 
     entities_id = []
     usable_objects = []
@@ -81,9 +80,9 @@ def clear_all_lists():
     effect_list = []
     thunder_waves = []
     pending_blasts = []
-    far_proximity_character_list = []
-    far_proximity_item_list = []
-    far_proximity_projectile_list = []
+    near_characters = []
+    near_items = []
+    near_projectiles = []
 
     gui_manager = None
     boss = None
@@ -145,9 +144,9 @@ def finish_init():
     hero.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(hero.tile_index)
     hero.direct_proximity_collision_tiles = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix)
     hero.direct_proximity_monsters = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, MONSTER)
-    update_far_proximity_non_player_entities_position(far_proximity_character_list)
-    update_far_proximity_non_player_entities_position(far_proximity_item_list)
-    update_far_proximity_non_player_entities_position(far_proximity_projectile_list)
+    update_entities_position(near_characters)
+    update_entities_position(near_items)
+    update_entities_position(near_projectiles)
     init_static_GL_buffers()
 
 def init_static_GL_buffers():
@@ -203,33 +202,28 @@ def get_direct_proximity_objects_list(matrix, object_type = IMPASSABLE_TILES):
         
         return direct_proximity_projectiles
 
-def get_entity_by_id(entity_id):
-    for monster in all_monsters:
-        if monster.id == entity_id:
-            return monster
-
 #Objects updates
-def update_all_objects_in_far_proximity():
-    rebuild_near_lists()  #the hero has moved (update_all_objects_position_in_far_proximity)
+def update_all_objects():
+    rebuild_near_lists()  #the hero has moved (update_hero_position)
     hero.update()
 
     #Updates may remove entities (overkills, lava sinks, finished effects) or add them (summons, drops, spells):
     #iterate over snapshots and skip anything removed earlier in the same frame. New entities update next frame.
     #near monsters, plus far ones that are busy (Monster.is_busy: deaths, holds, knockbacks, the sealed arena finish
     #off-screen); only the near ones are drawn
-    near_characters = set(far_proximity_character_list)
-    far_busy = [monster for monster in all_monsters if monster not in near_characters and monster.is_busy()]
+    near_set = set(near_characters)
+    far_busy = [monster for monster in all_monsters if monster not in near_set and monster.is_busy()]
     render_char_list = []
-    for character in list(far_proximity_character_list) + far_busy:
+    for character in list(near_characters) + far_busy:
         if character in all_monsters:
             character.update()
-            if character in near_characters and character in all_monsters:
+            if character in near_set and character in all_monsters:
                 render_char_list.append(character)
 
     render_char_list.append(hero)
 
-    for item in list(far_proximity_item_list):
-        if item in far_proximity_item_list:
+    for item in list(near_items):
+        if item in near_items:
             item.update()
 
     for effect in list(effect_list):
@@ -246,12 +240,12 @@ def update_all_objects_in_far_proximity():
     # @profile
     def update_projectiles():
         #every projectile flies on wherever the hero is (SHOT_RANGE ends it); only the near ones are drawn
-        near_projectiles = set(far_proximity_projectile_list)
+        near_projectile_set = set(near_projectiles)
         render_projectile_list = []
         for projectile in list(all_projectiles):
             if projectile in all_projectiles:
                 projectile.update()
-                if not projectile.is_destroyed and projectile in near_projectiles:
+                if not projectile.is_destroyed and projectile in near_projectile_set:
                     render_projectile_list.append(projectile)
         return render_projectile_list
     
@@ -259,24 +253,24 @@ def update_all_objects_in_far_proximity():
 
     global shadow_build_seconds
     shadow_build_start = time.perf_counter()
-    lighting.collect(hero, render_char_list, far_proximity_item_list, render_projectile_list, effect_list + thunder_waves)
-    instance_renderer.generate_shadow_instance_buffer(render_char_list, far_proximity_item_list)
+    lighting.collect(hero, render_char_list, near_items, render_projectile_list, effect_list + thunder_waves)
+    instance_renderer.generate_shadow_instance_buffer(render_char_list, near_items)
     instance_renderer.generate_silhouette_instance_buffer(render_char_list)
     shadow_build_seconds = time.perf_counter() - shadow_build_start
 
     instance_renderer.generate_character_instance_buffer(render_char_list)
     instance_renderer.generate_ward_instance_buffer(hero, WARD_CHARGES, render_char_list)
     instance_renderer.generate_thunder_wave_instance_buffer(thunder_waves)
-    instance_renderer.generate_item_instance_buffer(far_proximity_item_list)
+    instance_renderer.generate_item_instance_buffer(near_items)
     instance_renderer.generate_effect_instance_buffer(effect_list)
     instance_renderer.generate_projectile_instance_buffer(render_projectile_list)
 
-def update_all_objects_position_in_far_proximity():
+def update_hero_position():
     hero.update_position(hero.speed_vector)
-    # update_far_proximity_non_player_entities_position(far_proximity_character_list)
-    # update_far_proximity_non_player_entities_position(far_proximity_projectile_list)
+    # update_entities_position(near_characters)
+    # update_entities_position(near_projectiles)
 
-def update_far_proximity_non_player_entities_position(entities, vector=None):
+def update_entities_position(entities, vector=None):
     for entity in entities:
         if entity is not hero:
             entity.update_position(vector)
@@ -394,7 +388,7 @@ def summon_new_monster(monster_type, tile_index, summon_mode=SUMMON_MONSTER, eli
     all_entity_matrix[tile_index[0]][tile_index[1]].append(new_monster)
     all_monsters.append(new_monster)
     if is_in_near_range(tile_index):
-        far_proximity_character_list.append(new_monster)
+        near_characters.append(new_monster)
     arena_manager.on_monster_summoned(new_monster)
     return new_monster
 
@@ -408,7 +402,7 @@ def relocate_monster(monster, tile_index):
     monster.update_owned_sprites_position()
 
 def remove_monster_from_the_game(monster):
-    remove_from_game(monster, all_monsters, far_proximity_character_list)
+    remove_from_game(monster, all_monsters, near_characters)
 
 #Item entities
 def generate_items():
@@ -489,10 +483,10 @@ def drop_item(dropping_entity, dropped_item, quantity=None, offset=(0, 1)):
     hero.direct_proximity_items = get_direct_proximity_objects_list(hero.direct_proximity_index_matrix, ITEM)
 
 def put_item_in_matrices_and_lists(new_item):
-    put_in_game(new_item, all_items, far_proximity_item_list)
+    put_in_game(new_item, all_items, near_items)
 
 def remove_item_from_the_map(item):
-    remove_from_game(item, all_items, far_proximity_item_list)
+    remove_from_game(item, all_items, near_items)
 
 def give_item_to_player(item, notify=True):
     if notify:
@@ -636,7 +630,7 @@ def thunder_stone():
     sound_player.play_thunder_stone_sound()
     feedback.shake(feedback.SHAKE_KILL)
     rx, ry = THUNDER_RADIUS
-    for monster in list(far_proximity_character_list):
+    for monster in list(near_characters):
         if not monster.is_living or monster.is_dead or monster.is_summoned or monster.is_sinking:
             continue
         offset_x = monster.map_position[0] - hero.map_position[0]
@@ -652,14 +646,14 @@ def thunder_stone():
         launch_px = max(edge_distance - ground_distance, 0) + THUNDER_OVERSHOOT_PX
         monster.take_damage(THUNDER_DAMAGE, heavy=True, kind=DMG_THUNDER, direction=(offset_x, offset_y))
         monster.apply_knockback((offset_x, offset_y), launch_px, True, chain=THUNDER_CHAIN)  #a killed body flies too
-    for monster in list(far_proximity_character_list):
+    for monster in list(near_characters):
         if not monster.is_living or monster.is_dead or monster.is_summoned or monster.is_sinking:
             continue
         if util.monster_has_line_of_sight(monster.map_position, max_travel_x=THUNDER_FLASH_SIGHT[0], max_travel_y=THUNDER_FLASH_SIGHT[1]):
             if monster.monster_ai.is_idle or monster.monster_ai.is_searching:  #the flash shows them the hero
                 monster.monster_ai.is_waking_up = True
             monster.stun(THUNDER_FLASH_STUN_SECONDS)  #a longer stun already running is kept (stun takes the max)
-    for projectile in far_proximity_projectile_list:
+    for projectile in near_projectiles:
         if (projectile.launched_by == PLAYER or projectile.has_impacted or projectile.is_disintegrating
                 or projectile.is_destroyed or projectile.is_black_hole):
             continue
@@ -667,7 +661,7 @@ def thunder_stone():
         offset_y = projectile.map_position[1] - hero.map_position[1]
         if (offset_x / rx) ** 2 + (offset_y / ry) ** 2 <= 1:
             projectile.repel((offset_x, offset_y))
-    for item in far_proximity_item_list:
+    for item in near_items:
         if getattr(item, "is_destructible", False) and not item.is_falling_apart and not item.is_destroyed:
             offset_x = item.map_position[0] - hero.map_position[0]
             offset_y = item.map_position[1] - hero.map_position[1]
@@ -677,11 +671,11 @@ def thunder_stone():
 
 #Projectiles
 def put_projectile_in_matrices_and_lists(new_projectile):
-    put_in_game(new_projectile, all_projectiles, far_proximity_projectile_list)
+    put_in_game(new_projectile, all_projectiles, near_projectiles)
 
 def remove_projectile_from_from_matrices_and_lists(projectile):
     projectile.is_destroyed = True  #out of the game: it never hits anything again
-    remove_from_game(projectile, all_projectiles, far_proximity_projectile_list)
+    remove_from_game(projectile, all_projectiles, near_projectiles)
 
 #In the game / near the hero
 def put_in_game(entity, game_list, near_list):
@@ -703,24 +697,24 @@ def remove_from_game(entity, game_list, near_list):
 
 def rebuild_near_lists():
     """Refill the near lists in place (other modules read them through this module) from everything in the game."""
-    far_proximity_character_list[:] = [monster for monster in all_monsters if is_in_near_range(monster.tile_index)]
-    far_proximity_item_list[:] = [item for item in all_items if is_in_near_range(item.tile_index)]
-    far_proximity_projectile_list[:] = [projectile for projectile in all_projectiles if is_in_near_range(projectile.tile_index)]
+    near_characters[:] = [monster for monster in all_monsters if is_in_near_range(monster.tile_index)]
+    near_items[:] = [item for item in all_items if is_in_near_range(item.tile_index)]
+    near_projectiles[:] = [projectile for projectile in all_projectiles if is_in_near_range(projectile.tile_index)]
 
 #Misc
-def wake_up_any_sleeping_monsters_in_far_proximity_matrix():
+def wake_up_sleeping_near_monsters():
     if hero.is_cloaked():
         return  #nothing to wake up for: the hero's own attacks break the cloak first, monsters don't attack
-    for monster in far_proximity_character_list:
+    for monster in near_characters:
         if monster.monster_ai.is_idle:
             monster.monster_ai.is_waking_up = True
 
 def fix_all_dead_objects_to_pixel_accuracy():
-    for character in far_proximity_character_list:
+    for character in near_characters:
         if character.is_living == False:
             character.map_position = math.ceil(character.map_position[0]), math.ceil(character.map_position[1])
     
-    for item in far_proximity_item_list:
+    for item in near_items:
         if item.is_destroyed:
             item.map_position = math.ceil(item.map_position[0]), math.ceil(item.map_position[1])
 

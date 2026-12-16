@@ -15,7 +15,7 @@ def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_ma
     hero = entity_manager.hero
     hero.break_cloak()  #a swing that lands reveals the hero, also one started before drinking the elixir
 
-    for character_sprite in entity_manager.far_proximity_character_list:
+    for character_sprite in entity_manager.near_characters:
         if not (character_sprite.is_dead or character_sprite.is_overkilled or getattr(character_sprite, "is_sinking", False)
                 or character_sprite.is_untargetable()  #Blinker vanished / Phasing intangible: the swing goes through
                 or arena_manager.is_shut_out(character_sprite)):  #behind a sealed arena's field
@@ -23,7 +23,7 @@ def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_ma
                 hit_monsters.append(character_sprite)
 
     #breakables (vases) in the swing break and fly off it
-    for item in entity_manager.far_proximity_item_list:
+    for item in entity_manager.near_items:
         if item.is_destructible and not item.is_falling_apart and not item.is_destroyed and is_in_melee_arc(item, arc_margin, reach):
             direction = item.map_position[0] - hero.map_position[0], item.map_position[1] - hero.map_position[1]
             item.smash(direction, HEAVY_KNOCKBACK_PX if heavy else LIGHT_KNOCKBACK_PX)
@@ -39,7 +39,7 @@ def attack_monster_with_melee_attack(weapon, damage_modifer, heavy=False, arc_ma
     else:
         sound_player.play_melee_attack_sound(PLAYER, MISS)
 
-    entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
+    entity_manager.wake_up_sleeping_near_monsters()
 
 def is_in_melee_arc(target, arc_margin, reach):
     """Target (monster or item) within the hero's melee range (scaled by reach) and arc_margin degrees either side of the aim."""
@@ -66,7 +66,7 @@ def attack_monsters_with_ranged_weapon(weapon, damage_modifer):
     angle = util.get_total_angle(player_position, cursor_location)
     launch_projectile(entity_manager.hero.tile_index, entity_manager.hero.map_position, angle, weapon, PLAYER, damage_modifer)
     sound_player.play_ranged_attack_sound(weapon.NAME)
-    entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
+    entity_manager.wake_up_sleeping_near_monsters()
 
 def launch_alt_projectile(projectile_name, weapon, damage_mult):
     """Hero alt attack: launch a named projectile at the cursor, damage (weapon + ranged modifier) x damage_mult."""
@@ -77,7 +77,7 @@ def launch_alt_projectile(projectile_name, weapon, damage_mult):
     new_projectile = Projectile(hero.tile_index, hero.map_position, damage, angle, projectile_name, PLAYER)
     entity_manager.put_projectile_in_matrices_and_lists(new_projectile)
     sound_player.play_ranged_attack_sound(weapon.NAME)
-    entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
+    entity_manager.wake_up_sleeping_near_monsters()
     return new_projectile
 
 def attack_player_with_melee_attack(monster, weapon):
@@ -91,7 +91,7 @@ def attack_player_with_melee_attack(monster, weapon):
             hero.eat_time()  #the hit landed (not absorbed by the ward)
     else:
         sound_player.play_melee_attack_sound(monster.NAME, MISS)
-    entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
+    entity_manager.wake_up_sleeping_near_monsters()
 
 def attack_player_with_ranged_attack(monster, weapon, fan=()):
     """fan: extra shots at these angle offsets (degrees) from the aimed one (elite Volley)."""
@@ -103,7 +103,7 @@ def attack_player_with_ranged_attack(monster, weapon, fan=()):
         shot = launch_projectile(monster.tile_index, monster.map_position, angle + offset, weapon, MONSTER, monster.base_damage, monster.damage_mult)
         shot.eats_time = eats_time  #Time-eater: a hit lengthens the hero's cooldowns (collision_manager)
     sound_player.play_ranged_attack_sound(weapon.NAME)
-    entity_manager.wake_up_any_sleeping_monsters_in_far_proximity_matrix()
+    entity_manager.wake_up_sleeping_near_monsters()
 
 def launch_projectile(launching_tile_index, launching_map_pos, angle, weapon, launching_entity_type, damage_modifer, damage_mult=1):
     """damage_mult: an elite monster's damage multiplier, on the whole shot (weapon + modifier)."""

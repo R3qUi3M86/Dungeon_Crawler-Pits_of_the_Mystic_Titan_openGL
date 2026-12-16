@@ -821,7 +821,7 @@ class Hero(pygame.sprite.Sprite):
 
     def stunned_monster_in_aim(self):
         aim_angle = math.radians(self.facing_direction * 45)
-        for monster in entity_manager.far_proximity_character_list:
+        for monster in entity_manager.near_characters:
             if not getattr(monster, "is_stunned", False) or not monster.is_living:
                 continue
             ground_x = monster.map_position[0] - self.map_position[0]

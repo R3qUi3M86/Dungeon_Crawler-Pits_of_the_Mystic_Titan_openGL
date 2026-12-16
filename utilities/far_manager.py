@@ -1,7 +1,7 @@
 #Monsters away from the hero (update-window-rework, rules in utilities/far_rules.py): who is near and who is far, which
 #far monsters chase, their steps one cell at a time, and the timers that keep running off-screen.
 #Each frame, before the monsters update (main.main_game_loop):
-#  near           Monster.update in full (entity_manager.update_all_objects_in_far_proximity)
+#  near           Monster.update in full (entity_manager.update_all_objects)
 #  far and busy   Monster.update in full, starting nothing new (Monster.is_busy, Monster.update_decisions)
 #  far, not busy  Monster.recover_far only; the chosen chasers also step here
 from utilities import entity_manager

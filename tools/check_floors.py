@@ -32,7 +32,7 @@ FLOOR_TILES = {1: (500, 900), 5: (1200, 1900)}  #average floor tiles at a depth 
 RUN_LENGTHS = range(4, 9)     #values of run_state.GENERATED_FLOORS that must work
 RUNS_PER_LENGTH = 40
 LAVA_DEPTH = 3
-FAR_WINDOW = (23, 35)       #rows, cols of the far proximity window (entity_manager.NEAR_RANGE each way)
+FAR_WINDOW = (23, 35)       #rows, cols of the near range (entity_manager.NEAR_RANGE each way)
 EXPECTED_ATTEMPTS = 50
 DOORWAY_CLEARANCE = 3       #floor cells inward from a doorway, and its distance to any liquid or pit
 LEGEND = (ENTRANCE, EXIT, WALL, WATER, LAVA, FLOOR, FLOOR_PIT, SIMPLE_CRACK, CORNER_CRACK)
@@ -286,7 +286,7 @@ def floor_problems(floor, depth, weapon):
     if height > fg.MAX_SIZE[0] or width > fg.MAX_SIZE[1]:
         problems.append(f"{height} x {width} is larger than {fg.MAX_SIZE}")
     if height <= FAR_WINDOW[0] or width <= FAR_WINDOW[1]:
-        problems.append(f"{height} x {width} isn't larger than the far proximity window {FAR_WINDOW}")
+        problems.append(f"{height} x {width} isn't larger than the near range {FAR_WINDOW}")
     border = layout[:fg.MARGIN_TOP] + layout[-fg.MARGIN:] + [row[:fg.MARGIN] + row[-fg.MARGIN:] for row in layout]
     if any(cell != WALL for row in border for cell in row):
         problems.append("the wall margin has a hole")

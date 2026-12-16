@@ -116,16 +116,16 @@ def finish_boss_entry_animation():
     boss.alpha_thresh = 0
 
 def deactivate_all_monsters():
-    for monster in entity_manager.far_proximity_character_list:
+    for monster in entity_manager.near_characters:
         monster.deactivate()
 
 def overkill_kill_all_monsters():
-    for monster in entity_manager.far_proximity_character_list:
+    for monster in entity_manager.near_characters:
         if not monster.is_dead or monster.is_fallen:  #a fallen Undying is is_dead once its death animation ends
             monster.take_damage(2*monster.maxhealth, with_feedback=False, kind=DMG_AUTO_KILL)
 
 def destroy_all_projectiles():
-    for projectile in entity_manager.far_proximity_projectile_list:
+    for projectile in entity_manager.near_projectiles:
         if not projectile.is_disintegrating:
             projectile.is_disintegrating = True
 

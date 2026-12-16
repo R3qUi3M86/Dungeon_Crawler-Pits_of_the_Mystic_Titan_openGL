@@ -567,31 +567,31 @@ No saved data is affected. Printed floor seeds still give the same floors, becau
 
 #### Automated
 
-- [x] 5.1 All modules compile
-- [x] 5.2 The chase rules pass
-- [x] 5.3 Arena rules still pass
-- [x] 5.4 Pathfinding still passes
+- [x] 5.1 All modules compile — d4743f6
+- [x] 5.2 The chase rules pass — d4743f6
+- [x] 5.3 Arena rules still pass — d4743f6
+- [x] 5.4 Pathfinding still passes — d4743f6
 
 #### Manual
 
-- [x] 5.5 A woken group arrives from off-screen, walking towards you, spread out
-- [x] 5.6 No more than 8 chase at once, the ones with the shortest walk
-- [x] 5.7 Monsters don't pop in, jump or flicker at the screen edge
-- [x] 5.8 Chasers wait during an arena fight and go on after it
-- [x] 5.9 The invisibility elixir stops off-screen chasers
-- [x] 5.10 A Warded elite gets its shield back off-screen
-- [x] 5.11 Cutscene, win, death and floor change during a chase cause no errors
-- [x] 5.12 Floors 4 and 5 stay smooth with a full group chasing
+- [x] 5.5 A woken group arrives from off-screen, walking towards you, spread out — d4743f6
+- [x] 5.6 No more than 8 chase at once, the ones with the shortest walk — d4743f6
+- [x] 5.7 Monsters don't pop in, jump or flicker at the screen edge — d4743f6
+- [x] 5.8 Chasers wait during an arena fight and go on after it — d4743f6
+- [x] 5.9 The invisibility elixir stops off-screen chasers — d4743f6
+- [x] 5.10 A Warded elite gets its shield back off-screen — d4743f6
+- [x] 5.11 Cutscene, win, death and floor change during a chase cause no errors — d4743f6
+- [x] 5.12 Floors 4 and 5 stay smooth with a full group chasing — d4743f6
 
 ### Phase 6: Wrap-up
 
 #### Automated
 
-- [ ] 6.1 All modules compile
-- [ ] 6.2 No old name is left
-- [ ] 6.3 Every headless check passes
+- [x] 6.1 All modules compile
+- [x] 6.2 No old name is left
+- [x] 6.3 Every headless check passes
 
 #### Manual
 
-- [ ] 6.4 A full run from floor 1 to the boss without errors in crash.log
-- [ ] 6.5 The old levels and the test map still start and play
+- [x] 6.4 A full run from floor 1 to the boss without errors in crash.log
+- [x] 6.5 The old levels and the test map still start and play

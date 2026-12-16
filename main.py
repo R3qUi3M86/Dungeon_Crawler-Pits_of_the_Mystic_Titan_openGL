@@ -774,11 +774,11 @@ def main_game_loop():
 
         #Updates
         cursor.cursor.update(mode=cursor.MAP_MODE)
-        entity_manager.update_all_objects_position_in_far_proximity()
+        entity_manager.update_hero_position()
         if (entity_manager.hero.is_living and not menu.game_won and not cutscene_manager.playing_cutscene
                 and not collision_manager.moving_to_next_level):
             far_manager.update()  #near/far, off-screen timers and the chase, before the monsters update
-        entity_manager.update_all_objects_in_far_proximity()
+        entity_manager.update_all_objects()
         if not cutscene_manager.playing_cutscene and not collision_manager.moving_to_next_level:
             arena_manager.update()
         instance_renderer.generate_arena_field_instance_buffer(arena_manager.active_fields(), wall_drawing_mode)

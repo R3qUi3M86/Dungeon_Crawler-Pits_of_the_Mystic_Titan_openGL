@@ -20,7 +20,7 @@ class GuiManager():
         self.boss_hp_bar = None
         self.gui_main_text = GuiMainText()
         self.gui_static_elements: List[GuiElement] = self.gen_static_elements()
-        self.elite_labels = {}  #monster id -> GuiEliteLabel, for elites in the far proximity
+        self.elite_labels = {}  #monster id -> GuiEliteLabel, for elites near the hero
         self.debug_minimap = None  #made while the M debug map is on (gui_debug_minimap.enabled), freed when it is off
 
 
@@ -46,10 +46,10 @@ class GuiManager():
 
 
     def sync_elite_labels(self):
-        """One label per living elite in the far proximity; labels of elites that left it or died are freed."""
+        """One label per living elite near the hero (entity_manager.near_characters); labels of elites that left it or died are freed."""
         import utilities.entity_manager as entity_manager  #late: entity_manager imports this module's users
         present = {}
-        for character in entity_manager.far_proximity_character_list:
+        for character in entity_manager.near_characters:
             if getattr(character, "elite", None) is not None and not character.is_dead and not character.is_overkilled:
                 present[character.id] = character
         for monster_id in [monster_id for monster_id in self.elite_labels if monster_id not in present]:

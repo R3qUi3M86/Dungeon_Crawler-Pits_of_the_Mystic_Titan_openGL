@@ -22,7 +22,7 @@ the wall-hiding mode, P resurrects the player, L toggles lighting, J toggles sha
 to the console, G spawns an elite next to the hero (Ettin and Dark Bishop in turn), T cycles its tier T1-T9 and Shift+T
 cycles a forced affix or preset (both print to the console), B kills everything in the sealed arena, Shift+B jumps to the nearest
 arena not entered yet (both print to the console), N skips to the next floor through the normal exit (card, shop; the run is then
-not saved).
+not saved), M toggles a live debug map of the floor (monsters coloured by state: idle, near, chasing, waiting, busy, searching).
 
 A run is six floors: five generated ones (`run_state.GENERATED_FLOORS`, at least 4), then the handmade boss floor (Iron Lich, with an
 entry cutscene). The crossbow lies on floor 2 and the Necrolight on floor 4 (`WEAPON_FLOORS`), in rooms that can't be bypassed. The
@@ -69,8 +69,14 @@ entities/               Game objects (all subclass pygame.sprite.Sprite, carry G
   cursor.py               Custom mouse cursor
 
 utilities/              "Managers" (modules used as singletons via module globals)
-  entity_manager.py       Core world state: entity lists, far-proximity matrices (only objects near the
-                          player are updated/rendered), spawning, per-frame update -> instance buffers
+  entity_manager.py       Core world state: all_monsters / all_items / all_projectiles (in the game) and all_entity_matrix
+                          (which cell holds what) are the truth; near_characters / near_items / near_projectiles (within
+                          NEAR_RANGE of the hero, drawn) are rebuilt from them every frame. Spawning, per-frame update ->
+                          instance buffers
+  far_rules.py, far_manager.py   Monsters away from the hero: near/far with two limits (NEAR_ENTER, NEAR_LEAVE), the
+                          distance field to the hero, up to MAX_FAR_CHASERS awake far monsters stepping towards the hero a
+                          cell at a time, off-screen timers (Monster.recover_far). far_rules is pure logic, checked
+                          headlessly by tools/check_far_monsters.py; far_manager runs before the monsters update
   run_state.py            The current run: its sequence of floors, depth, kills, gold, time; is it ranked
   floors.py               The Floor object (layout, items, spawn table, arenas, music, seed) and build_floor for the current one;
                           level_painter.current_floor is the floor being played
@@ -100,6 +106,7 @@ utilities/              "Managers" (modules used as singletons via module global
   texture_loader.py, constants.py, util.py, t_ctrl.py (delta-time), profile.py (cProfile decorator)
 
 gui/                    HUD element classes (consumed by gui_manager / gui_renderer)
+  gui_debug_minimap.py    The M debug map: the floor drawn once, the moving parts redrawn about 5 times a second
 primitives/quad.py      The unit quad vertices/indices used for every instanced sprite
 images/                 PNG sprite sheets (+ .psd sources) and *_images.py modules that load/slice them
 sounds/                 WAV/OGG assets + sound_player.py (pygame.mixer: music, SFX, ambient)
@@ -124,6 +131,18 @@ It names the broken rule and the cell. It also runs the real sprite picker witho
 A piece with `"arena"` data is only used as the floor's arena; the generator places its gates. Changing the pieces or the generator
 changes what a printed seed gives.
 
+## What updates each frame
+
+- **Near** monsters (within `far_rules.NEAR_ENTER` of the hero, until they pass `NEAR_LEAVE`): the full `Monster.update`.
+- **Far and busy** (`Monster.is_busy`: a summon fade, lava sink, knockback, black hole hold, blink, stun, pain, a death
+  animation, a fallen Undying, or a member of the sealed arena): the full update, but a far one starts no new attack or
+  ability (arena members do).
+- **Far and not busy**: `far_manager` only. On going far it is deactivated once (`leave_near`); its cooldowns and wards run
+  on (`recover_far`); the chosen chasers step one cell at a time; on coming near it collides again and chases at once
+  (`arrive_near`). Nobody steps while an arena is sealed or the hero is cloaked.
+- Projectiles fly wherever the hero is and fade at `SHOT_RANGE`; black holes and area damage reach every monster by
+  distance from the effect. Only things within `entity_manager.NEAR_RANGE` are drawn.
+
 ## Rendering pipeline (the OpenGL part)
 
 - Two shader programs in `utilities/shader.py`:
@@ -135,9 +154,11 @@ changes what a printed seed gives.
   - `gui_shader` (`vertex_src2` / `fragment_src2`): HUD, with texture overlay and an HP-bar mask effect.
 - Orthographic projection with the screen size, look-at camera following the hero (`shader.update_camera`).
 - `instance_renderer.py` keeps one VAO + instance VBO per object type (`TYPE_TILE=0, CHARACTER=1, ITEM=2,
-  EFFECT=3, PROJECTILE=4` in `constants.py`). Tiles use dict-based "temp" buffers that are patched as the
-  far-proximity window moves; characters/items/effects/projectiles are regenerated every frame in
-  `entity_manager.update_all_objects_in_far_proximity()`.
+  EFFECT=3, PROJECTILE=4` in `constants.py`). The tiles are one static buffer per floor, uploaded once
+  (`build_floor_tiles`: base, primary and secondary walls; TAB draws only the base ones). Its attribute pointers are set
+  right after that upload, then a streaming buffer is bound again: pointers remember the buffer bound when they were set,
+  and the draw functions write into whichever buffer was bound last. Characters/items/effects/projectiles are regenerated
+  every frame in `entity_manager.update_all_objects()`.
 - Frame order (`main.draw_sprites`): `set_lights()` -> render tiles, characters, items, effects,
   projectiles, shadows -> the late one-instance passes: the cloaked hero (`render_cloaked_hero`), the ward bubble
   (`render_ward`: N bubbles, the hero's plus every Warded elite's, colour per instance in `v_color.rgb`), the arena fields (`render_arena_fields`: one curtain per sealed gate, its buffer is built in the main loop after `arena_manager.update`), then the thunder waves (`render_thunder_waves`, last: they refract everything); then `draw_gui()`.

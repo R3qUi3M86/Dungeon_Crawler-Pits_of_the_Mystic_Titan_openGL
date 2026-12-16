@@ -8,20 +8,6 @@ from utilities import t_ctrl
 from utilities.profile import profile
 
 moving_to_next_level = False
-wall_hider_timer = 0
-wall_hider_timer_limit = 15
-
-#Master function
-def wall_hider_collision():
-    global wall_hider_timer
-    
-    if entity_manager.hero.speed_vector != 0:
-        if wall_hider_timer >= wall_hider_timer_limit:
-            wall_hider_vs_obscuring_walls_collision()
-            wall_hider_timer = 0
-        else:
-            wall_hider_timer += 1 * t_ctrl.dt
-
 #Collision types
 def player_vs_monster_movement_collision():
     hero = entity_manager.hero
@@ -114,28 +100,6 @@ def stop_knocked_back_monster(monster):
         monster.slam()
     else:
         monster.end_knockback()
-
-def wall_hider_vs_obscuring_walls_collision():
-    for secondary_wall_sprite in entity_manager.far_proximity_secondary_wall_sprites_list:
-        if hero_is_above_wall_grid(secondary_wall_sprite.tile_index):
-            if entity_manager.hero.wall_hider_collider_primary.rect.colliderect(secondary_wall_sprite):
-                secondary_wall_sprite.is_hiding_player_prim = True
-            else:
-                secondary_wall_sprite.is_hiding_player_prim = False
-
-            if entity_manager.hero.wall_hider_collider_secondary.rect.colliderect(secondary_wall_sprite):
-                secondary_wall_sprite.is_hiding_player_sec = True
-            else:
-                secondary_wall_sprite.is_hiding_player_sec = False
-        
-            if entity_manager.hero.wall_hider_collider_tertiary.rect.colliderect(secondary_wall_sprite):
-                secondary_wall_sprite.is_hiding_player_tert = True
-            else:
-                secondary_wall_sprite.is_hiding_player_tert = False
-        else:
-            secondary_wall_sprite.is_hiding_player_prim = False
-            secondary_wall_sprite.is_hiding_player_sec = False
-            secondary_wall_sprite.is_hiding_player_tert = False
 
 def monster_vs_monster_collision(monster):
     for character in monster.direct_proximity_monsters:
@@ -784,17 +748,3 @@ def all_sector_colliders_collide(collision_matrix):
     if collision_matrix[0][0] and collision_matrix[0][1] and collision_matrix[1][0] and collision_matrix[1][1]:
         return True
     return False
-
-def hero_is_above_wall_grid(tile_index):
-    hero = entity_manager.hero
-    wall_grid_index = None
-
-    if tile_index[0]+2 <= len(level_painter.level_layout)-1 and level_painter.level_layout[tile_index[0]+2][tile_index[1]] in WALL_LIKE:
-            wall_grid_index = tile_index[0]+2, tile_index[1]
-    elif tile_index[0]+1 <= len(level_painter.level_layout)-1 and level_painter.level_layout[tile_index[0]+1][tile_index[1]] in WALL_LIKE:
-            wall_grid_index = tile_index[0]+1, tile_index[1]
-    elif level_painter.level_layout[tile_index[0]][tile_index[1]] in WALL_LIKE:
-        wall_grid_index = tile_index
-
-    if hero.tile_index[0] <= wall_grid_index[0]:
-        return True
