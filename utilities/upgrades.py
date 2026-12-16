@@ -76,7 +76,7 @@ CARD_LIST = [
     Card("swift_feet", "Swift feet", [Mod("move_speed", [0.35], "Move speed")], cap=4, weight=8),
     Card("deep_flask", "Deep flask", [Mod("flask_heal", [0.20], "Flask heals", unit=" HP", show=flask_hp)], cap=2, weight=6),
     #Sword
-    Card("keen_edge", "Keen edge", [Mod("melee_damage_bonus", [2], "Sword hits", show=sword_hit)], needs=SWORD, cap=None, weight=10),
+    Card("keen_edge", "Keen edge", [Mod("melee_damage_bonus", [3], "Sword hits", show=sword_hit)], needs=SWORD, cap=None, weight=10),
     Card("flurry", "Flurry", [Mod("attack_speed", [0.45], "Swing speed", weapon=SWORD, unit="x",
                                   show=multiple_of_base("attack_speed", SWORD))], needs=SWORD, cap=4, weight=8),
     Card("long_blade", "Long blade", [Mod("melee_reach", [0.15], "Sword reach", unit="x", show=multiple_of_base("melee_reach"))],
@@ -84,7 +84,7 @@ CARD_LIST = [
     Card("fleet_dash", "Fleet dash", [Mod("dash_cooldown", [-0.15], "Dash cooldown", unit=" s")], needs=SWORD, cap=2, weight=8),
     Card("long_dash", "Long dash", [Mod("dash_duration", [0.04], "Dash time", unit=" s")], needs=SWORD, cap=3, weight=6),
     #Crossbow
-    Card("heavy_bolts", "Heavy bolts", [Mod("damage", [1], "Bolt damage", weapon=EMERALD_CROSSBOW, show=bolt_damage)],
+    Card("heavy_bolts", "Heavy bolts", [Mod("damage", [2], "Bolt damage", weapon=EMERALD_CROSSBOW, show=bolt_damage)],
          needs=EMERALD_CROSSBOW, cap=None, weight=10),
     Card("rapid_reload", "Rapid reload", [Mod("cooldown", [-0.04], "Reload", weapon=EMERALD_CROSSBOW, unit=" s"),
                                           Mod("attack_speed", [1.5], "Draw speed", weapon=EMERALD_CROSSBOW, unit="x",
@@ -96,7 +96,7 @@ CARD_LIST = [
                                 Mod("charge_time", [-0.1], "Charge time", unit=" s")],
          needs=EMERALD_CROSSBOW, cap=3, weight=8),
     #Necrolight (the strongest weapon: its fire-rate card stops at 2)
-    Card("grave_power", "Grave power", [Mod("damage", [4], "Ball damage", weapon=NECROLIGHT, show=necro_damage)],
+    Card("grave_power", "Grave power", [Mod("damage", [2], "Ball damage", weapon=NECROLIGHT, show=necro_damage)],
          needs=NECROLIGHT, cap=None, weight=8),
     Card("necro_haste", "Necro haste", [Mod("cooldown", [-0.06], "Reload", weapon=NECROLIGHT, unit=" s"),
                                         Mod("attack_speed", [1.5], "Cast speed", weapon=NECROLIGHT, unit="x",

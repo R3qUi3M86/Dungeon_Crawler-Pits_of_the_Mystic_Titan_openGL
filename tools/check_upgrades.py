@@ -26,7 +26,7 @@ HERO_BASE = {"max_health": 25, "move_speed": 3.5, "melee_damage_bonus": 2, "rang
              "black_hole_bite": 0, "split_bolts": 0, "slam_blast": 0, "finisher_arc": 50, "finisher_reach": 1.15}
 WEAPON_BASE = {SWORD: {"damage": 2, "attack_speed": 3, "cooldown": 0},
                EMERALD_CROSSBOW: {"damage": 2, "attack_speed": 6, "cooldown": 0.2},
-               NECROLIGHT: {"damage": 15, "attack_speed": 6, "cooldown": 0.29}}
+               NECROLIGHT: {"damage": 7, "attack_speed": 6, "cooldown": 0.29}}
 #The K debug test build (main.py TEST_BUILD): (stat or (weapon, stat), flat, percent)
 TEST_BUILD = [("max_health", 20, 0), ("move_speed", 0, 0.4), ("melee_reach", 0, 0.5),
               ((EMERALD_CROSSBOW, "damage"), 0, 1.0), ((NECROLIGHT, "cooldown"), 0, -0.5),
