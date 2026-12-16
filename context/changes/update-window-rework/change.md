@@ -1,7 +1,7 @@
 ---
 change_id: update-window-rework
 title: Rework the update window so the world stays alive outside it
-status: implementing
+status: implemented
 created: 2026-12-14
 updated: 2026-12-16
 archived_at: null

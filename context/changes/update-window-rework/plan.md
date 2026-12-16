@@ -587,11 +587,11 @@ No saved data is affected. Printed floor seeds still give the same floors, becau
 
 #### Automated
 
-- [x] 6.1 All modules compile
-- [x] 6.2 No old name is left
-- [x] 6.3 Every headless check passes
+- [x] 6.1 All modules compile — 89fc97c
+- [x] 6.2 No old name is left — 89fc97c
+- [x] 6.3 Every headless check passes — 89fc97c
 
 #### Manual
 
-- [x] 6.4 A full run from floor 1 to the boss without errors in crash.log
-- [x] 6.5 The old levels and the test map still start and play
+- [x] 6.4 A full run from floor 1 to the boss without errors in crash.log — 89fc97c
+- [x] 6.5 The old levels and the test map still start and play — 89fc97c
