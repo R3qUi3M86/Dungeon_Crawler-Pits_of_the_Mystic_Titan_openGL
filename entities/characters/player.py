@@ -258,7 +258,7 @@ class Hero(pygame.sprite.Sprite):
         hero_base = {"max_health": HERO_BASE_MAX_HEALTH, "move_speed": HERO_BASE_SPEED,
                      "melee_damage_bonus": HERO_BASE_MELEE_DAMAGE_BONUS, "ranged_damage_bonus": HERO_BASE_RANGED_DAMAGE_BONUS,
                      "melee_reach": 1.0, "flask_heal": FLASK_HEAL,
-                     "dash_cooldown": DASH_COOLDOWN, "dash_duration": DASH_DURATION,
+                     "dash_cooldown": DASH_COOLDOWN, "dash_duration": DASH_DURATION, "lunge_damage": 0,
                      "charge_time": CHARGE_TIME, "pierce_cost": PIERCE_SHOT_COST, "pierce_damage_mult": PIERCE_DAMAGE_MULT,
                      "black_hole_cost": BLACK_HOLE_COST, "black_hole_prefed": projectile_tuning.BLACK_HOLE_PREFED,
                      "black_hole_duration": projectile_tuning.BLACK_HOLE_DURATION,
@@ -781,7 +781,8 @@ class Hero(pygame.sprite.Sprite):
         self.combo_step = 0
         self.combo_queued = False
         self.combo_window_timer = 0
-        self.start_swing(DASH_ATTACK)
+        lunge_damage = DASH_ATTACK[1] + self.stats.get("lunge_damage")  #Long dash card
+        self.start_swing(DASH_ATTACK[:1] + (lunge_damage,) + DASH_ATTACK[2:])
 
     def apply_knockback(self, direction, distance, heavy=False):
         """Push the hero along a map-space direction (any length) by `distance` ground px, decaying to 0 like a monster

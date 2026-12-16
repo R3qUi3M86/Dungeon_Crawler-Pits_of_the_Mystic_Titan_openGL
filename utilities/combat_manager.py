@@ -47,18 +47,11 @@ def is_in_melee_arc(target, arc_margin, reach):
     mouse_pos = pygame.mouse.get_pos()
     target_angle = util.get_total_angle(hero.map_position, target.map_position)
     mouse_angle = util.get_total_angle((player_position[0], -player_position[1]),(mouse_pos[0], -mouse_pos[1]))
-    left_margin_angle = target_angle + arc_margin
-    right_margin_angle = target_angle - arc_margin
-
-    if mouse_angle > 360 - arc_margin and target_angle < arc_margin:
-        left_margin_angle += 360
-        right_margin_angle += 360
-    elif mouse_angle < arc_margin and target_angle > 360 - arc_margin:
-        left_margin_angle -= 360
-        right_margin_angle -= 360
+    #signed difference in -180..180, so any arc up to a full circle (Long blade III: 180 either side) works
+    difference = (mouse_angle - target_angle + 180) % 360 - 180
 
     melee_range = hero.melee_range[0] * reach, hero.melee_range[1] * reach
-    return left_margin_angle > mouse_angle > right_margin_angle and util.elipses_intersect(hero.map_position,target.map_position,melee_range,target.size)
+    return abs(difference) <= arc_margin and util.elipses_intersect(hero.map_position,target.map_position,melee_range,target.size)
 
 def attack_monsters_with_ranged_weapon(weapon, damage_modifer):
     entity_manager.hero.break_cloak()  #a shot reveals the hero (before the wake-up below)

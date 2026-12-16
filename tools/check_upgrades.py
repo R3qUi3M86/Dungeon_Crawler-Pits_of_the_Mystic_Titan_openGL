@@ -20,13 +20,13 @@ from utilities import upgrades as up
 #constants there, entities/items/item.py (WEAPON_*_DICT) and entities/projectiles/projectile.py (BLACK_HOLE_*), which
 #can't be imported without the window. Keep in sync when those change.
 HERO_BASE = {"max_health": 25, "move_speed": 3.5, "melee_damage_bonus": 2, "ranged_damage_bonus": 1,
-             "melee_reach": 1.0, "flask_heal": 0.25, "dash_cooldown": 1.0, "dash_duration": 0.18,
+             "melee_reach": 1.0, "flask_heal": 0.25, "dash_cooldown": 1.0, "dash_duration": 0.18, "lunge_damage": 0,
              "charge_time": 0.6, "pierce_cost": 3, "pierce_damage_mult": 3,
              "black_hole_cost": 3, "black_hole_prefed": 1, "black_hole_duration": 4.0, "black_hole_radius": 550,
              "black_hole_bite": 0, "split_bolts": 0, "slam_blast": 0, "finisher_arc": 50, "finisher_reach": 1.15}
 WEAPON_BASE = {SWORD: {"damage": 2, "attack_speed": 3, "cooldown": 0},
                EMERALD_CROSSBOW: {"damage": 2, "attack_speed": 6, "cooldown": 0.2},
-               NECROLIGHT: {"damage": 7, "attack_speed": 6, "cooldown": 0.29}}
+               NECROLIGHT: {"damage": 7, "attack_speed": 6, "cooldown": 0.5}}
 #The K debug test build (main.py TEST_BUILD): (stat or (weapon, stat), flat, percent)
 TEST_BUILD = [("max_health", 20, 0), ("move_speed", 0, 0.4), ("melee_reach", 0, 0.5),
               ((EMERALD_CROSSBOW, "damage"), 0, 1.0), ((NECROLIGHT, "cooldown"), 0, -0.5),
@@ -68,6 +68,8 @@ def check_cards():
         stacks = {}
         for stack in range(1, stacks_for(card) + 1):
             for mod in card.mods:
+                if mod.step(stack) == 0:
+                    continue  #a one-off part of the card (e.g. Rapid reload's pierce cost): nothing at this stack
                 before = stats.preview(mod.stat, mod.weapon)
                 after = stats.preview(mod.stat, mod.weapon, [(mod.step(stack), 0)])
                 if (after - before) * mod.step(stack) <= 0:
@@ -117,7 +119,7 @@ def check_offers(seeds):
     scenarios = [("sword only", {}, {SWORD}),
                  ("sword + crossbow", {}, {SWORD, EMERALD_CROSSBOW}),
                  ("all weapons", {}, everything),
-                 ("all weapons, some capped", {"fleet_dash": 2, "thrift_quiver": 1, "deep_void": 2, "swift_feet": 3}, everything),
+                 ("all weapons, some capped", {"long_dash": 2, "rapid_reload": 1, "deep_void": 2, "swift_feet": 3}, everything),
                  ("all weapons, every capped card at cap", capped, everything),
                  ("all weapons, only linear and behaviour cards left", stat_cards_capped, everything),
                  ("no weapon", {}, set()),
