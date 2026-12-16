@@ -88,6 +88,8 @@ def clear_all_lists():
     gui_manager = None
     boss = None
     arena_manager.reset()
+    from utilities import far_manager  #late: far_manager imports this module
+    far_manager.reset()
 
 def create_new_player():
     global hero

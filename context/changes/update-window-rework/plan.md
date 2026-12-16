@@ -554,34 +554,34 @@ No saved data is affected. Printed floor seeds still give the same floors, becau
 
 #### Automated
 
-- [x] 4.1 All modules compile
+- [x] 4.1 All modules compile — 806f2dc
 
 #### Manual
 
-- [x] 4.2 M shows and hides a map that matches what you see
-- [x] 4.3 Woken groups and a black hole's victims change colour
-- [x] 4.4 The map is right after a floor change and a new run
-- [x] 4.5 No visible slowdown while it is open
+- [x] 4.2 M shows and hides a map that matches what you see — 806f2dc
+- [x] 4.3 Woken groups and a black hole's victims change colour — 806f2dc
+- [x] 4.4 The map is right after a floor change and a new run — 806f2dc
+- [x] 4.5 No visible slowdown while it is open — 806f2dc
 
 ### Phase 5: Off-screen chase and recovery
 
 #### Automated
 
-- [ ] 5.1 All modules compile
-- [ ] 5.2 The chase rules pass
-- [ ] 5.3 Arena rules still pass
-- [ ] 5.4 Pathfinding still passes
+- [x] 5.1 All modules compile
+- [x] 5.2 The chase rules pass
+- [x] 5.3 Arena rules still pass
+- [x] 5.4 Pathfinding still passes
 
 #### Manual
 
-- [ ] 5.5 A woken group arrives from off-screen, walking towards you, spread out
-- [ ] 5.6 No more than 8 chase at once, the ones with the shortest walk
-- [ ] 5.7 Monsters don't pop in, jump or flicker at the screen edge
-- [ ] 5.8 Chasers wait during an arena fight and go on after it
-- [ ] 5.9 The invisibility elixir stops off-screen chasers
-- [ ] 5.10 A Warded elite gets its shield back off-screen
-- [ ] 5.11 Cutscene, win, death and floor change during a chase cause no errors
-- [ ] 5.12 Floors 4 and 5 stay smooth with a full group chasing
+- [x] 5.5 A woken group arrives from off-screen, walking towards you, spread out
+- [x] 5.6 No more than 8 chase at once, the ones with the shortest walk
+- [x] 5.7 Monsters don't pop in, jump or flicker at the screen edge
+- [x] 5.8 Chasers wait during an arena fight and go on after it
+- [x] 5.9 The invisibility elixir stops off-screen chasers
+- [x] 5.10 A Warded elite gets its shield back off-screen
+- [x] 5.11 Cutscene, win, death and floor change during a chase cause no errors
+- [x] 5.12 Floors 4 and 5 stay smooth with a full group chasing
 
 ### Phase 6: Wrap-up
 

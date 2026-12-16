@@ -4,6 +4,7 @@ from OpenGL.GL import GL_NEAREST, glDeleteTextures
 from gui.gui_abstract_element import GuiElement
 from utilities.texture_loader import get_texture
 from utilities.constants import *
+from utilities import far_rules
 from settings import screen_width, screen_height
 
 
@@ -29,13 +30,15 @@ TEXT_BG_COLOR = (0, 0, 0, 160)
 
 IDLE = "idle"
 AWAKE_NEAR = "near"
-AWAKE_FAR = "far"
+CHASING = "chasing"  #far, stepping towards the hero (utilities/far_manager.py)
+WAITING = "waiting"  #far and awake, not one of the chasers (or no route)
 BUSY = "busy"
 SEARCHING = "search"
-STATES = [IDLE, AWAKE_NEAR, AWAKE_FAR, BUSY, SEARCHING]
+STATES = [IDLE, AWAKE_NEAR, CHASING, WAITING, BUSY, SEARCHING]
 STATE_COLORS = {IDLE: (150, 150, 150, 255),
                 AWAKE_NEAR: (255, 40, 40, 255),
-                AWAKE_FAR: (255, 160, 0, 255),
+                CHASING: (255, 160, 0, 255),
+                WAITING: (90, 200, 90, 255),
                 BUSY: (220, 60, 255, 255),
                 SEARCHING: (255, 240, 60, 255)}
 
@@ -47,7 +50,9 @@ def monster_state(monster):
         return IDLE
     if monster.monster_ai.is_searching:
         return SEARCHING
-    return AWAKE_FAR if monster.leaving_far_proximity_matrix_margin() else AWAKE_NEAR
+    if not monster.is_far:
+        return AWAKE_NEAR
+    return CHASING if monster.is_far_chasing else WAITING
 
 
 class GuiDebugMinimap(GuiElement):
@@ -106,7 +111,11 @@ class GuiDebugMinimap(GuiElement):
             dots.append((self.to_minimap(monster.map_position), STATE_COLORS[state]))
 
         #the counts line, each count in its state's colour so it doubles as the legend
-        parts = [self.font.render(f"{state} {counts[state]}  ", True, STATE_COLORS[state]) for state in STATES]
+        def label(state):
+            if state == CHASING:
+                return f"{state} {counts[state]}/{far_rules.MAX_FAR_CHASERS}  "
+            return f"{state} {counts[state]}  "
+        parts = [self.font.render(label(state), True, STATE_COLORS[state]) for state in STATES]
         parts.append(self.font.render(f"proj {len(entity_manager.all_projectiles)}", True, PROJECTILE_COLOR))
         text_width = sum(part.get_width() for part in parts) + 8
 

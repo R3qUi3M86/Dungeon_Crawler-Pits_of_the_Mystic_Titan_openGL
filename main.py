@@ -48,6 +48,7 @@ from utilities import upgrades
 from utilities import shop
 from utilities import elites
 from utilities import arena_manager
+from utilities import far_manager
 from sys import exit
 from entities import cursor
 from entities.items.item import Item
@@ -774,6 +775,9 @@ def main_game_loop():
         #Updates
         cursor.cursor.update(mode=cursor.MAP_MODE)
         entity_manager.update_all_objects_position_in_far_proximity()
+        if (entity_manager.hero.is_living and not menu.game_won and not cutscene_manager.playing_cutscene
+                and not collision_manager.moving_to_next_level):
+            far_manager.update()  #near/far, off-screen timers and the chase, before the monsters update
         entity_manager.update_all_objects_in_far_proximity()
         if not cutscene_manager.playing_cutscene and not collision_manager.moving_to_next_level:
             arena_manager.update()

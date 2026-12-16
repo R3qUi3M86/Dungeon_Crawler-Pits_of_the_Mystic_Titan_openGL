@@ -16,6 +16,7 @@ from utilities import arena_manager
 from utilities import feedback
 from utilities import run_state
 from utilities import elites
+from utilities import far_rules
 from utilities.lighting import GROUND_SQUASH
 from utilities.constants import *
 from utilities.level_painter import TILE_SIZE
@@ -329,7 +330,13 @@ class Monster(pygame.sprite.Sprite):
         self.stun_timer = 0
         self.is_sinking = False
         self.sink_timer = 0
-        self.is_far = False  #past the freeze limit this frame (update)
+        #near or far from the hero (utilities/far_manager.py keeps it; a new monster starts from where it stands)
+        self.is_far = not far_rules.is_near(tile_index, entity_manager.hero.tile_index, was_near=False)
+        self.far_settled = False      #left near and was deactivated once (leave_near)
+        self.is_far_chasing = False   #one of the far monsters stepping towards the hero
+        self.far_next_cell = None     #(row, col) of the step in progress
+        self.far_previous_cell = None #the cell it stepped from (no step straight back)
+        self.far_step_timer = 0       #s into the step in progress
         self.bh_pull_vector = 0,0    #black hole pull, px per frame (60 fps), refreshed by the hole every frame
         self.bh_held_timer = 0       #> 0 while a black hole holds the monster; runs out on its own once the hole is gone
 
@@ -373,7 +380,8 @@ class Monster(pygame.sprite.Sprite):
 
     #Update functions
     def update(self):
-        self.is_far = self.leaving_far_proximity_matrix_margin()
+        #is_far: utilities/far_manager.py, before the monsters update. A far monster that isn't busy only keeps its timers
+        #there (recover_far, and a chaser's steps); here it only moves its sprite and lights after a step
         if (not self.is_far or self.is_busy()) and not cutscene_manager.playing_cutscene:
             self.activate()
             
@@ -418,8 +426,11 @@ class Monster(pygame.sprite.Sprite):
             self.update_render_model()
             self.update_eye_lights()
 
-        else:
+        elif cutscene_manager.playing_cutscene:
             self.deactivate()
+        else:
+            self.update_render_model()  #far: a chaser's step moved it
+            self.update_eye_lights()
 
     def update_position(self, vector=None):
         if vector:
@@ -586,13 +597,17 @@ class Monster(pygame.sprite.Sprite):
         if self.tile_index != self.prevous_tile_index:
             self.previous_tile_position = self.current_tile_position
             self.current_tile_position = entity_manager.level_matrix[self.tile_index[0]][self.tile_index[1]].map_position
-            self.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(self.tile_index)
-            self.direct_proximity_collision_tiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix)
-            self.direct_proximity_items = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, ITEM)
-            self.direct_proximity_projectiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, PROJECTILE)
-            entity_manager.update_all_nearby_monsters_and_self_direct_proximity_monsters_lists(self.direct_proximity_index_matrix)
+            self.refresh_proximity_lists()
             entity_manager.move_entity_in_all_matrices(self, self.prevous_tile_index, self.tile_index)
             self.prevous_tile_index = self.tile_index
+
+    def refresh_proximity_lists(self):
+        """Its own 3x3 lists, and the monster lists of the monsters around it."""
+        self.direct_proximity_index_matrix = util.get_vicinity_matrix_indices_for_index(self.tile_index)
+        self.direct_proximity_collision_tiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix)
+        self.direct_proximity_items = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, ITEM)
+        self.direct_proximity_projectiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, PROJECTILE)
+        entity_manager.update_all_nearby_monsters_and_self_direct_proximity_monsters_lists(self.direct_proximity_index_matrix)
 
     def update_decisions(self):
         if self.is_living and self.is_stunned:
@@ -1562,11 +1577,7 @@ class Monster(pygame.sprite.Sprite):
             self.block_flash = max(self.block_flash - seconds / BLOCK_FLASH_SECONDS, 0)
         if self.ward_flash > 0:
             self.ward_flash = max(self.ward_flash - seconds / WARD_FLASH_SECONDS, 0)
-        if self.has_affix(elites.WARDED) and self.is_living and self.ward_charges < self.ward_charges_max:
-            self.ward_peace += seconds
-            if self.ward_peace >= WARD_RECHARGE_SECONDS:
-                self.ward_charges = self.ward_charges_max
-                self.ward_flash = 1.0
+        self.recharge_warded(seconds)
         #the tint the renderer reads: the base one, pushed to the defense blue while a block flashes
         if self.block_flash > 0:
             self.elite_tint = elites.FAMILY_TINT[elites.DEFENSE]
@@ -1574,6 +1585,14 @@ class Monster(pygame.sprite.Sprite):
         else:
             self.elite_tint = self.base_tint
             self.elite_tint_strength = self.base_tint_strength
+
+    def recharge_warded(self, seconds):
+        """Warded: the whole ward comes back after WARD_RECHARGE_SECONDS without a hit (also off-screen: recover_far)."""
+        if self.has_affix(elites.WARDED) and self.is_living and self.ward_charges < self.ward_charges_max:
+            self.ward_peace += seconds
+            if self.ward_peace >= WARD_RECHARGE_SECONDS:
+                self.ward_charges = self.ward_charges_max
+                self.ward_flash = 1.0
 
     def on_elite_hit(self, kind):
         """A hit it survived (take_damage, health still above 0)."""
@@ -1623,6 +1642,12 @@ class Monster(pygame.sprite.Sprite):
             self.phase_invulnerable -= seconds
         if self.ward_flash > 0:
             self.ward_flash = max(self.ward_flash - seconds / WARD_FLASH_SECONDS, 0)
+        self.recharge_lich_ward(seconds)
+        if self.blinks():
+            self.update_blink(seconds)
+
+    def recharge_lich_ward(self, seconds):
+        """Phase 2 on: a charge back every LICH_WARD_RECHARGE while its summons live (also off-screen: recover_far)."""
         if self.ward_charges_max and self.is_living and self.ward_charges < self.ward_charges_max:
             if self.live_summon_count() > 0:
                 self.ward_recharge += seconds
@@ -1632,8 +1657,6 @@ class Monster(pygame.sprite.Sprite):
                     self.ward_flash = 1.0
             else:
                 self.ward_recharge = 0  #no summons alive: the ward only runs down
-        if self.blinks():
-            self.update_blink(seconds)
 
     def is_untargetable(self):
         """Vanished (Blinker), intangible (Phasing) or fallen (Undying): shots fly through, swings miss, nothing
@@ -1837,6 +1860,56 @@ class Monster(pygame.sprite.Sprite):
             self.monster_ai.end_pathfinding()
             self.monster_ai.reset_obstacle_avoidance_flags()
 
+    #Far from the hero (utilities/far_manager.py)
+    def leave_near(self):
+        """Once, when it is far and not busy: stop what it was doing (the weapon goes on cooldown) and stop colliding."""
+        self.deactivate()
+        self.end_abilities_in_use()
+        self.far_settled = True
+        self.far_next_cell = None
+        self.far_previous_cell = None
+        self.far_step_timer = 0
+
+    def arrive_near(self, next_cell=None):
+        """Back near the hero: collide again and, if it was chasing, go on chasing at once (facing next_cell, the field's
+        next cell towards the hero, then the normal pathfinding). An idle monster stays exactly as it was."""
+        self.far_settled = False
+        self.is_far_chasing = False
+        self.far_next_cell = None
+        self.far_previous_cell = None
+        self.far_step_timer = 0
+        self.activate()
+        self.refresh_proximity_lists()
+        ai = self.monster_ai
+        if ai.is_idle or ai.hero_is_hidden() or not self.is_living:
+            return
+        if next_cell is not None:
+            target = entity_manager.level_matrix[next_cell[0]][next_cell[1]].map_position
+        else:
+            target = entity_manager.hero.map_position
+        self.facing_direction = util.get_facing_direction(self.map_position, target)
+        ai.initialize_monster_path_finding()
+
+    def recover_far(self, seconds):
+        """Every frame while far and not busy: the timers run on (weapon and ability cooldowns, the blink cooldown, the
+        Warded and Iron Lich wards, a Commander's boost and the flight after it), nothing starts."""
+        self.increment_all_weapons_cooldown()
+        self.update_abilities()  #abilities were ended (leave_near): only their cooldowns run
+        if self.blink_timer <= 0 and self.blink_cooldown > 0:
+            self.blink_cooldown -= seconds
+        self.recharge_warded(seconds)
+        if self.NAME is IRON_LICH:
+            self.recharge_lich_ward(seconds)
+        self.update_pack_timers()
+
+    def step_to_cell(self, cell):
+        """A far chaser's step: onto the centre of the next cell, facing the way it went."""
+        target = entity_manager.level_matrix[cell[0]][cell[1]].map_position
+        self.facing_direction = util.get_facing_direction(self.map_position, target)
+        self.map_position = target
+        self.update_tile_index()
+        self.update_owned_sprites_position()
+
     def increment_make_noise_timer(self):
         if self.noise_timer == 0:
             self.noise_timer_limit += random.choice(range(6))
@@ -1856,11 +1929,3 @@ class Monster(pygame.sprite.Sprite):
         return (self.is_summoned or self.is_sinking or self.is_knocked_back() or self.is_held_by_black_hole()
                 or self.is_vanished() or self.is_stunned or self.is_in_pain or self.is_fallen
                 or (not self.is_living and not self.is_dead) or arena_manager.holds(self))
-
-    def leaving_far_proximity_matrix_margin(self):
-        hero_tile_index = entity_manager.hero.tile_index
-        tile_row_offset = int(screen_height/2/TILE_SIZE[Y])+2
-        tile_col_offset = int(screen_width/2/TILE_SIZE[X])+2
-        if abs(self.tile_index[0]-hero_tile_index[0]) > tile_row_offset or abs(self.tile_index[1]-hero_tile_index[1]) > tile_col_offset:
-            return True
-        return False
