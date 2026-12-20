@@ -64,6 +64,8 @@ def check_cards():
     """Every stack of every card moves its stats the way its step says; caps keep the capped stats in range."""
     print("Card stacks (before -> after):")
     for card in up.CARD_LIST:
+        if len(card.mods) > up.MAX_CARD_LINES:
+            fail(f"{card.id}: {len(card.mods)} modifiers, the upgrade screen shows {up.MAX_CARD_LINES} lines")
         stats = new_stats()
         stacks = {}
         for stack in range(1, stacks_for(card) + 1):

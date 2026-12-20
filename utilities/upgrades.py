@@ -10,6 +10,7 @@ STAT = "stat"
 BEHAVIOUR = "behaviour"
 GOLD_PURSE = "gold_purse"
 OFFER_SIZE = 3
+MAX_CARD_LINES = 3            #value lines the upgrade screen shows per card (utilities/menu.py): one per modifier
 MAX_BEHAVIOUR_PER_OFFER = 1
 SOURCE_PREFIX = "upgrade:"
 GOLD_PURSE_BASE = 50          #gold purse: GOLD_PURSE_BASE + GOLD_PURSE_PER_FLOOR x the floor number just cleared
@@ -112,7 +113,7 @@ CARD_LIST = [
     #it passes through (Heavy bolts also raises the piercing shot through its multiplier)
     Card("impaler", "Impaler", [Mod("pierce_damage_mult", [1], "Pierce damage", show=pierce_damage),
                                 Mod("charge_time", [-0.1], "Charge time", unit=" s"),
-                                Mod("split_bolts", [2, 1, 1], "Side bolts per hit")],
+                                Mod("split_bolts", [2], "Side bolts per hit")],
          needs=EMERALD_CROSSBOW, cap=3, weight=8),
     #Necrolight (the strongest weapon: its fire-rate card stops at 2; Grave power stays +2, the splash adds to it)
     Card("grave_power", "Grave power", [Mod("damage", [2], "Ball damage", weapon=NECROLIGHT, show=necro_damage)],
