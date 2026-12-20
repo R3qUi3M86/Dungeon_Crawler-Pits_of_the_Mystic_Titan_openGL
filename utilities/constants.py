@@ -260,4 +260,5 @@ DMG_BLACK_HOLE = "black_hole"
 DMG_AOE = "aoe"
 DMG_AUTO_KILL = "auto_kill"  #the win auto-kill (cutscene_manager): no elite rewards or death affixes
 
+VOLATILE_FLASH_INTERVAL = 0.2  #s between the corpse's white flashes during the fuse
 SECONDS_PER_FRAME = 0.01667  #t_ctrl.dt is about 1 per frame at 60 fps: timer += SECONDS_PER_FRAME * dt counts seconds

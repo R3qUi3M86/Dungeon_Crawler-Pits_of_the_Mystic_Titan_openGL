@@ -46,6 +46,9 @@ DASH_DURATION = 0.18      #s: about 115 px of ground covered
 DASH_COOLDOWN = 1.0       #s from dash start until the next dash (run stat minimum 0.5: utilities/run_stats.py)
 DASH_TRAIL_EFFECT = 6     #shader effect: sharp sprite over a fading streak behind it (utilities/shader.py dashTrail)
 GROUND_SQUASH_Y = GROUND_SQUASH  #on-screen foreshortening of ground y (utilities/lighting.py)
+#held WSAD (d - a, w - s) -> the sector the walking hero faces
+WALK_SECTORS = {(1, 0): SECTOR_E, (1, 1): SECTOR_NE, (0, 1): SECTOR_N, (-1, 1): SECTOR_NW,
+                (-1, 0): SECTOR_W, (-1, -1): SECTOR_SW, (0, -1): SECTOR_S, (1, -1): SECTOR_SE}
 
 #Sword combo: fresh LMB presses inside the window after a swing chain hit 1 -> hit 2 (faster) -> heavy finisher.
 #Holding LMB keeps auto-swinging hit 1. Per step: (attack speed multiplier, damage bonus, hit arc in degrees either
@@ -216,7 +219,8 @@ class Hero(pygame.sprite.Sprite):
         self.speed = HERO_BASE_SPEED
         self.speed_scalar = 0,0
         self.speed_vector = 0,0
-        self.facing_direction = SECTOR_S
+        self.facing_direction = SECTOR_S  #the aim (towards the mouse); attacks use it
+        self.body_direction = SECTOR_S  #where the sprite faces: the walk (WSAD), the dash, or the aim while attacking
 
         #Dash
         self.is_dashing = False
@@ -254,7 +258,7 @@ class Hero(pygame.sprite.Sprite):
         hero_base = {"max_health": HERO_BASE_MAX_HEALTH, "move_speed": HERO_BASE_SPEED,
                      "melee_damage_bonus": HERO_BASE_MELEE_DAMAGE_BONUS, "ranged_damage_bonus": HERO_BASE_RANGED_DAMAGE_BONUS,
                      "melee_reach": 1.0, "flask_heal": FLASK_HEAL,
-                     "dash_cooldown": DASH_COOLDOWN, "dash_duration": DASH_DURATION,
+                     "dash_cooldown": DASH_COOLDOWN, "dash_duration": DASH_DURATION, "lunge_damage": 0,
                      "charge_time": CHARGE_TIME, "pierce_cost": PIERCE_SHOT_COST, "pierce_damage_mult": PIERCE_DAMAGE_MULT,
                      "black_hole_cost": BLACK_HOLE_COST, "black_hole_prefed": projectile_tuning.BLACK_HOLE_PREFED,
                      "black_hole_duration": projectile_tuning.BLACK_HOLE_DURATION,
@@ -355,7 +359,6 @@ class Hero(pygame.sprite.Sprite):
                 self.direct_proximity_monsters = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, MONSTER)
                 self.direct_proximity_items = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, ITEM)
                 self.direct_proximity_projectiles = entity_manager.get_direct_proximity_objects_list(self.direct_proximity_index_matrix, PROJECTILE)
-                entity_manager.update_far_proximity_matrices_and_lists(util.get_tile_offset(self.prevous_tile_index, self.tile_index))
                 self.prevous_tile_index = self.tile_index
 
             self.update_colliders_position()
@@ -380,6 +383,7 @@ class Hero(pygame.sprite.Sprite):
 
     def update_animation(self):
         if not self.is_dead:
+            self.update_body_direction()
             self.set_character_animation_direction_indices()
             
             if self.is_living:
@@ -564,9 +568,24 @@ class Hero(pygame.sprite.Sprite):
                 if self.ammo[weapon.NAME] != -1:
                     self.ammo[weapon.NAME] = max(self.ammo[weapon.NAME] - 1, 0)  #never -1 (= infinite) if an alt spent ammo mid-shot
 
+    def update_body_direction(self):
+        """The sprite faces the aim while attacking or charging (so swings and shots point at the mouse), the dash
+        while dashing, and otherwise the held WSAD direction while walking; standing still it keeps its last facing."""
+        if not self.is_living:
+            return
+        if self.is_attacking or self.is_charging:
+            self.body_direction = self.facing_direction
+        elif self.is_dashing:
+            self.body_direction = util.get_facing_direction((0, 0), self.dash_vector)
+        elif self.speed_vector[0] != 0 or self.speed_vector[1] != 0:
+            keys = pygame.key.get_pressed()
+            held = (keys[pygame.K_d] - keys[pygame.K_a], keys[pygame.K_w] - keys[pygame.K_s])
+            if held in WALK_SECTORS:
+                self.body_direction = WALK_SECTORS[held]
+
     def set_character_animation_direction_indices(self):
         for sector in SECTORS:
-            if sector == self.facing_direction:
+            if sector == self.body_direction:
                 self.texture_index[1] = sector
                 self.character_walk_index[0] = sector
                 self.character_attack_index[0] = sector
@@ -762,7 +781,8 @@ class Hero(pygame.sprite.Sprite):
         self.combo_step = 0
         self.combo_queued = False
         self.combo_window_timer = 0
-        self.start_swing(DASH_ATTACK)
+        lunge_damage = DASH_ATTACK[1] + self.stats.get("lunge_damage")  #Long dash card
+        self.start_swing(DASH_ATTACK[:1] + (lunge_damage,) + DASH_ATTACK[2:])
 
     def apply_knockback(self, direction, distance, heavy=False):
         """Push the hero along a map-space direction (any length) by `distance` ground px, decaying to 0 like a monster
@@ -802,7 +822,7 @@ class Hero(pygame.sprite.Sprite):
 
     def stunned_monster_in_aim(self):
         aim_angle = math.radians(self.facing_direction * 45)
-        for monster in entity_manager.far_proximity_character_list:
+        for monster in entity_manager.near_characters:
             if not getattr(monster, "is_stunned", False) or not monster.is_living:
                 continue
             ground_x = monster.map_position[0] - self.map_position[0]
@@ -975,21 +995,21 @@ class Hero(pygame.sprite.Sprite):
 
     #Conditions
     def facing_southwards(self):
-        if self.facing_direction == SECTOR_S or self.facing_direction == SECTOR_SE or self.facing_direction == SECTOR_SW or self.facing_direction == SECTOR_E or self.facing_direction == SECTOR_W:
+        if self.body_direction == SECTOR_S or self.body_direction == SECTOR_SE or self.body_direction == SECTOR_SW or self.body_direction == SECTOR_E or self.body_direction == SECTOR_W:
             return True
         return False
     
     def facing_eastwards(self):
-        if self.facing_direction == SECTOR_E or self.facing_direction == SECTOR_SE or self.facing_direction == SECTOR_NE or self.facing_direction == SECTOR_N or self.facing_direction == SECTOR_S:
+        if self.body_direction == SECTOR_E or self.body_direction == SECTOR_SE or self.body_direction == SECTOR_NE or self.body_direction == SECTOR_N or self.body_direction == SECTOR_S:
             return True
         return False
     
     def facing_northwards(self):
-        if self.facing_direction == SECTOR_N or self.facing_direction == SECTOR_NE or self.facing_direction == SECTOR_NW or self.facing_direction == SECTOR_E or self.facing_direction == SECTOR_W:
+        if self.body_direction == SECTOR_N or self.body_direction == SECTOR_NE or self.body_direction == SECTOR_NW or self.body_direction == SECTOR_E or self.body_direction == SECTOR_W:
             return True
         return False
 
     def facing_westwards(self):
-        if self.facing_direction == SECTOR_W or self.facing_direction == SECTOR_SW or self.facing_direction == SECTOR_NW or self.facing_direction == SECTOR_N or self.facing_direction == SECTOR_S:
+        if self.body_direction == SECTOR_W or self.body_direction == SECTOR_SW or self.body_direction == SECTOR_NW or self.body_direction == SECTOR_N or self.body_direction == SECTOR_S:
             return True
         return False

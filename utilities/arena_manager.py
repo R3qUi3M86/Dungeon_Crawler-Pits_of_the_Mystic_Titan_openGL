@@ -265,6 +265,8 @@ def drop_reward(arena):
 def update_monster_grids(tiles):
     """The monsters search two grids built from the pathfinding matrices: bring the changed cells up to date."""
     pathfinder.update_grids(tiles)
+    from utilities import far_manager  #late: far_manager imports this module
+    far_manager.mark_fields_out_of_date()  #the off-screen chase's distance fields too
 
 #Waves
 def blocked_tiles(arena):

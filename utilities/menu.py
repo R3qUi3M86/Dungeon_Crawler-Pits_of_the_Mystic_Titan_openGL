@@ -13,6 +13,7 @@ from utilities.opengl_menu_wraper import GL_wraper
 from utilities.runic_text import RunicText, RunicButton
 from utilities import run_state
 from utilities import high_scores
+from utilities import upgrades
 
 pygame.init()
 clock = pygame.time.Clock()
@@ -208,7 +209,7 @@ UPGRADE_COLUMNS_X = (-400, 0, 400)
 UPGRADE_NAME_Y = 300
 UPGRADE_LINE_Y = 370
 UPGRADE_LINE_STEP = 40
-UPGRADE_LINES = 2           #value lines per card
+UPGRADE_LINES = upgrades.MAX_CARD_LINES  #value lines per card (checked by tools/check_upgrades.py)
 upgrade_texts = None        #dict of RunicText, see build_upgrade_texts
 upgrade_buttons = []        #one RunicButton per card (the card names), left to right
 upgrade_selected = None     #keyboard-selected index into upgrade_buttons

@@ -28,6 +28,7 @@ from OpenGL.GL import *
 from utilities.constants import *
 from utilities import entity_manager
 from utilities.gui_manager import GuiManager
+from gui import gui_debug_minimap
 from utilities import collision_manager
 from utilities import level_painter
 from utilities import floors
@@ -47,6 +48,7 @@ from utilities import upgrades
 from utilities import shop
 from utilities import elites
 from utilities import arena_manager
+from utilities import far_manager
 from sys import exit
 from entities import cursor
 from entities.items.item import Item
@@ -340,6 +342,8 @@ def check_keyboard_events():
                 debug_arena(go_to=bool(event.mod & pygame.KMOD_SHIFT))
             elif event.key == pygame.K_n:
                 debug_skip_floor()
+            elif event.key == pygame.K_m:
+                toggle_debug_minimap()
             elif event.key == pygame.K_ESCAPE:
                 entity_manager.hero.cancel_charge()  #a release in the menu must not fire on return
                 menu.menu()
@@ -352,6 +356,10 @@ def check_keyboard_events():
 def toggle_lighting():
     shader.lighting_enabled = not shader.lighting_enabled
     print(f"[debug] lighting {'ON' if shader.lighting_enabled else 'OFF'}")
+
+def toggle_debug_minimap():
+    gui_debug_minimap.enabled = not gui_debug_minimap.enabled
+    print(f"[debug] minimap {'ON' if gui_debug_minimap.enabled else 'OFF'}")
 
 def toggle_shadows():
     instance_renderer.shadows_enabled = not instance_renderer.shadows_enabled
@@ -416,20 +424,22 @@ def check_next_level_travel():
     elif collision_manager.moving_to_next_level and fade_overlay.fading_in:
         collision_manager.moving_to_next_level = False
         if entity_manager.hero.is_living:
-            offer_upgrade(f"{run_state.floor_label()} cleared")
+            for weapons in upgrades.floor_offer_weapons(owned_weapons()):  #two picks: the sword, then the other weapons
+                offer_upgrade(f"{run_state.floor_label()} cleared. {upgrades.weapons_label(weapons)}", weapons)
             offer_shop()
             start_next_level()
         #else: killed during the fade - stay on this floor (not cleared); the death sequence ends the run here
 
-def offer_upgrade(title):
-    """Offer 1 of 3 upgrade cards (utilities/upgrades.py) and apply the pick. On a floor exit it runs on the black fade,
-    before the next floor is built from the hero's stats; the debug U key opens it mid-floor. A slot no card can fill
+def offer_upgrade(title, weapons=None):
+    """Offer 1 of 3 upgrade cards (utilities/upgrades.py) and apply the pick. On a floor exit it runs twice on the black
+    fade (upgrades.floor_offer_weapons), before the next floor is built from the hero's stats; the debug U key opens one
+    open offer mid-floor. weapons: the weapon cards to draw from (None = every owned weapon). A slot no card can fill
     is a gold purse."""
     hero = entity_manager.hero
     hero.cancel_charge()  #a release in the menu must not fire on return
     floor_number = run_state.floor_index + 1  #the floor just cleared (the test map counts as 0)
     owned = {name for name, weapon in hero.weapons.items() if weapon}
-    offer = upgrades.roll_offer(upgrade_rng, hero.upgrade_stacks, owned)
+    offer = upgrades.roll_offer(upgrade_rng, hero.upgrade_stacks, owned, weapons)
     cards = [upgrades.describe(hero.stats, card_id, hero.upgrade_stacks, floor_number) for card_id in offer]
 
     #menu() fades with the dt of the last game frame: a hit-stop frame (dt x 0.05) would round its fade step to 0
@@ -686,6 +696,7 @@ def draw_gui():
     glUseProgram(shader.gui_shader)
     gui_renderer.render_static_elements(gui_manager.get_elite_labels())  #world-anchored: under the HUD
     gui_renderer.render_static_elements(gui_manager.gui_static_elements)
+    gui_renderer.render_static_elements(gui_manager.get_debug_elements())  #over the HUD, under the cursor
 
     if fade_overlay.fading_in:
         fade_overlay.fade_in()
@@ -730,7 +741,7 @@ def start_new_game():
     level_painter.cutscene_tile_indices = CUTSCENE_TILE_INDICES
     entity_manager.initialize_game()
     if gui_manager:
-        gui_manager.clear_elite_labels()
+        gui_manager.release_textures()
     gui_manager = GuiManager(entity_manager.hero)
     cutscene_manager.gui_manager = gui_manager
     entity_manager.gui_manager = gui_manager
@@ -747,7 +758,7 @@ def start_next_level():
     enter_floor()
     entity_manager.initialize_game()
     if gui_manager:
-        gui_manager.clear_elite_labels()
+        gui_manager.release_textures()
     gui_manager = GuiManager(entity_manager.hero)
     cutscene_manager.gui_manager = gui_manager
     entity_manager.gui_manager = gui_manager
@@ -763,8 +774,11 @@ def main_game_loop():
 
         #Updates
         cursor.cursor.update(mode=cursor.MAP_MODE)
-        entity_manager.update_all_objects_position_in_far_proximity()
-        entity_manager.update_all_objects_in_far_proximity()
+        entity_manager.update_hero_position()
+        if (entity_manager.hero.is_living and not menu.game_won and not cutscene_manager.playing_cutscene
+                and not collision_manager.moving_to_next_level):
+            far_manager.update()  #near/far, off-screen timers and the chase, before the monsters update
+        entity_manager.update_all_objects()
         if not cutscene_manager.playing_cutscene and not collision_manager.moving_to_next_level:
             arena_manager.update()
         instance_renderer.generate_arena_field_instance_buffer(arena_manager.active_fields(), wall_drawing_mode)
@@ -781,13 +795,6 @@ def main_game_loop():
         glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT)
         draw_sprites()
         draw_gui()
-
-        ################
-        ####Debuging####
-        ################
-        #util.increment_print_matrix_timer(entity_manager.far_proximity_level_matrix, "S")
-        #util.increment_print_matrix_timer(entity_manager.level_sprites_matrix, "S", True)
-        #util.increment_print_matrix_timer(entity_manager.far_proximity_entity_matrix, "S")
 
         #Other
         increment_ambient_sound_timer()

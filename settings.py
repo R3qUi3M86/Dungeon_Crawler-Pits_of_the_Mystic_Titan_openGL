@@ -19,9 +19,6 @@ driver = pygame.display.get_driver()
 #print(screen_info)
 #print(driver)
 
-far_matrix_offset_x = 9
-far_matrix_offset_y = 8
-
 player_position = screen_width//2, screen_height//2
 
 pygame.display.set_caption("Pits of the Mystic Titan")

@@ -7,6 +7,12 @@ from utilities import arena_manager
 from utilities import t_ctrl
 from utilities.constants import *
 
+#Chasing (is_roaming with the hero in sight): it walks a held direction, so it re-aims at the hero often; a long hold
+#walked it far past a hero who had moved (Ettin 2.4 px/frame: 10 s is ~30 tiles)
+ROAM_REAIM_INTERVAL = (0.6, 1.8)  #timer units (0.02 per frame at 60 fps: 1.2 per second)
+ROAM_MAX_OFF_SECTORS = 2          #facing more than 90 degrees away from the hero: re-aim at once
+PATH_TARGET_DRIFT = 3             #tiles: the hero this far from where its path ends drops the path
+
 class Ai:
     def __init__(self,owner, pathfinding_matrix, tile_index):
         self.monster = owner
@@ -52,8 +58,27 @@ class Ai:
             self.direction_change()
             self.direction_change_decision_timer = 0
             if self.is_roaming:
-                self.direction_change_decision_timer_limit = 1
-                self.direction_change_decision_timer_limit += random.choice(range(12))
+                self.direction_change_decision_timer_limit = random.uniform(*ROAM_REAIM_INTERVAL)
+
+    def keep_chase_on_hero(self):
+        """Chasing a visible hero: a held direction pointing away from the hero (it moved past, or a sidestep) is
+        dropped at once instead of walked to the end of its hold."""
+        if self.is_idle or not self.is_roaming or self.is_following_path or self.is_path_finding or self.hero_is_hidden():
+            return
+        to_hero = util.get_facing_direction(self.monster.map_position, entity_manager.hero.map_position)
+        off = abs(self.monster.facing_direction - to_hero) % 8
+        if min(off, 8 - off) > ROAM_MAX_OFF_SECTORS:
+            self.monster.facing_direction = to_hero
+            self.direction_change_decision_timer = 0
+            self.direction_change_decision_timer_limit = random.uniform(*ROAM_REAIM_INTERVAL)
+
+    def path_target_drifted(self):
+        """The path leads to where the hero was when it was found; the hero has since moved well away from there."""
+        if not self.pathfinder.path or self.hero_is_hidden():
+            return False
+        end_col, end_row = self.pathfinder.path[-1][0], self.pathfinder.path[-1][1]
+        hero_row, hero_col = entity_manager.hero.tile_index
+        return max(abs(hero_row - end_row), abs(hero_col - end_col)) > PATH_TARGET_DRIFT
 
     def increment_path_follow_dir_change_timer(self):
         if len(self.pathfinder.path) > 0:
@@ -205,6 +230,9 @@ class Ai:
         self.monster_path_follow_dir_change_timer = 0
 
     def change_to_next_point_direction(self):
+        if self.path_target_drifted():
+            self.end_pathfinding()  #walks at the hero again; a wall in the way finds a fresh path
+            return
         if self.monster_reached_point_destination():
             self.pathfinder.path.remove(self.pathfinder.path[0])
             if self.pathfinder.path:
@@ -278,6 +306,8 @@ class Ai:
     #Combat decisions timer
     def increment_attack_decision_timer(self):
         #the wind-up (telegraph): seconds per monster (monster.WINDUP_DICT), shown by its tell before the strike
+        if self.monster.guard_is_turning():
+            return  #Bulwark: it turns to face the hero first, so it never strikes with its sprite turned away
         self.attack_decision_timer += 0.01667 * t_ctrl.dt
         if self.attack_decision_timer >= self.monster.windup:
             self.monster.is_preparing_attack = False

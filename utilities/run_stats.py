@@ -24,6 +24,7 @@ STAT_RULES = {
     #Sword alt
     "dash_cooldown": (0.5, False),  #the dash is movement only (no i-frames); faster than this it is constant flight
     "dash_duration": (0.05, False),
+    "lunge_damage": (0, False),     #extra damage of the attack out of a dash (Long dash card)
     #Crossbow alt
     "charge_time": (0.3, False),    #the piercing shot has no cooldown: below this it is click-spam
     "pierce_cost": (2, True),       #at 1 a piercing 3x shot costs the same as a plain bolt

@@ -43,6 +43,11 @@ IMPACT_FLASH_PEAK = 0.15
 #shots; with no feeds it would work at BLACK_HOLE_BASE_FACTOR of them, each shot adds an equal step
 PROJECTILE_BLACK_HOLE_DICT = {BLACK_HOLE_BALL: True}
 BLACK_HOLE_MAX_TRAVEL = 300     #ground px
+#Shot range: a shot that gets this far (ground px, straight from where it was fired) fades out without a hit; the path
+#cap stops a spinning whirlwind living forever. Not the black hole ball (BLACK_HOLE_MAX_TRAVEL) or an open hole
+SHOT_RANGE = 960
+SHOT_PATH_LIMIT = 4 * SHOT_RANGE
+SPIKE_SHARD_SHARE = 0.2    #each of a spike ball's 18 burst shards deals this share of the ball's damage (Lich 5 -> 1)
 BLACK_HOLE_DURATION = 4.0       #s
 BLACK_HOLE_RADIUS = 550         #ground px: most of the screen
 BLACK_HOLE_CORE = 110           #ground px: the collapse hits everything this close (full damage + launch)
@@ -153,6 +158,8 @@ class Projectile(pygame.sprite.Sprite):
         self.is_black_hole = False
         self.black_hole_timer = 0
         self.traveled_ground_distance = 0
+        self.launch_position = tuple(map_pos)  #SHOT_RANGE counts from here (repel starts it again)
+        self.path_ground_distance = 0          #SHOT_PATH_LIMIT
         self.black_hole_feeds = 0          #necrolight shots absorbed
         self.black_hole_stored_damage = 0  #their damage, dealt by the collapse
         self.black_hole_factor = BLACK_HOLE_BASE_FACTOR  #current (eased) size factor
@@ -244,9 +251,6 @@ class Projectile(pygame.sprite.Sprite):
                     self.direct_proximity_coolidable_items = self.get_direct_proximity_colidable_items()
                     entity_manager.move_entity_in_all_matrices(self, self.prevous_tile_index, self.tile_index)
                     self.prevous_tile_index = self.tile_index
-              
-                # if self.leaving_far_proximity_matrix_margin():
-                #     break
 
                 collision_manager.projectile_vs_entity_collision(self)
                 collision_manager.projectile_vs_level_collision(self)
@@ -255,13 +259,17 @@ class Projectile(pygame.sprite.Sprite):
                 self.traveled_ground_distance += math.hypot(traveled_distance_x, traveled_distance_y / GROUND_SQUASH)
                 if self.traveled_ground_distance >= BLACK_HOLE_MAX_TRAVEL:
                     self.has_impacted = True
+            elif not self.has_impacted and not self.is_disintegrating:
+                self.path_ground_distance += math.hypot(traveled_distance_x, traveled_distance_y / GROUND_SQUASH)
+                if self.path_ground_distance >= SHOT_PATH_LIMIT or self.ground_distance_from_launch() >= SHOT_RANGE:
+                    self.fade_out()
 
             if self.projectile_travel_images >= 2:
                 self.travel_animation()
 
             self.update_colliders_position()
         
-        if self.leaving_far_proximity_matrix_margin() or self.is_destroyed:
+        if self.is_destroyed:
             if self.is_black_hole:
                 sound_player.stop_black_hole_hum()  #an open hole left behind vanishes without collapsing
             entity_manager.remove_projectile_from_from_matrices_and_lists(self)
@@ -453,7 +461,7 @@ class Projectile(pygame.sprite.Sprite):
         if self.black_hole_feeds >= BLACK_HOLE_MAX_FEEDS:
             return
         absorb_radius = max(BLACK_HOLE_CORE * self.black_hole_factor, BLACK_HOLE_ABSORB_MIN)
-        for projectile in list(entity_manager.far_proximity_projectile_list):
+        for projectile in list(entity_manager.all_projectiles):
             if (projectile.NAME is not NECRO_BALL or projectile.launched_by != PLAYER or projectile.has_impacted
                     or projectile.is_disintegrating or projectile.is_destroyed):
                 continue
@@ -472,7 +480,7 @@ class Projectile(pygame.sprite.Sprite):
     def pull_monsters_into_black_hole(self, factor):
         pull_radius = entity_manager.hero.stats.get("black_hole_radius") * factor  #run stat (base BLACK_HOLE_RADIUS)
         pull_speed = BLACK_HOLE_PULL_SPEED * factor
-        for monster in list(entity_manager.far_proximity_character_list):
+        for monster in list(entity_manager.all_monsters):
             if not monster.is_living or monster.is_summoned or monster.is_sinking or monster.is_dead:
                 continue
             ground_x = self.map_position[0] - monster.map_position[0]
@@ -505,7 +513,7 @@ class Projectile(pygame.sprite.Sprite):
         self.black_hole_bite_timer -= BLACK_HOLE_BITE_INTERVAL
         core = max(BLACK_HOLE_CORE * factor, BLACK_HOLE_CORE_MIN)
         bitten = False
-        for monster in list(entity_manager.far_proximity_character_list):
+        for monster in list(entity_manager.all_monsters):
             if not monster.is_living or monster.is_summoned or monster.is_sinking or monster.is_dead:
                 continue
             distance = math.hypot(monster.map_position[0] - self.map_position[0], (monster.map_position[1] - self.map_position[1]) / GROUND_SQUASH)
@@ -538,7 +546,7 @@ class Projectile(pygame.sprite.Sprite):
         fed = self.black_hole_feeds > 0
         #launch strength grows with every shot fed: BLACK_HOLE_FULL_FEEDS shots give the full launch
         launch_px = HEAVY_KNOCKBACK_PX * BLACK_HOLE_LAUNCH_MULT * self.black_hole_feeds / BLACK_HOLE_FULL_FEEDS
-        for monster in list(entity_manager.far_proximity_character_list):
+        for monster in list(entity_manager.all_monsters):
             if monster.is_dead or monster.is_overkilled or monster.is_summoned or monster.is_sinking:
                 continue
             monster.release_black_hole()
@@ -577,7 +585,7 @@ class Projectile(pygame.sprite.Sprite):
                 in_core = distance <= core
                 hero.apply_knockback((ground_x, ground_y * GROUND_SQUASH), launch_px if in_core else LIGHT_KNOCKBACK_PX, in_core)
         if fed:
-            for item in entity_manager.far_proximity_item_list:
+            for item in list(entity_manager.all_items):
                 if getattr(item, "is_destructible", False) and not item.is_falling_apart and not item.is_destroyed:
                     if math.hypot(item.map_position[0] - self.map_position[0], (item.map_position[1] - self.map_position[1]) / GROUND_SQUASH) <= core:
                         item.smash((item.map_position[0] - self.map_position[0], item.map_position[1] - self.map_position[1]), HEAVY_KNOCKBACK_PX)
@@ -586,9 +594,18 @@ class Projectile(pygame.sprite.Sprite):
         self.is_disintegrating = True  #shader effect 7 stays on: black_hole_collapse_animation plays the collapse frames
         sound_player.play_black_hole_collapse_sound(fed)
 
+    def ground_distance_from_launch(self):
+        return math.hypot(self.map_position[0] - self.launch_position[0], (self.map_position[1] - self.launch_position[1]) / GROUND_SQUASH)
+
+    def fade_out(self):
+        """Out of range: it stops and plays its disintegration, with no damage, splash, shards or sound."""
+        self.is_disintegrating = True
+        self.travel_speed = 0,0
+        self.delta_travel_speed = 0,0
+
     def is_active_black_hole(self):
         """Flying or open, and still in the game (a level change or despawn frees the hero's one-hole slot)."""
-        return not self.is_disintegrating and not self.is_destroyed and self in entity_manager.far_proximity_projectile_list
+        return not self.is_disintegrating and not self.is_destroyed and self in entity_manager.all_projectiles
 
     #Special behaviours
     def spawn_pierce_impact(self):
@@ -618,7 +635,7 @@ class Projectile(pygame.sprite.Sprite):
             entity_manager.put_projectile_in_matrices_and_lists(bolt)
 
     def launch_spike_shards(self):
-        entity_manager.launch_shard_ring(self.prev_map_pos, self.tile_index, 18, MONSTER, max(0, self.damage - 4))
+        entity_manager.launch_shard_ring(self.prev_map_pos, self.tile_index, 18, MONSTER, self.damage * SPIKE_SHARD_SHARE)
 
     def deal_aoe_damage(self):
         #hero shots keep the fraction (run-stat upgrades); monster shots stay whole numbers as before
@@ -629,7 +646,7 @@ class Projectile(pygame.sprite.Sprite):
                 #the hero's own splash stays at the base necro shot: damage upgrades never hurt the hero more
                 hero_damage = min(aoe_damage, entity_manager.hero.get_base_necro_shot_damage() / 2)
             entity_manager.hero.take_damage(hero_damage, from_monster=self.launched_by != PLAYER)  #own splash goes through the ward
-        for character in entity_manager.far_proximity_character_list:
+        for character in list(entity_manager.all_monsters):
             if character is not entity_manager.hero and character is not self.direct_hit_target and not character.is_dead and not character.is_overkilled and not character.is_sinking:
                  if util.elipses_intersect(self.map_position,character.map_position,(100,55), character.size):
                     character.take_damage(aoe_damage, kind=DMG_AOE, direction=(character.map_position[0] - self.map_position[0], character.map_position[1] - self.map_position[1]))
@@ -646,6 +663,8 @@ class Projectile(pygame.sprite.Sprite):
         self.angle = math.degrees(math.atan2(-direction[1], direction[0]))  #get_travel_speed moves along (cos, -sin)
         self.travel_speed = util.get_travel_speed(self.angle, self.speed)
         self.delta_travel_speed = 0,0
+        self.launch_position = tuple(self.map_position)  #a fresh range from here
+        self.path_ground_distance = 0
         if self.ASSET_NAME in [CROSSBOW_BOLT, SPIKE_SHARD]:
             self.rotation_vector[2] = self.angle  #sprites drawn along their flight (set_image)
 
@@ -661,14 +680,6 @@ class Projectile(pygame.sprite.Sprite):
 
 
     #Conditions
-    def leaving_far_proximity_matrix_margin(self):
-        hero_tile_index = entity_manager.hero.tile_index
-        tile_row_offset = int((screen_height/2)/TILE_SIZE[Y])+1
-        tile_col_offset = int((screen_width/2)/TILE_SIZE[X])+1
-        if abs(self.tile_index[0]-hero_tile_index[0]) > tile_row_offset or abs(self.tile_index[1]-hero_tile_index[1]) > tile_col_offset:
-            return True
-        return False
-
     def is_outside_of_map(self):
         if self.tile_index[0] < 0 or self.tile_index[0]+1 >= len(level_painter.level_layout) or self.tile_index[1] < 0 or self.tile_index[1]+1 > len(level_painter.level_layout[0]):
             return True

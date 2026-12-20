@@ -11,6 +11,7 @@ from gui.gui_weap_cons_bg import GuiWeaponConsBox, LEFT, RIGHT
 from gui.gui_main_text import GuiMainText
 from gui.gui_dmg_overlay import GuiDamageOverlay
 from gui.gui_elite_label import GuiEliteLabel
+from gui import gui_debug_minimap
 
 
 class GuiManager():
@@ -19,20 +20,36 @@ class GuiManager():
         self.boss_hp_bar = None
         self.gui_main_text = GuiMainText()
         self.gui_static_elements: List[GuiElement] = self.gen_static_elements()
-        self.elite_labels = {}  #monster id -> GuiEliteLabel, for elites in the far proximity
+        self.elite_labels = {}  #monster id -> GuiEliteLabel, for elites near the hero
+        self.debug_minimap = None  #made while the M debug map is on (gui_debug_minimap.enabled), freed when it is off
 
 
     def update_gui(self):
         for element in self.gui_static_elements:
             element.update()
         self.sync_elite_labels()
+        self.sync_debug_minimap()
+
+
+    def sync_debug_minimap(self):
+        if gui_debug_minimap.enabled:
+            if self.debug_minimap is None:
+                self.debug_minimap = gui_debug_minimap.GuiDebugMinimap(self.hero)
+            self.debug_minimap.update()
+        elif self.debug_minimap is not None:
+            self.debug_minimap.delete()
+            self.debug_minimap = None
+
+
+    def get_debug_elements(self):
+        return [self.debug_minimap] if self.debug_minimap is not None and self.debug_minimap.texture is not None else []
 
 
     def sync_elite_labels(self):
-        """One label per living elite in the far proximity; labels of elites that left it or died are freed."""
+        """One label per living elite near the hero (entity_manager.near_characters); labels of elites that left it or died are freed."""
         import utilities.entity_manager as entity_manager  #late: entity_manager imports this module's users
         present = {}
-        for character in entity_manager.far_proximity_character_list:
+        for character in entity_manager.near_characters:
             if getattr(character, "elite", None) is not None and not character.is_dead and not character.is_overkilled:
                 present[character.id] = character
         for monster_id in [monster_id for monster_id in self.elite_labels if monster_id not in present]:
@@ -47,11 +64,14 @@ class GuiManager():
         return list(self.elite_labels.values())
 
 
-    def clear_elite_labels(self):
-        """Free every label's textures (a new floor or run replaces this manager)."""
+    def release_textures(self):
+        """Free every label's textures and the debug map's (a new floor or run replaces this manager)."""
         for label in self.elite_labels.values():
             label.delete()
         self.elite_labels = {}
+        if self.debug_minimap is not None:
+            self.debug_minimap.delete()
+            self.debug_minimap = None
 
 
     def gen_static_elements(self):
