@@ -214,10 +214,13 @@ def update_all_objects():
     near_set = set(near_characters)
     far_busy = [monster for monster in all_monsters if monster not in near_set and monster.is_busy()]
     render_char_list = []
+    #still in the game: remove_from_game takes a monster out of near_characters too, so a near one is looked up in that
+    #short list; all_monsters (corpses included, it grows over the floor) is scanned only for the few far busy ones
+    in_game = lambda character: character in near_characters if character in near_set else character in all_monsters
     for character in list(near_characters) + far_busy:
-        if character in all_monsters:
+        if in_game(character):
             character.update()
-            if character in near_set and character in all_monsters:
+            if character in near_set and in_game(character):
                 render_char_list.append(character)
 
     render_char_list.append(hero)

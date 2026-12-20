@@ -34,16 +34,12 @@ shadow_inst_VBO = VBO[6]
 
 textures = []
 
-ADD = "add_instance"
-REMOVE = "remove_instance"
-
 ###TILES (tile_inst_VBO holds the whole floor: the base tiles first, then the primary and secondary wall overlays)
 tile_inst_arr_len = 0       #all of them
 base_tile_inst_arr_len = 0  #only the base tiles: what is drawn with the walls hidden
 
 ###CHARACTER BUFFERS
 character_inst_buffer = None
-character_temp_inst_buffer = None
 character_inst_arr_len = None
 #The cloaked hero (invisibility elixir): left out of the character batch and drawn alone after the shadows, depth writes
 #off, so what stands behind the translucent ghost still shows through it (render_cloaked_hero)
@@ -71,7 +67,6 @@ effect_inst_arr_len = None
 
 ###PROJECTILE BUFFERS
 projectile_inst_buffer = None
-projectile_temp_inst_buffer = None
 projectile_inst_arr_len = None
 
 ###SHADOW BUFFERS
@@ -286,16 +281,6 @@ def generate_item_instance_buffer(item_sprites):
     update_item_instance_buffer()
 
 
-def update_item_temp_instance_buffer(item_sprite, flag):
-    global item_temp_inst_buffer
-
-    if flag == REMOVE:
-        del item_temp_inst_buffer[item_sprite.id]
-    
-    elif flag == ADD:
-        item_temp_inst_buffer[item_sprite.id] = np.hstack([item_sprite.color, [0, 0.5, 10000-item_sprite.map_position[1]+item_sprite.z_offset], 
-                                                           item_sprite.model[:12], [item_sprite.map_position[1], 1, 0, 0], item_sprite.texture_no, TYPE_ITEM, item_sprite.alpha_thresh, [0, 0, 0, 0]])
-
 def update_item_instance_buffer():
     global item_inst_buffer
     global item_inst_arr_len
@@ -328,16 +313,6 @@ def generate_effect_instance_buffer(effect_sprites):
                                      
     update_effect_instance_buffer()
 
-
-def update_effect_temp_instance_buffer(effect_sprite, flag):
-    global effect_temp_inst_buffer
-
-    if flag == REMOVE:
-        del effect_temp_inst_buffer[effect_sprite.id]
-    
-    elif flag == ADD:
-        effect_temp_inst_buffer[effect_sprite.id] = np.hstack([effect_sprite.color, [0, 0.5, effect_depth(effect_sprite)], 
-                                                               effect_sprite.model, effect_sprite.texture_no, TYPE_EFFECT, effect_sprite.alpha_thresh, [0, 0, 0, 0]])
 
 def update_effect_instance_buffer():
     global effect_inst_buffer

@@ -125,7 +125,7 @@ def overkill_kill_all_monsters():
             monster.take_damage(2*monster.maxhealth, with_feedback=False, kind=DMG_AUTO_KILL)
 
 def destroy_all_projectiles():
-    for projectile in entity_manager.near_projectiles:
+    for projectile in entity_manager.all_projectiles:  #shots fly out to SHOT_RANGE, beyond the near range too
         if not projectile.is_disintegrating:
             projectile.is_disintegrating = True
 

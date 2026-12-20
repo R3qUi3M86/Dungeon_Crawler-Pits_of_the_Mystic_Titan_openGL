@@ -53,6 +53,8 @@ def update():
         if not monster.far_settled:
             monster.leave_near()  #once, not every frame: it puts the weapon on cooldown
         monster.recover_far(seconds)
+        if monster.far_rest_timer > 0:
+            monster.far_rest_timer -= seconds  #gave its chaser slot up (wait): it stands, the fields go around it
         if monster.monster_ai.is_waking_up:
             monster.monster_ai.increment_waking_up_timer()  #it finishes waking off-screen, then it may chase
             standing.add(tuple(monster.tile_index))
@@ -78,9 +80,10 @@ def update_near_and_far(hero_cell):
             monster.is_far = True  #leave_near runs in update once it isn't busy
 
 def is_candidate(monster):
-    """Awake, not searching or fleeing; a route to the hero is checked when the chasers are picked."""
+    """Awake, not searching or fleeing, not resting after giving its slot up; a route to the hero is checked when the
+    chasers are picked."""
     ai = monster.monster_ai
-    return not ai.is_idle and not ai.is_searching and monster.flee_timer <= 0
+    return not ai.is_idle and not ai.is_searching and monster.flee_timer <= 0 and monster.far_rest_timer <= 0
 
 def update_fields(hero_cell, candidates, standing, seconds):
     """Build a matrix's field only while it has a candidate; rebuild when the hero changed cell or a standing monster
@@ -94,8 +97,8 @@ def update_fields(hero_cell, candidates, standing, seconds):
     missing = any(key not in fields for key in needed)
     if not (moved or missing or fields_out_of_date):
         return
-    if moved or fields_out_of_date:
-        fields.clear()
+    if moved or fields_out_of_date or hero_cell != field_hero_cell or standing != field_standing:
+        fields.clear()  #all of them: the build below records this hero cell and standing set for every field
     for key, matrix in needed.items():
         if key not in fields:
             fields[key] = (matrix, far_rules.distance_field(matrix, hero_cell, standing))
@@ -121,6 +124,7 @@ def pick(candidates):
     for monster in chasers:
         if monster not in picked:
             monster.far_step_timer = 0
+            monster.far_wait_timer = 0
             monster.far_next_cell = None
     chasers[:] = picked
     for monster in entity_manager.all_monsters:
@@ -152,7 +156,8 @@ def step(monster, seconds):
         monster.far_next_cell = far_rules.next_cell(field, cell, monster.far_previous_cell, is_free)
         monster.far_step_timer = 0
         if monster.far_next_cell is None:
-            return  #wait: every way on is taken
+            wait(monster, seconds)  #every way on is taken
+            return
     monster.far_step_timer += seconds
     if monster.far_step_timer < far_rules.step_seconds(monster.speed, cell, monster.far_next_cell):
         return
@@ -163,7 +168,16 @@ def step(monster, seconds):
     monster.far_previous_cell = cell
     monster.far_next_cell = None
     monster.far_step_timer = 0
+    monster.far_wait_timer = 0
     monster.step_to_cell(target)
+
+def wait(monster, seconds):
+    """No free way on. After CHASER_WAIT_SECONDS the chaser gives its slot up (the next pick fills it) and rests for
+    CHASER_REST_SECONDS, standing: a blocker the field doesn't go around can't hold a slot for good."""
+    monster.far_wait_timer += seconds
+    if monster.far_wait_timer >= far_rules.CHASER_WAIT_SECONDS:
+        monster.far_wait_timer = 0
+        monster.far_rest_timer = far_rules.CHASER_REST_SECONDS
 
 def next_cell_towards_hero(monster):
     """For a monster arriving near: the cell it should face (None without a field)."""

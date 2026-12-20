@@ -337,6 +337,8 @@ class Monster(pygame.sprite.Sprite):
         self.far_next_cell = None     #(row, col) of the step in progress
         self.far_previous_cell = None #the cell it stepped from (no step straight back)
         self.far_step_timer = 0       #s into the step in progress
+        self.far_wait_timer = 0       #s a chaser has found no free way on (far_rules.CHASER_WAIT_SECONDS)
+        self.far_rest_timer = 0       #s left before a chaser that gave its slot up may be picked again
         self.bh_pull_vector = 0,0    #black hole pull, px per frame (60 fps), refreshed by the hole every frame
         self.bh_held_timer = 0       #> 0 while a black hole holds the monster; runs out on its own once the hole is gone
 
@@ -649,8 +651,12 @@ class Monster(pygame.sprite.Sprite):
                 self.monster_ai.reset_obstacle_avoidance_flags()
                 self.monster_ai.end_pathfinding()
 
-            elif self.is_far and not arena_manager.holds(self) and not self.is_preparing_attack and not self.is_attacking:
-                self.speed_vector = 0,0  #far and busy: it finishes what it is in (a strike already started too), nothing new
+            elif self.is_far and not arena_manager.holds(self) and not self.is_attacking and not (self.is_preparing_attack and self.weapons[self.selected_weapon].is_ready_to_use and (self.monster_ai.monster_can_melee_attack_player() or self.monster_ai.monster_can_range_attack_player())):
+                #far and busy: it finishes what it is in (a strike already started, or a wind-up it can still land), nothing new
+                if self.is_preparing_attack:
+                    self.is_preparing_attack = False  #a wind-up it can't land: cancelled (as in drop_aggro)
+                    self.monster_ai.attack_decision_timer = 0
+                self.speed_vector = 0,0
 
             elif self.flee_timer > 0:
                 self.flee_from_hero()  #its Commander died
@@ -1869,6 +1875,7 @@ class Monster(pygame.sprite.Sprite):
         self.far_next_cell = None
         self.far_previous_cell = None
         self.far_step_timer = 0
+        self.far_wait_timer = 0
 
     def arrive_near(self, next_cell=None):
         """Back near the hero: collide again and, if it was chasing, go on chasing at once (facing next_cell, the field's
@@ -1878,11 +1885,13 @@ class Monster(pygame.sprite.Sprite):
         self.far_next_cell = None
         self.far_previous_cell = None
         self.far_step_timer = 0
+        self.far_wait_timer = 0
+        self.far_rest_timer = 0
         self.activate()
         self.refresh_proximity_lists()
         ai = self.monster_ai
-        if ai.is_idle or ai.hero_is_hidden() or not self.is_living:
-            return
+        if ai.is_idle or ai.hero_is_hidden() or not self.is_living or self.is_busy():
+            return  #busy (knocked back, stunned, vanished...): its own update turns it when that ends
         if next_cell is not None:
             target = entity_manager.level_matrix[next_cell[0]][next_cell[1]].map_position
         else:
@@ -1891,9 +1900,15 @@ class Monster(pygame.sprite.Sprite):
         ai.initialize_monster_path_finding()
 
     def recover_far(self, seconds):
-        """Every frame while far and not busy: the timers run on (weapon and ability cooldowns, the blink cooldown, the
-        Warded and Iron Lich wards, a Commander's boost and the flight after it), nothing starts."""
+        """Every frame while far and not busy: the timers run on (weapon and ability cooldowns, the recovery after a
+        strike, the blink cooldown, the Warded and Iron Lich wards, a Commander's boost and the flight after it), nothing
+        starts."""
         self.increment_all_weapons_cooldown()
+        if self.is_recovering:
+            self.recovery_timer -= seconds  #as in update_decisions
+            if self.recovery_timer <= 0:
+                self.is_recovering = False
+                self.recovery_timer = 0
         self.update_abilities()  #abilities were ended (leave_near): only their cooldowns run
         if self.blink_timer <= 0 and self.blink_cooldown > 0:
             self.blink_cooldown -= seconds
