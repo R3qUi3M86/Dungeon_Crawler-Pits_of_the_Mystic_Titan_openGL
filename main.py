@@ -5,6 +5,10 @@ import random
 import faulthandler
 import traceback
 
+#Packaged exe (PyInstaller, see build.ps1): every asset/save path is relative, so run from the exe's own folder
+if getattr(sys, 'frozen', False):
+    os.chdir(os.path.dirname(sys.executable))
+
 #Crash log: a native crash (access violation in a C extension) closes the window with no traceback, so faulthandler
 #writes the Python stack of every thread to crash.log; uncaught Python exceptions go there too. Set up before any
 #pygame/OpenGL import, since the crashes happen during startup loading. *.log is ignored by git

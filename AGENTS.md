@@ -45,6 +45,10 @@ start menu also offers the boss floor, the old handmade levels 1-3 and the test 
     `main.py`).
 - Window: 1280x720, OpenGL context created in `settings.py` at import time (importing almost any module
   opens the window, because `settings` is imported everywhere).
+- Packaging: `./build.ps1` (add `-Console` to keep a console window) builds a one-folder PyInstaller exe in
+  `dist/PitsOfTheMysticTitan/`, copying only the runtime assets (no `.psd`). Not `--onefile`: it unpacks to a temp folder,
+  so `scores.json` would be lost. When frozen, `main.py` switches the working directory to the exe's folder, so assets,
+  `crash.log` and `scores.json` sit next to the exe. `dist/`, `build/` and `*.spec` are ignored by git.
 - `main.py:enter_floor` loads the run's current floor (`floors.build_floor`, see "Generated floors"). Only the smoke run
   (`PITS_SMOKE=<frames>`) starts on the test map.
 
