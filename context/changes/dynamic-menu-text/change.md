@@ -1,7 +1,7 @@
 ---
 change_id: dynamic-menu-text
 title: Retire pre-rendered menu text sprites, use dynamic menu items everywhere, retitle to Gorefall
-status: implemented
+status: impl_reviewed
 created: 2026-12-22
 updated: 2026-12-22
 archived_at: null

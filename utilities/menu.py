@@ -969,6 +969,8 @@ def menu():
     global upgrade_menu
     global shop_menu
 
+    for button in menu_buttons.values():
+        button.highlight = 0.0  #a button clicked to leave the menu last time must not still be lit
     while True:
         m_x, m_y = pygame.mouse.get_pos()
         m_x -= screen_width//2
