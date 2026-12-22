@@ -10,7 +10,7 @@ from sounds import sound_player
 from utilities import fade_overlay
 from utilities import shader
 from utilities.opengl_menu_wraper import GL_wraper
-from utilities.runic_text import RunicText, RunicButton
+from utilities.runic_text import RunicText, RunicButton, GAME_TITLE_PALETTE
 from utilities import run_state
 from utilities import high_scores
 from utilities import upgrades
@@ -44,121 +44,52 @@ background_pos = -100,-67
 background_velocity = 0,0
 angle = 0
 
-#Text images
-game_title_text_w: GL_wraper = None
-title_rect = game_title_text.get_rect()
-title_rect.center = (0, 134)
+#Menu texts and buttons: RunicText / RunicButton (utilities/runic_text.py), built once in GL_wrap_menu_objects (GL must
+#exist). Centres are menu coordinates (x relative to the screen centre, y from the top).
+GAME_TITLE = "Gorefall"
+TITLE_PULSE_BASE = 0.55     #the title's highlight swings around this...
+TITLE_PULSE_DEPTH = 0.2     #...by this much...
+TITLE_PULSE_PERIOD = 2.4    #...once per this many seconds, like a slow heartbeat
+menu_texts = None           #dict of RunicText (one list per two-line question), see build_menu_texts
 
-game_paused_text_w: GL_wraper = None
-settings_text_rect = settings_text.get_rect()
-settings_text_rect.center = (0, 134)
+#Button names: keys of menu_buttons; selected_button (the keyboard selection) holds one of them
+NEW_GAME_BUTTON = "new game button"
+SETTINGS_BUTTON = "settings button"
+QUIT_BUTTON = "quit button"
+EFFECTS_BUTTON = "effects button"
+MUSIC_BUTTON = "music button"
+YES_BUTTON = "yes button"
+NO_BUTTON = "no button"
+BACK_BUTTON = "back button"
+RESUME_BUTTON = "resume button"
+LEAVE_GAME_BUTTON = "leave game button"
 
-settings_text_w: GL_wraper = None
-game_paused_rect = game_paused_text.get_rect()
-game_paused_rect.center = (0, 134)
+MENU_BUTTON_SIZE = 62
+EFFECTS_CENTER = (-400, 380)
+MUSIC_CENTER = (-400, 470)
+MENU_BUTTON_SPECS = {NEW_GAME_BUTTON: ("New game", (0, 310)),
+                     SETTINGS_BUTTON: ("Settings", (0, 400)),   #main menu and pause
+                     QUIT_BUTTON: ("Quit", (0, 490)),
+                     RESUME_BUTTON: ("Resume", (0, 310)),
+                     LEAVE_GAME_BUTTON: ("Leave game", (0, 490)),
+                     EFFECTS_BUTTON: ("Effects", EFFECTS_CENTER),
+                     MUSIC_BUTTON: ("Music", MUSIC_CENTER),
+                     BACK_BUTTON: ("Back", (screen_width//2 - 120, screen_height - 80)),  #settings and map select
+                     YES_BUTTON: ("Yes", (-120, 440)),
+                     NO_BUTTON: ("No", (150, 440))}
+menu_buttons = {}           #name -> RunicButton, see build_menu_texts
 
-sound_volume_text_w: GL_wraper = None
-sound_volume_rect = sound_volume_text.get_rect()
-sound_volume_rect.center = (100, 280)
-
-leave_question_text_w: GL_wraper = None
-leave_question_rect = leave_question_text.get_rect()
-leave_question_rect.center = (0, 300)
-
-quit_question_text_w: GL_wraper = None
-quit_question_rect = quit_question_text.get_rect()
-quit_question_rect.center = (0, 280)
-
-#Victory text (images/menu/scores.png), scaled into the results screen's left column
-victory_text_w: GL_wraper = None
-VICTORY_SCALE = 0.75
-victory_rect = pygame.Rect(0, 0, int(scores_text.get_width()*VICTORY_SCALE), int(scores_text.get_height()*VICTORY_SCALE))
-victory_rect.center = (-320, 300)
-
-#Button images and rects
-new_game_button_w: GL_wraper = None
-new_game_rect = new_game_button[0].get_rect()
-new_game_rect.center = (0,310)
-
-settings_button_w: GL_wraper = None
-settings_rect = settings_button[0].get_rect()
-settings_rect.center = (0,400)
-
-quit_button_w: GL_wraper = None
-quit_rect = quit_button[0].get_rect()
-quit_rect.center = (0,490)
-
-effects_button_w: GL_wraper = None
-effects_rect = effects_button[0].get_rect()
-effects_rect.center = (-400,380)
-
-music_button_w: GL_wraper = None
-music_rect = music_button[0].get_rect()
-music_rect.center = (-400,470)
-
-back_button_w: GL_wraper = None
-back_rect = back_button[0].get_rect()
-back_rect.center = (screen_width//2-120,screen_height-80)
-
-resume_button_w: GL_wraper = None
-resume_rect = resume_button[0].get_rect()
-resume_rect.center = (0,310)
-
-leave_game_button_w: GL_wraper = None
-leave_game_rect = leave_game_button[0].get_rect()
-leave_game_rect.center = (0,490)
-
-yes_button_w: GL_wraper = None
-yes_rect = yes_button[0].get_rect()
-yes_rect.center = (-120,440)
-
-no_button_w: GL_wraper = None
-no_rect = no_button[0].get_rect()
-no_rect.center = (150,440)
-
-#Button animation
-new_game_button_index = 0
-settings_button_index = 0
-quit_button_index = 0
-back_button_index = 0
-resume_button_index = 0
-leave_game_button_index = 0
-effects_button_index = 0
-music_button_index = 0
-yes_button_index = 0
-no_button_index = 0
-
-ASCENDING = "ascending"
-DESCENDING = "descending"
-
-# BUTTON_IMAGES = {NEW_GAME_BUTTON:new_game_button_img, 
-#                  SETTINGS_BUTTON:settings_button_img, 
-#                  QUIT_BUTTON: quit_button_img, 
-#                  BACK_BUTTON:back_button_img,
-#                  RESUME_BUTTON:resume_button_img,
-#                  LEAVE_GAME_BUTTON:leave_game_button_img,
-#                  EFFECTS_BUTTON:effects_button_img,
-#                  MUSIC_BUTTON:music_button_img,
-#                  YES_BUTTON:yes_button_img,
-#                  NO_BUTTON:no_button_img}
-
-BUTTON_GL_W = {}
-
-BUTTON_ANIM_INDICES = {NEW_GAME_BUTTON:new_game_button_index,
-                       SETTINGS_BUTTON:settings_button_index, 
-                       QUIT_BUTTON: quit_button_index,
-                       BACK_BUTTON:back_button_index,
-                       RESUME_BUTTON:resume_button_index,
-                       LEAVE_GAME_BUTTON:leave_game_button_index,
-                       EFFECTS_BUTTON:effects_button_index,
-                       MUSIC_BUTTON:music_button_index,
-                       YES_BUTTON:yes_button_index,
-                       NO_BUTTON:no_button_index}
+#The fixed screens' buttons top to bottom (Yes/No left to right); Up = previous, Down = next
+MAIN_MENU_BUTTONS = [NEW_GAME_BUTTON, SETTINGS_BUTTON, QUIT_BUTTON]
+SETTINGS_MENU_BUTTONS = [EFFECTS_BUTTON, MUSIC_BUTTON, BACK_BUTTON]
+PAUSE_MENU_BUTTONS = [RESUME_BUTTON, SETTINGS_BUTTON, LEAVE_GAME_BUTTON]
+YES_NO_MENU_BUTTONS = [YES_BUTTON, NO_BUTTON]
+last_screen = None          #current_screen() of the previous menu frame: a change clears the keyboard selection
 
 #Slider
 sfx_slider_bar_w: GL_wraper = None
 sfx_slider_bar_rect = slider_bar.get_rect()
-sfx_slider_bar_rect.center = effects_rect.center[0]+500, effects_rect.center[1]+2
+sfx_slider_bar_rect.center = EFFECTS_CENTER[0]+500, EFFECTS_CENTER[1]+2
 
 sfx_slider_fill = None
 sfx_slider_fill_w: GL_wraper = None
@@ -171,7 +102,7 @@ sfx_slider_pip_rect.center = sfx_slider_bar_rect.center
 music_slider_bar_w: GL_wraper = None
 MUSIC_PIP = "music pip"
 music_slider_bar_rect = slider_bar.get_rect()
-music_slider_bar_rect.center = music_rect.center[0]+500, music_rect.center[1]+2
+music_slider_bar_rect.center = MUSIC_CENTER[0]+500, MUSIC_CENTER[1]+2
 
 music_slider_fill = None
 music_slider_fill_w: GL_wraper = None
@@ -185,6 +116,11 @@ music_slider_pip_rect.center = music_slider_bar_rect.center
 RESULTS_LEFT_X = -320
 RESULTS_RIGHT_X = 320
 RESULTS_STAT_LINES = 7
+#Victory text in the left column (instead of the defeat headline); None = a blank gap
+VICTORY_LINES = ["You have defeated", "the Iron Lich and placed", "his eye back in its place.", None,
+                 "The gate to the underworld", "is now closed for good."]
+VICTORY_TOP = 190
+VICTORY_STEP = 52
 results_won = False
 results_texts = None        #dict of RunicText, see build_results_texts
 results_buttons = []        #[New run, Main menu]
@@ -231,27 +167,22 @@ shop_on_buy = None          #main's callback: on_buy(entry index) buys it
 shop_refresh = None         #main's callback: refresh() -> (gold line, [(name, detail, can buy), ...])
 
 #GL object wraping
+def build_menu_texts():
+    global menu_texts
+    global menu_buttons
+
+    menu_texts = {"game_title": RunicText(GAME_TITLE, 110, (0, 134), GAME_TITLE_PALETTE),
+                  "settings": RunicText("Settings", 64, (0, 134)),
+                  "game_paused": RunicText("Game paused", 64, (0, 134)),
+                  "sound_volume": RunicText("Sound volume", 56, (100, 280)),
+                  "leave_question": [RunicText("Do you want to leave", 52, (0, 270)),
+                                     RunicText("the current game?", 52, (0, 330))],
+                  "quit_question": [RunicText("Are you sure you want", 52, (0, 250)),
+                                    RunicText("to quit the game?", 52, (0, 310))]}
+    menu_buttons = {name: RunicButton(text, MENU_BUTTON_SIZE, center) for name, (text, center) in MENU_BUTTON_SPECS.items()}
+
 def GL_wrap_menu_objects():
     global menu_bg_w
-    global game_title_text_w
-    global game_paused_text_w
-    global settings_text_w
-    global sound_volume_text_w
-    global leave_question_text_w
-    global quit_question_text_w
-    global victory_text_w
-
-    global new_game_button_w
-    global settings_button_w
-    global quit_button_w
-    global back_button_w
-    global resume_button_w
-    global leave_game_button_w
-    global effects_button_w
-    global music_button_w
-    global yes_button_w
-    global no_button_w
-
     global sfx_slider_bar_w
     global music_slider_bar_w
     global sfx_slider_fill_w
@@ -259,26 +190,8 @@ def GL_wrap_menu_objects():
     global sfx_slider_pip_w
     global music_slider_pip_w
 
-    global BUTTON_GL_W
     menu_bg_w = GL_wraper(menu_bg_img_rect, menu_background_texel, None)
-    game_title_text_w = GL_wraper(title_rect, game_title_text_texel, None)
-    game_paused_text_w = GL_wraper(game_paused_rect, game_paused_text_texel, None)
-    settings_text_w = GL_wraper(settings_text_rect, settings_text_texel, None)
-    sound_volume_text_w = GL_wraper(sound_volume_rect, sound_volume_text_texel, None)
-    leave_question_text_w = GL_wraper(leave_question_rect, leave_question_text_texel, None)
-    quit_question_text_w = GL_wraper(quit_question_rect, quit_question_text_texel, None)
-    victory_text_w = GL_wraper(victory_rect, scores_text_texel, None)
-
-    new_game_button_w = GL_wraper(new_game_rect, new_game_button_texels, 0)
-    settings_button_w = GL_wraper(settings_rect, settings_button_texels, 0)
-    quit_button_w = GL_wraper(quit_rect, quit_button_texels, 0)
-    back_button_w = GL_wraper(back_rect, back_button_texels, 0)
-    resume_button_w = GL_wraper(resume_rect, resume_button_texels, 0)
-    leave_game_button_w = GL_wraper(leave_game_rect, leave_game_button_texels, 0)
-    effects_button_w = GL_wraper(effects_rect, effects_button_texels, 0)
-    music_button_w = GL_wraper(music_rect, music_button_texels, 0)
-    yes_button_w = GL_wraper(yes_rect, yes_button_texels, 0)
-    no_button_w = GL_wraper(no_rect, no_button_texels, 0)
+    build_menu_texts()
 
     sfx_slider_bar_w = GL_wraper(sfx_slider_bar_rect, slider_bar_texel, None)
     music_slider_bar_w = GL_wraper(music_slider_bar_rect, slider_bar_texel, None)
@@ -295,35 +208,22 @@ def GL_wrap_menu_objects():
     sfx_slider_pip_w = GL_wraper(sfx_slider_pip_rect, slider_pip_texel, None)
     music_slider_pip_w = GL_wraper(music_slider_pip_rect, slider_pip_texel, None)
 
-    BUTTON_GL_W = {NEW_GAME_BUTTON:new_game_button_w,
-                   SETTINGS_BUTTON:settings_button_w,
-                   QUIT_BUTTON: quit_button_w,
-                   BACK_BUTTON:back_button_w,
-                   RESUME_BUTTON:resume_button_w,
-                   LEAVE_GAME_BUTTON:leave_game_button_w,
-                   EFFECTS_BUTTON:effects_button_w,
-                   MUSIC_BUTTON:music_button_w,
-                   YES_BUTTON:yes_button_w,
-                   NO_BUTTON:no_button_w}
-
 #Drawing
 def draw_menu_elements():
     menu_bg_w.draw_object(1)
 
     if main_menu:
-        game_title_text_w.draw_object(1000)
-        draw_main_menu_buttons()
+        draw_game_title()
+        draw_menu_buttons(MAIN_MENU_BUTTONS)
     
     elif settings_menu:
-        settings_text_w.draw_object(1000)
+        menu_texts["settings"].draw(1000)
         draw_settings_menu_elements()
     
     elif yes_or_no_menu:
-        if in_game:
-            leave_question_text_w.draw_object(1000)
-        else:
-            quit_question_text_w.draw_object(1000)
-        draw_yes_no_menu_buttons()
+        for line in menu_texts["leave_question" if in_game else "quit_question"]:
+            line.draw(1000)
+        draw_menu_buttons(YES_NO_MENU_BUTTONS)
     
     elif upgrade_menu:
         draw_upgrade_screen()
@@ -332,8 +232,8 @@ def draw_menu_elements():
         draw_shop_screen()
 
     elif pause_menu:
-        game_paused_text_w.draw_object(1000)
-        draw_pause_menu_buttons()
+        menu_texts["game_paused"].draw(1000)
+        draw_menu_buttons(PAUSE_MENU_BUTTONS)
 
     elif results_menu:
         draw_results_screen()
@@ -341,16 +241,18 @@ def draw_menu_elements():
     elif map_select_menu:
         draw_map_select_screen()
 
-def draw_main_menu_buttons():
-    new_game_button_w.draw_object(1000)
-    settings_button_w.draw_object(1000)
-    quit_button_w.draw_object(1000)
+def draw_game_title():
+    """The game title, always half lit and pulsing slowly (the pulse runs on through fades)."""
+    phase = pygame.time.get_ticks() / 1000 / TITLE_PULSE_PERIOD * 2 * math.pi
+    menu_texts["game_title"].draw(1000, TITLE_PULSE_BASE + TITLE_PULSE_DEPTH * math.sin(phase))
+
+def draw_menu_buttons(names):
+    for name in names:
+        menu_buttons[name].draw(1000)
 
 def draw_settings_menu_elements():
-    sound_volume_text_w.draw_object(1000)
-    effects_button_w.draw_object(1000)
-    music_button_w.draw_object(1000)
-    back_button_w.draw_object(1000)
+    menu_texts["sound_volume"].draw(1000)
+    draw_menu_buttons(SETTINGS_MENU_BUTTONS)
     
     sfx_slider_bar_w.draw_object(900)
     music_slider_bar_w.draw_object(900)
@@ -374,18 +276,10 @@ def draw_settings_menu_elements():
     sfx_slider_pip_w.draw_object(1000)
     music_slider_pip_w.draw_object(1000)
 
-def draw_yes_no_menu_buttons():
-    yes_button_w.draw_object(1000)
-    no_button_w.draw_object(1000)
-
-def draw_pause_menu_buttons():
-    resume_button_w.draw_object(1000)
-    settings_button_w.draw_object(1000)
-    leave_game_button_w.draw_object(1000)
-
 def draw_results_screen():
     if results_won:
-        victory_text_w.draw_object(1000)
+        for line in results_texts["victory"]:
+            line.draw(1000)
     else:
         results_texts["headline"].draw(1000)
         results_texts["fell_on"].draw(1000)
@@ -431,7 +325,7 @@ def draw_map_select_screen():
     map_texts["best_title"].draw(1000)
     for line in map_texts["table"][:map_table_count]:
         line.draw(1000)
-    back_button_w.draw_object(1000)
+    menu_buttons[BACK_BUTTON].draw(1000)
 
 #Results screen
 def format_time(seconds):
@@ -461,7 +355,9 @@ def build_results_texts():
                      "stats": [RunicText("", 38, (RESULTS_RIGHT_X, 140 + i*36)) for i in range(RESULTS_STAT_LINES)],
                      "best_title": RunicText("Best runs", 52, (RESULTS_RIGHT_X, 405)),
                      "table": [RunicText("", 36, (RESULTS_RIGHT_X, 455 + i*38)) for i in range(5)],
-                     "status": RunicText("", 36, (RESULTS_RIGHT_X, 650))}
+                     "status": RunicText("", 36, (RESULTS_RIGHT_X, 650)),
+                     "victory": [RunicText(line, 44, (RESULTS_LEFT_X, VICTORY_TOP + i*VICTORY_STEP))
+                                 for i, line in enumerate(VICTORY_LINES) if line]}
     results_buttons = [RunicButton("New run", 62, (RESULTS_LEFT_X - 130, 620)),
                        RunicButton("Main menu", 62, (RESULTS_LEFT_X + 140, 620))]
 
@@ -715,53 +611,66 @@ def leave_shop():
     fade_overlay.fading_out = True
     entering_game = True
 
-def animate_button(button_name, direction):
-    index = BUTTON_ANIM_INDICES[button_name]
-        
-    if direction == ASCENDING:
-        index += 0.5
-        if index >= len(MENU_BUTTON_IMAGE_SETS[button_name]):
-            index = len(MENU_BUTTON_IMAGE_SETS[button_name]) - 1
+def current_screen():
+    """Which menu screen is showing (the flags' draw order: pause_menu stays set under settings and the run's screens)."""
+    for name, shown in (("main", main_menu), ("settings", settings_menu), ("yes_no", yes_or_no_menu),
+                        ("upgrade", upgrade_menu), ("shop", shop_menu), ("pause", pause_menu),
+                        ("results", results_menu), ("map_select", map_select_menu)):
+        if shown:
+            return name
+    return None
 
-    elif direction == DESCENDING:
-        index -= 0.5
-        if index < 0:
-            index = 0
+#The fixed screens' keyboard order and the button the first Up/Down press picks
+FIXED_SCREEN_BUTTONS = {"main": (MAIN_MENU_BUTTONS, NEW_GAME_BUTTON),
+                        "settings": (SETTINGS_MENU_BUTTONS, EFFECTS_BUTTON),
+                        "yes_no": (YES_NO_MENU_BUTTONS, NO_BUTTON),
+                        "pause": (PAUSE_MENU_BUTTONS, RESUME_BUTTON)}
 
-    BUTTON_ANIM_INDICES[button_name] = index
-    #BUTTON_IMAGES[button_name] = MENU_BUTTON_IMAGE_SETS[button_name][int(index)]
-    BUTTON_GL_W[button_name].update(int(index))
+def hovered_button_names():
+    """menu_buttons shown on the current screen (map select has only Back; its maps are its own RunicButtons)."""
+    screen = current_screen()
+    if screen in FIXED_SCREEN_BUTTONS:
+        return FIXED_SCREEN_BUTTONS[screen][0]
+    if screen == "map_select":
+        return [BACK_BUTTON]
+    return []
 
-def descend_animation_on_not_selected_buttons(m_x, m_y):
-    if not new_game_rect.collidepoint(m_x, m_y) and not selected_button == NEW_GAME_BUTTON:
-        animate_button(NEW_GAME_BUTTON, DESCENDING)
+def step_selection(step):
+    """Up (-1) / Down (+1) on a fixed screen, wrapping; nothing selected yet picks the screen's default."""
+    global selected_button
 
-    if not settings_rect.collidepoint(m_x, m_y) and not selected_button == SETTINGS_BUTTON:
-        animate_button(SETTINGS_BUTTON,DESCENDING)
+    names, default = FIXED_SCREEN_BUTTONS[current_screen()]
+    if selected_button not in names:
+        selected_button = default
+    else:
+        selected_button = names[(names.index(selected_button) + step) % len(names)]
 
-    if not quit_rect.collidepoint(m_x, m_y) and not selected_button == QUIT_BUTTON:
-        animate_button(QUIT_BUTTON, DESCENDING)
+def update_menu_buttons(m_x, m_y, click, rclick):
+    """Hover, keyboard selection and clicks of the current screen's menu_buttons; every other one dims.
+    Returns True when a click used a button."""
+    global selected_button
 
-    if not back_rect.collidepoint(m_x, m_y) and not selected_button == BACK_BUTTON:
-        animate_button(BACK_BUTTON, DESCENDING)
+    names = hovered_button_names()
+    if any(menu_buttons[name].is_hovered(m_x, m_y) for name in names):
+        selected_button = None  #the mouse takes over from the keyboard
+    for name, button in menu_buttons.items():
+        button.selected = name == selected_button
+        if name not in names:
+            button.fade()  #never update(): Settings and Back share their spot across screens
 
-    if not effects_rect.collidepoint(m_x, m_y) and not selected_button == EFFECTS_BUTTON:
-        animate_button(EFFECTS_BUTTON,DESCENDING)
-
-    if not music_rect.collidepoint(m_x, m_y) and not selected_button == MUSIC_BUTTON:
-        animate_button(MUSIC_BUTTON, DESCENDING)  
-
-    if not resume_rect.collidepoint(m_x, m_y) and not selected_button == RESUME_BUTTON:
-        animate_button(RESUME_BUTTON, DESCENDING)
-
-    if not leave_game_rect.collidepoint(m_x, m_y) and not selected_button == LEAVE_GAME_BUTTON:
-        animate_button(LEAVE_GAME_BUTTON, DESCENDING)
-
-    if not yes_rect.collidepoint(m_x, m_y) and not selected_button == YES_BUTTON:
-        animate_button(YES_BUTTON,DESCENDING)
-
-    if not no_rect.collidepoint(m_x, m_y) and not selected_button == NO_BUTTON:
-        animate_button(NO_BUTTON, DESCENDING)  
+    for name in names:
+        if not menu_buttons[name].update(m_x, m_y):
+            continue
+        if name == EFFECTS_BUTTON or name == MUSIC_BUTTON:  #LMB louder, RMB quieter
+            if click:
+                increment_option(m_x, m_y)
+                return True
+            elif rclick:
+                decrement_option(m_x, m_y)
+        elif click:
+            enter_selected_option(name)
+            return True
+    return False
 
 def animate_background():
     global background_pos
@@ -889,96 +798,30 @@ def get_slider_pip_rect_pos(slider_pip):
 
 #Menu movement
 def cycle_options_up():
-    global selected_button
+    if current_screen() in FIXED_SCREEN_BUTTONS:
+        step_selection(-1)
 
-    if main_menu:
-        if selected_button == None:
-            selected_button = NEW_GAME_BUTTON
-        else:
-            index = MAIN_MENU_BUTTONS.index(selected_button)
-            if index < len(MAIN_MENU_BUTTONS) - 1:
-                selected_button = MAIN_MENU_BUTTONS[index+1]
-            else:
-                selected_button = MAIN_MENU_BUTTONS[0]
-    
-    elif settings_menu:
-        if selected_button == None:
-            selected_button = EFFECTS_BUTTON
-        else:
-            index = SETTINGS_MENU_BUTTONS.index(selected_button)
-            if index < len(SETTINGS_MENU_BUTTONS) - 1:
-                selected_button = SETTINGS_MENU_BUTTONS[index+1]
-            else:
-                selected_button = SETTINGS_MENU_BUTTONS[0]
-    
     elif upgrade_menu:  #cards run left-to-right; up/down cycle like left/right
         select_upgrade_button(0 if upgrade_selected is None else upgrade_selected - 1)
 
     elif shop_menu:  #entries run top-to-bottom, Leave last
         select_shop_button(0 if shop_selected is None else shop_selected - 1)
 
-    elif pause_menu:
-        if selected_button == None:
-            selected_button = RESUME_BUTTON
-        else:
-            index = PAUSE_MENU_BUTTONS.index(selected_button)
-            if index < len(PAUSE_MENU_BUTTONS) - 1:
-                selected_button = PAUSE_MENU_BUTTONS[index+1]
-            else:
-                selected_button = PAUSE_MENU_BUTTONS[0]
-    
-    elif yes_or_no_menu:
-        if selected_button == None:
-            selected_button = NO_BUTTON
-        else:
-            index = YES_NO_MENU_BUTTONS.index(selected_button)
-            if index < len(YES_NO_MENU_BUTTONS) - 1:
-                selected_button = YES_NO_MENU_BUTTONS[index+1]
-            else:
-                selected_button = YES_NO_MENU_BUTTONS[0]
-
     elif results_menu:
         select_results_button(0 if results_selected is None else results_selected + 1)
 
-    elif map_select_menu:  #map buttons run top-to-bottom (the image menus' lists run bottom-to-top)
+    elif map_select_menu:  #map buttons run top-to-bottom
         select_map_button(0 if map_selected is None else map_selected - 1)
 
 def cycle_options_down():
-    global selected_button
-
-    if main_menu:
-        if selected_button == None:
-            selected_button = NEW_GAME_BUTTON
-        else:
-            index = MAIN_MENU_BUTTONS.index(selected_button)
-            selected_button = MAIN_MENU_BUTTONS[index-1]
-    
-    elif settings_menu:
-        if selected_button == None:
-            selected_button = EFFECTS_BUTTON
-        else:
-            index = SETTINGS_MENU_BUTTONS.index(selected_button)
-            selected_button = SETTINGS_MENU_BUTTONS[index-1]
+    if current_screen() in FIXED_SCREEN_BUTTONS:
+        step_selection(1)
 
     elif upgrade_menu:
         select_upgrade_button(0 if upgrade_selected is None else upgrade_selected + 1)
 
     elif shop_menu:
         select_shop_button(0 if shop_selected is None else shop_selected + 1)
-
-    elif pause_menu:
-        if selected_button == None:
-            selected_button = RESUME_BUTTON
-        else:
-            index = PAUSE_MENU_BUTTONS.index(selected_button)
-            selected_button = PAUSE_MENU_BUTTONS[index-1]
-
-    elif yes_or_no_menu:
-        if selected_button == None:
-            selected_button = NO_BUTTON
-        else:
-            index = YES_NO_MENU_BUTTONS.index(selected_button)
-            selected_button = YES_NO_MENU_BUTTONS[index-1]
 
     elif results_menu:
         select_results_button(0 if results_selected is None else results_selected - 1)
@@ -987,15 +830,19 @@ def cycle_options_down():
         select_map_button(0 if map_selected is None else map_selected + 1)
 
 def increment_option(m_x,m_y):
-    if selected_button == EFFECTS_BUTTON or effects_rect.collidepoint(m_x,m_y):
+    if not settings_menu:
+        return
+    if selected_button == EFFECTS_BUTTON or menu_buttons[EFFECTS_BUTTON].is_hovered(m_x,m_y):
         sound_player.increment_effects_volume()
-    elif selected_button == MUSIC_BUTTON or music_rect.collidepoint(m_x,m_y):
+    elif selected_button == MUSIC_BUTTON or menu_buttons[MUSIC_BUTTON].is_hovered(m_x,m_y):
         sound_player.increment_music_volume()
 
 def decrement_option(m_x,m_y):
-    if selected_button == EFFECTS_BUTTON or effects_rect.collidepoint(m_x,m_y):
+    if not settings_menu:
+        return
+    if selected_button == EFFECTS_BUTTON or menu_buttons[EFFECTS_BUTTON].is_hovered(m_x,m_y):
         sound_player.decrement_effects_volume()
-    elif selected_button == MUSIC_BUTTON or music_rect.collidepoint(m_x,m_y):
+    elif selected_button == MUSIC_BUTTON or menu_buttons[MUSIC_BUTTON].is_hovered(m_x,m_y):
         sound_player.decrement_music_volume()
 
 def go_back_or_quit_prompt():
@@ -1109,6 +956,7 @@ def enter_selected_option(used_button):
 
 def menu():
     global selected_button
+    global last_screen
     global dragging_sfx_pip
     global dragging_music_pip
     global entering_game
@@ -1203,65 +1051,20 @@ def menu():
                         dragging_sfx_pip = False
                         dragging_music_pip = False
 
+        #Keyboard selection belongs to the screen it was made on
+        screen = current_screen()
+        if screen != last_screen:
+            selected_button = None
+            last_screen = screen
+
         #Buttons animation
         if not fade_overlay.fading_out:
-            if main_menu:
-                if new_game_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[NEW_GAME_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(NEW_GAME_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        enter_selected_option(NEW_GAME_BUTTON)
+            if update_menu_buttons(m_x, m_y, click, rclick):
+                click = False  #used (it may have opened another screen this frame): not again below
 
-                elif settings_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[SETTINGS_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(SETTINGS_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        enter_selected_option(SETTINGS_BUTTON)
-
-                elif quit_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[QUIT_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(QUIT_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        enter_selected_option(QUIT_BUTTON)
-
-            elif settings_menu:
-                if effects_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[EFFECTS_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(EFFECTS_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        sound_player.increment_effects_volume()
-                    elif rclick:
-                        sound_player.decrement_effects_volume()
-
-                elif music_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[MUSIC_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(MUSIC_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        sound_player.increment_music_volume()
-                    elif rclick:
-                        sound_player.decrement_music_volume()
-
-                elif back_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[BACK_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(BACK_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        enter_selected_option(BACK_BUTTON)    
-
-            elif upgrade_menu:
+            if upgrade_menu:
                 if any(button.is_hovered(m_x, m_y) for button in upgrade_buttons):
-                    clear_upgrade_selection()  #the mouse takes over from the keyboard, like the image menus
+                    clear_upgrade_selection()  #the mouse takes over from the keyboard
                 for index, button in enumerate(upgrade_buttons):
                     if button.update(m_x, m_y) and click:
                         use_upgrade_button(index)
@@ -1269,57 +1072,15 @@ def menu():
 
             elif shop_menu:
                 if any(button.is_hovered(m_x, m_y) for button in shop_buttons):
-                    clear_shop_selection()  #the mouse takes over from the keyboard, like the image menus
+                    clear_shop_selection()  #the mouse takes over from the keyboard
                 for index, button in enumerate(shop_buttons):
                     if button.update(m_x, m_y) and click:
                         use_shop_button(index)
                         break
 
-            elif pause_menu:
-                if resume_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[RESUME_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(RESUME_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        enter_selected_option(RESUME_BUTTON) 
-
-                elif settings_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[SETTINGS_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(SETTINGS_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        enter_selected_option(SETTINGS_BUTTON)
-
-                elif leave_game_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[LEAVE_GAME_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(LEAVE_GAME_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        enter_selected_option(LEAVE_GAME_BUTTON)
-
-            elif yes_or_no_menu:
-                if yes_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[YES_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(YES_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        enter_selected_option(YES_BUTTON) 
-
-                elif no_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[NO_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(NO_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        enter_selected_option(NO_BUTTON)
-
             elif results_menu:
                 if any(button.is_hovered(m_x, m_y) for button in results_buttons):
-                    clear_results_selection()  #the mouse takes over from the keyboard, like the image menus
+                    clear_results_selection()  #the mouse takes over from the keyboard
                 for index, button in enumerate(results_buttons):
                     if button.update(m_x, m_y) and click:
                         use_results_button(index)
@@ -1327,19 +1088,11 @@ def menu():
 
             elif map_select_menu:
                 if any(button.is_hovered(m_x, m_y) for button in map_buttons):
-                    clear_map_selection()  #the mouse takes over from the keyboard, like the image menus
+                    clear_map_selection()  #the mouse takes over from the keyboard
                 for index, button in enumerate(map_buttons):
                     if button.update(m_x, m_y) and click:
                         use_map_button(index)
                         break
-
-                if back_rect.collidepoint(m_x, m_y):
-                    if BUTTON_ANIM_INDICES[BACK_BUTTON] == 0:
-                        sound_player.play_menu_select_sound()
-                    animate_button(BACK_BUTTON, ASCENDING)
-                    selected_button = None
-                    if click:
-                        enter_selected_option(BACK_BUTTON)
 
             if dragging_sfx_pip or dragging_music_pip:
                 zero_volume_pos = sfx_slider_bar_rect.center[0]-665/2
@@ -1355,13 +1108,6 @@ def menu():
                 elif dragging_music_pip:
                     sound_player.MUSIC_VOLUME = volume
                     sound_player.set_music_volume(volume)
-
-        if selected_button:
-            if BUTTON_ANIM_INDICES[selected_button] == 0:
-                sound_player.play_menu_select_sound()
-            animate_button(selected_button, ASCENDING)
-        
-        descend_animation_on_not_selected_buttons(m_x,m_y)
 
         #Background animation
         if not fade_overlay.fading_out:

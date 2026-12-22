@@ -377,33 +377,33 @@ purchase). The textures get about 8 px bigger on each side. Negligible. The titl
 
 #### Automated
 
-- [x] 1.1 The headless text check passes
-- [x] 1.2 The changed modules compile
+- [x] 1.1 The headless text check passes — 489e140
+- [x] 1.2 The changed modules compile — 489e140
 
 #### Manual
 
-- [x] 1.3 Runic text on shop/upgrade/results/map-select is ruby/old-blood when idle and readable
-- [x] 1.4 Hover/selection ramps to crimson with an unclipped red halo
-- [x] 1.5 The remembered start map and your best-runs row glow crimson
-- [x] 1.6 Faded shop entries still read as faded
+- [x] 1.3 Runic text on shop/upgrade/results/map-select is ruby/old-blood when idle and readable — 489e140
+- [x] 1.4 Hover/selection ramps to crimson with an unclipped red halo — 489e140
+- [x] 1.5 The remembered start map and your best-runs row glow crimson — 489e140
+- [x] 1.6 Faded shop entries still read as faded — 489e140
 
 ### Phase 2: Dynamic text on the old screens
 
 #### Automated
 
-- [ ] 2.1 The headless text check passes with the new strings
-- [ ] 2.2 menu.py compiles
-- [ ] 2.3 No old button machinery is left in menu.py
+- [x] 2.1 The headless text check passes with the new strings
+- [x] 2.2 menu.py compiles
+- [x] 2.3 No old button machinery is left in menu.py
 
 #### Manual
 
-- [ ] 2.4 Main menu: pulsing Gorefall title, buttons work by mouse and keyboard
-- [ ] 2.5 Settings: labels, volume controls, sliders aligned, Back/ESC
-- [ ] 2.6 Pause and the leave question work, No is the default
-- [ ] 2.7 The quit question works from the main menu
-- [ ] 2.8 Map-select Back works and glows
-- [ ] 2.9 No button is still lit when you come back to a screen
-- [ ] 2.10 The victory lines show in the left column, clear of the buttons
+- [x] 2.4 Main menu: pulsing Gorefall title, buttons work by mouse and keyboard
+- [x] 2.5 Settings: labels, volume controls, sliders aligned, Back/ESC
+- [x] 2.6 Pause and the leave question work, No is the default
+- [x] 2.7 The quit question works from the main menu
+- [x] 2.8 Map-select Back works and glows
+- [x] 2.9 No button is still lit when you come back to a screen
+- [x] 2.10 The victory lines show in the left column, clear of the buttons
 
 ### Phase 3: Retire the assets and rename to Gorefall
 
