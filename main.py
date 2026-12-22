@@ -431,7 +431,7 @@ def check_next_level_travel():
         if entity_manager.hero.is_living:
             play_music(BETWEEN_FLOORS_TRACK, BETWEEN_FLOORS_START, BETWEEN_FLOORS_FADE_MS)  #upgrade cards and shop; enter_floor plays the next floor's track
             for weapons in upgrades.floor_offer_weapons(owned_weapons()):  #two picks: the sword, then the other weapons
-                offer_upgrade(f"{run_state.floor_label()} cleared. {upgrades.weapons_label(weapons)}", weapons)
+                offer_upgrade(f"{run_state.floor_label()} cleared", weapons)
             offer_shop()
             start_next_level()
         #else: killed during the fade - stay on this floor (not cleared); the death sequence ends the run here
