@@ -30,7 +30,7 @@ Not: clean high fantasy, heroic shine, saturated cartoon colours, comedy gore, n
 | Overkill / death frames | Red gib bursts, bodies collapse into a red smear | Keep; this is the gore baseline |
 | Menu background (`images/menu/main.png`, 1480x854) | Replaced: the hero on a pile of bodies in a gothic nave, fire on the right. Its blood flickers in the firelight and blood drips from the sword (gui shader effect 4, blood mask `main_blood.png`) | Keep |
 | Upgrade screen (`images/menu/between_levels.png`, 1344x756, fitted to 1280x720 and zoomed 1.3x around y 180) | The upgrade altar: a stone face over three bowls on plinths, one per card; the cards hang above the bowls | Keep |
-| Shop screen | No art of its own: the menu background, runic text on top | Maybe its own background later |
+| Shop screen ("The Tollkeeper") | No art of its own yet: the menu background, runic text on top | Its own background (brief S below), `images/menu/shop.png` |
 | Title and buttons (runic text, `utilities/runic_text.py`) | ComicRunes lettering drawn at runtime: dark ruby buttons and old-blood titles that glow crimson with a red halo on hover; the "Gorefall" title pulses | Keep; colours are constants in `utilities/shader.py` (`RUNIC_*`) |
 
 ### The cast (as the sprites show them)
@@ -144,6 +144,17 @@ smoke over fights. The "absolute mayhem" feel should come from quantity and pers
 - So the art needs **three dark, quiet columns** about 320 px wide from y 260 to y 480, and the strongest shapes go around
   them: between the columns, above the title, along the bottom.
 
+### Shop screen background (`images/menu/shop.png`)
+
+- Already wired: drop the file in and the shop draws it (`images/menu/menu_images.py`, scaled to cover 1280x720, still).
+  Without it the shop keeps the menu painting.
+- **UI on top:** the title "The Tollkeeper" at y 90, the gold line at y 165; up to seven rows from y 216 to y 564, the item
+  names centred at x 390 (about x 200-580) and their details at x 870 (about x 700-1040); the hint at y 610 and the
+  "Descend" button at y 670, both centred.
+- So the art needs a **dark, quiet block from about x 180 to x 1100, top to bottom**. Strong shapes go at the left and right
+  edges (x < 180, x > 1100), or stay very dark behind the text (a silhouette, a robe in shadow). The bottom centre, behind
+  "Descend", is the best place for the stair down: a dark stairwell reads well under text.
+
 ## 7. Briefs and prompts
 
 The prompts are for an image generator (for example through Higgsfield). Notes:
@@ -254,9 +265,56 @@ them, wide 16:9 composition
 Paint-over checklist for U: the three columns from y 260 to y 480 are dark and calm enough for runic text; the title area
 (y 90-220) has no busy detail; the shop screen can reuse it later (it lists items down the centre, so check before reusing).
 
+### S. Shop screen background: the Tollkeeper at the stair
+
+The lore: the Tollkeeper is bound to the pit and can't leave it. He waits at the head of every stair down, so the hero meets
+him at every floor change. The dead pay him their coin, the old fare of the dead; that is what the gold from the grave vases
+is for. He makes nothing: his wares are what he took from the heroes who went down before and never came back (flasks,
+stones, bolts, rune pouches), laid out on a dead adventurer's cloak. Among them, a horned helmet much like the hero's.
+
+Composition: a stair going down into darkness at the bottom centre, a faint red glow far below. The Tollkeeper is a tall,
+gaunt, hooded figure, no face visible, long grey fingers, a lantern or a bowl of coins; he either sits at one edge or stands
+huge and almost black behind the list. The wares on a ragged cloak on a ledge at the other edge. Candle stubs, coins, bones.
+Calmer than the menu: no fight, no fresh gore, a grim trade.
+
+**S1. At the side of the stair (keeper at the edge)**
+
+```
+<core>, the head of a narrow stone stair going down into darkness at the bottom centre of the image with a faint red glow far
+below, at the far left edge a tall gaunt hooded figure in tattered grey robes sitting on a stone block, no face visible under
+the hood, long bony grey fingers holding a small brass bowl of old coins, a dim lantern hanging beside him, at the far right
+edge a ragged dark cloak spread on a stone ledge with old potion flasks, rune stones, a bundle of crossbow bolts and a dented
+horned steel helmet laid out on it, candle stubs, scattered coins and bones, the whole middle of the image empty dark stone
+wall in deep shadow, solemn, grim, quiet, wide 16:9 composition
+```
+
+**S2. The towering keeper (silhouette behind the list)**
+
+```
+<core>, a huge hooded figure in near-black robes filling the centre of the image, seen from the front, standing at the head
+of a stone stair that goes down into darkness at his feet with a faint red glow far below, no face under the hood, only two
+long grey hands visible low in the image holding a brass bowl of old coins lit by a single candle, the robe and the hood in
+almost total darkness, at the left and right edges stone ledges with old potion flasks, rune stones, crossbow bolts and a
+dented horned steel helmet, coins and bones on the steps, ominous, still, wide 16:9 composition
+```
+
+**S3. The empty toll (the keeper only implied)**
+
+```
+<core>, the head of a stone stair going down into darkness at the bottom centre with a faint red glow far below, beside it a
+stone toll table with a brass bowl full of old coins and a single candle, at the far left edge an empty stone seat with a
+grey hooded cloak draped over it and a lantern, at the far right edge a ragged cloak spread on a ledge with old potion
+flasks, rune stones, crossbow bolts and a dented horned steel helmet, the middle of the image dark plain stone wall in shadow,
+eerie, quiet, wide 16:9 composition
+```
+
+Paint-over checklist for S: the block from x 180 to x 1100 is dark and calm enough for seven rows of runic text and the gold
+line (y 140-640); the title area (y 60-120) has no busy detail; the stair sits behind "Descend" (bottom centre); the keeper
+and the wares stay at the edges or in near-black; the helmet among the wares matches the hero's (horned, gold trim).
+
 ## 8. Open questions
 
 - ~~Restyle the title and the runic buttons?~~ Done: all menu text is runic text in the blood palette (change `dynamic-menu-text`).
-- Does the shop get its own background (for example a merchant's shrine among bones), or share U?
+- ~~Does the shop get its own background, or share U?~~ Its own: the Tollkeeper at the stair (brief S); the image is still to be made.
 - A results/death screen background (the hero dead on the heap?) to pair with the death track (B2.11 / B3).
 - In-game: a blood decal system for persistent pools and smears (section 5).

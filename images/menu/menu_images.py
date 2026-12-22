@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import pygame
 from utilities.constants import *
@@ -29,6 +30,23 @@ def zoomed_upgrade_background():
 
 upgrade_background = zoomed_upgrade_background()
 upgrade_background_texel = get_texture(upgrade_background)
+
+#Shop screen: the Tollkeeper at the head of a stair down (art-style.md brief S). Optional until the art exists: without
+#the file the shop keeps the menu painting. Scaled to cover the screen (cropped evenly if it isn't 16:9).
+SHOP_BACKGROUND_FILE = "images/menu/shop.png"
+
+def cover_screen(picture):
+    scale = max(screen_width / picture.get_width(), screen_height / picture.get_height())
+    size = (max(screen_width, round(picture.get_width() * scale)), max(screen_height, round(picture.get_height() * scale)))
+    scaled = pygame.transform.smoothscale(picture, size)
+    return scaled.subsurface(pygame.Rect((size[0] - screen_width) // 2, (size[1] - screen_height) // 2,
+                                         screen_width, screen_height)).copy()
+
+if os.path.exists(SHOP_BACKGROUND_FILE):
+    shop_background = cover_screen(pygame.image.load(SHOP_BACKGROUND_FILE).convert())
+    shop_background_texel = get_texture(shop_background)
+else:
+    shop_background = shop_background_texel = None
 
 #Slider: the art's blue parts (the fill bar, the pip's centre) are recoloured on load onto the menu text's blood ramp
 #(old blood -> ruby -> crimson, like utilities/shader.py RUNIC_*), keeping their shading; the pip's gold frame stays.

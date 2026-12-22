@@ -38,6 +38,7 @@ going_to_main_menu = False
 #Background image
 menu_bg_w: GL_wraper = None
 upgrade_bg_w: GL_wraper = None  #the upgrade screen's altar (images/menu/between_levels.png)
+shop_bg_w: GL_wraper = None     #the shop's Tollkeeper (images/menu/shop.png), None while that file doesn't exist
 menu_background_image = pygame.transform.scale(menu_background,(1480,854))
 menu_bg_img_rect = menu_background_image.get_rect()
 menu_bg_img_rect.center = screen_width//2, screen_height//2
@@ -163,6 +164,12 @@ upgrade_choice = None       #index of the picked card, read by main after menu()
 
 #Shop screen (after the upgrade card on a floor exit): a vertical list of stock entries (name button + detail line) and
 #Leave. It stays open for several purchases; only Leave or ESC fade out. The game logic lives in main (callbacks).
+#In the lore it is the Tollkeeper: bound to the pit, he waits at the head of every stair down and takes the coin of the
+#dead, selling what he took from the heroes who went down before (context/foundation/art-style.md, brief S). Its
+#background is images/menu/shop.png when that file exists, else the menu painting. The runic font has no hyphen.
+SHOP_TITLE = "The Tollkeeper"
+SHOP_HINT = "Click a ware to pay for it, Esc or Descend to go on"
+SHOP_LEAVE_TEXT = "Descend"
 SHOP_NAME_X = -250
 SHOP_DETAIL_X = 230
 SHOP_LIST_CENTER_Y = 390    #the entry rows are centred on this
@@ -192,6 +199,7 @@ def build_menu_texts():
 
 def GL_wrap_menu_objects():
     global upgrade_bg_w
+    global shop_bg_w
     global menu_bg_w
     global sfx_slider_bar_w
     global music_slider_bar_w
@@ -203,6 +211,9 @@ def GL_wrap_menu_objects():
     menu_bg_w = GL_wraper(menu_bg_img_rect, menu_background_texel, None)
     upgrade_bg_w = GL_wraper(upgrade_background.get_rect(), upgrade_background_texel, None)
     upgrade_bg_w.update_position((0, 0))  #menu coordinates: (0, 0) is the screen centre; the altar doesn't pan
+    if shop_background is not None:
+        shop_bg_w = GL_wraper(shop_background.get_rect(), shop_background_texel, None)
+        shop_bg_w.update_position((0, 0))
     build_menu_texts()
 
     sfx_slider_bar_w = GL_wraper(sfx_slider_bar_rect, slider_bar_texel, None)
@@ -224,6 +235,8 @@ def GL_wrap_menu_objects():
 def draw_menu_elements():
     if upgrade_menu:
         upgrade_bg_w.draw_object(1)  #the altar
+    elif shop_menu and shop_bg_w is not None:
+        shop_bg_w.draw_object(1)  #the Tollkeeper's stair
     else:
         menu_bg_w.draw_object(1, effect=(4, pygame.time.get_ticks() / 1000.0, 0, 0))  #firelit blood (gui shader effect 4)
 
@@ -563,12 +576,12 @@ def build_shop_texts(entry_count):
     global shop_buttons
 
     top = SHOP_LIST_CENTER_Y - (entry_count - 1) * SHOP_ROW_STEP // 2
-    shop_texts = {"title": RunicText("The shop", 66, (0, 90)),
+    shop_texts = {"title": RunicText(SHOP_TITLE, 66, (0, 90)),
                   "gold": RunicText("", 44, (0, 165)),
                   "details": [RunicText("", 28, (SHOP_DETAIL_X, top + i*SHOP_ROW_STEP)) for i in range(entry_count)],
-                  "hint": RunicText("Click an item to buy it, Esc or Leave to go on", 30, (0, 610))}
+                  "hint": RunicText(SHOP_HINT, 30, (0, 610))}
     shop_buttons = [RunicButton("Item", 44, (SHOP_NAME_X, top + i*SHOP_ROW_STEP)) for i in range(entry_count)]
-    shop_buttons.append(RunicButton("Leave", 56, (0, 670)))
+    shop_buttons.append(RunicButton(SHOP_LEAVE_TEXT, 56, (0, 670)))
 
 def refresh_shop_texts():
     """Rewrite the gold line and every entry from main's refresh callback (set_text re-renders only what changed)."""

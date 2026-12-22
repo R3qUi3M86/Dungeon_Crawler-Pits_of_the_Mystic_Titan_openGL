@@ -34,8 +34,8 @@ MENU_STRINGS = [
     #upgrade / shop
     ("Floor 5 cleared", 66), ("Choose an upgrade", 44), ("Click a card, or use the arrows and Enter", 30),
     ("Card", 44), ("+25% damage  (2 -> 3)", 28),
-    ("The shop", 66), ("Gold  9999", 44), ("Click an item to buy it, Esc or Leave to go on", 30),
-    ("Thunder stone", 44), ("120 gold  (owned 3)", 28), ("Leave", 56),
+    ("The Tollkeeper", 66), ("Gold  9999", 44), ("Click a ware to pay for it, Esc or Descend to go on", 30),
+    ("Thunder stone", 44), ("120 gold  (owned 3)", 28), ("Descend", 56),
 ]
 
 #Buttons stacked above each other: (size, [(text, centre y), ...]) in screen order
