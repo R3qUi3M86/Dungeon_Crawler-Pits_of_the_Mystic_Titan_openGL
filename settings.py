@@ -21,7 +21,7 @@ driver = pygame.display.get_driver()
 
 player_position = screen_width//2, screen_height//2
 
-pygame.display.set_caption("Pits of the Mystic Titan")
+pygame.display.set_caption("Gorefall")
 pygame_icon = pygame.image.load('images/icon_small.png')
 pygame.display.set_icon(pygame_icon)
 pygame.mouse.set_visible(False)

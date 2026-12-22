@@ -391,31 +391,31 @@ purchase). The textures get about 8 px bigger on each side. Negligible. The titl
 
 #### Automated
 
-- [x] 2.1 The headless text check passes with the new strings
-- [x] 2.2 menu.py compiles
-- [x] 2.3 No old button machinery is left in menu.py
+- [x] 2.1 The headless text check passes with the new strings — ca16761
+- [x] 2.2 menu.py compiles — ca16761
+- [x] 2.3 No old button machinery is left in menu.py — ca16761
 
 #### Manual
 
-- [x] 2.4 Main menu: pulsing Gorefall title, buttons work by mouse and keyboard
-- [x] 2.5 Settings: labels, volume controls, sliders aligned, Back/ESC
-- [x] 2.6 Pause and the leave question work, No is the default
-- [x] 2.7 The quit question works from the main menu
-- [x] 2.8 Map-select Back works and glows
-- [x] 2.9 No button is still lit when you come back to a screen
-- [x] 2.10 The victory lines show in the left column, clear of the buttons
+- [x] 2.4 Main menu: pulsing Gorefall title, buttons work by mouse and keyboard — ca16761
+- [x] 2.5 Settings: labels, volume controls, sliders aligned, Back/ESC — ca16761
+- [x] 2.6 Pause and the leave question work, No is the default — ca16761
+- [x] 2.7 The quit question works from the main menu — ca16761
+- [x] 2.8 Map-select Back works and glows — ca16761
+- [x] 2.9 No button is still lit when you come back to a screen — ca16761
+- [x] 2.10 The victory lines show in the left column, clear of the buttons — ca16761
 
 ### Phase 3: Retire the assets and rename to Gorefall
 
 #### Automated
 
-- [ ] 3.1 No code loads a removed file
-- [ ] 3.2 The removed files are gone
-- [ ] 3.3 The old name is gone from code and build
-- [ ] 3.4 Everything compiles
-- [ ] 3.5 The text check still passes
+- [x] 3.1 No code loads a removed file
+- [x] 3.2 The removed files are gone
+- [x] 3.3 The old name is gone from code and build
+- [x] 3.4 Everything compiles
+- [x] 3.5 The text check still passes
 
 #### Manual
 
-- [ ] 3.6 The game launches with the caption "Gorefall" and the menus are unchanged
-- [ ] 3.7 build.ps1 builds dist/Gorefall/Gorefall.exe and it runs
+- [x] 3.6 The game launches with the caption "Gorefall" and the menus are unchanged
+- [x] 3.7 build.ps1 builds dist/Gorefall/Gorefall.exe and it runs

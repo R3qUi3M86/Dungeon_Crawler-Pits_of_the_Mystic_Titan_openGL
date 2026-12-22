@@ -1,5 +1,5 @@
 ---
-project: Pits of the Mystic Titan (OpenGL port)
+project: Gorefall (formerly Pits of the Mystic Titan; OpenGL port)
 status: draft                    # style direction set; no new art generated or chosen yet
 created: 2026-12-22
 updated: 2026-12-22
@@ -30,7 +30,7 @@ Not: clean high fantasy, heroic shine, saturated cartoon colours, comedy gore, n
 | Overkill / death frames | Red gib bursts, bodies collapse into a red smear | Keep; this is the gore baseline |
 | Menu background (`images/menu/main.png`, 1280x720) | Painted cave, blue-grey, a "cut-out" filter look, one small orange fire | Replace (brief M below) |
 | Upgrade / shop screen | No art of its own: the same cave background, runic text on top | Give it its own background (brief U below) |
-| Title and buttons (`images/menu/title.png`, `buttons/`) | Runic lettering | Keep for now; restyle later if the new backgrounds outgrow them |
+| Title and buttons (runic text, `utilities/runic_text.py`) | ComicRunes lettering drawn at runtime: dark ruby buttons and old-blood titles that glow crimson with a red halo on hover; the "Gorefall" title pulses | Keep; colours are constants in `utilities/shader.py` (`RUNIC_*`) |
 
 ### The cast (as the sprites show them)
 
@@ -129,7 +129,7 @@ smoke over fights. The "absolute mayhem" feel should come from quantity and pers
 - So make the art at 16:9, at least 1920x1080 (2560x1440 is better), and save it as `main.png` (the code scales it).
 - **Always visible:** the centre 73% of the width and 69% of the height (in the 1480x854 image: x 200-1280, y 134-720). Keep
   the hero and anything that must be seen inside it. Let the edges be dark filler.
-- **UI on top (screen coordinates, 1280x720):** the title centred at y 134 (714x82), the buttons in the centre column at y 310,
+- **UI on top (screen coordinates, 1280x720):** the "Gorefall" title centred at y 134 (about 360x125), the buttons in the centre column at y 310,
   400 and 490 (about 300 px wide). Keep the **centre column dark and quiet** from y 90 to y 540. Put the focal point to one side.
 - The settings, pause, results and map-select screens use the same background, so it must work behind other text too.
 
@@ -255,7 +255,7 @@ Paint-over checklist for U: the three columns from y 260 to y 480 are dark and c
 
 ## 8. Open questions
 
-- Restyle the title (`title.png`) and the runic buttons to match the new backgrounds, or keep them?
+- ~~Restyle the title and the runic buttons?~~ Done: all menu text is runic text in the blood palette (change `dynamic-menu-text`).
 - Does the shop get its own background (for example a merchant's shrine among bones), or share U?
 - A results/death screen background (the hero dead on the heap?) to pair with the death track (B2.11 / B3).
 - In-game: a blood decal system for persistent pools and smears (section 5).

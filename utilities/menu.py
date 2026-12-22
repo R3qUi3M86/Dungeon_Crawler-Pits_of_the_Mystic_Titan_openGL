@@ -173,7 +173,7 @@ def build_menu_texts():
 
     menu_texts = {"game_title": RunicText(GAME_TITLE, 110, (0, 134), GAME_TITLE_PALETTE),
                   "settings": RunicText("Settings", 64, (0, 134)),
-                  "game_paused": RunicText("Game paused", 64, (0, 134)),
+                  "paused": RunicText("Game paused", 64, (0, 134)),
                   "sound_volume": RunicText("Sound volume", 56, (100, 280)),
                   "leave_question": [RunicText("Do you want to leave", 52, (0, 270)),
                                      RunicText("the current game?", 52, (0, 330))],
@@ -232,7 +232,7 @@ def draw_menu_elements():
         draw_shop_screen()
 
     elif pause_menu:
-        menu_texts["game_paused"].draw(1000)
+        menu_texts["paused"].draw(1000)
         draw_menu_buttons(PAUSE_MENU_BUTTONS)
 
     elif results_menu:

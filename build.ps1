@@ -1,4 +1,4 @@
-﻿# Builds the game into dist/PitsOfTheMysticTitan/ (one-folder PyInstaller build). Zip that folder to share it.
+﻿# Builds the game into dist/Gorefall/ (one-folder PyInstaller build). Zip that folder to share it.
 # Usage (from the repo root):  ./build.ps1            -> windowed exe
 #                              ./build.ps1 -Console   -> exe with a console (shows prints and import errors)
 param([switch]$Console)
@@ -7,7 +7,7 @@ param([switch]$Console)
 # Failures are caught through $LASTEXITCODE instead.
 $root = $PSScriptRoot
 $py = Join-Path $root 'venv/Scripts/python.exe'
-$name = 'PitsOfTheMysticTitan'
+$name = 'Gorefall'
 $dist = Join-Path $root "dist/$name"
 
 & $py -c "import PyInstaller" 2> $null

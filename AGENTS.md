@@ -1,4 +1,4 @@
-# AGENTS.md — Pits of the Mystic Titan (OpenGL port)
+# AGENTS.md — Gorefall (formerly Pits of the Mystic Titan, OpenGL port)
 
 ## What this is
 
@@ -46,7 +46,7 @@ start menu also offers the boss floor, the old handmade levels 1-3 and the test 
 - Window: 1280x720, OpenGL context created in `settings.py` at import time (importing almost any module
   opens the window, because `settings` is imported everywhere).
 - Packaging: `./build.ps1` (add `-Console` to keep a console window) builds a one-folder PyInstaller exe in
-  `dist/PitsOfTheMysticTitan/`, copying only the runtime assets (no `.psd`). Not `--onefile`: it unpacks to a temp folder,
+  `dist/Gorefall/`, copying only the runtime assets (no `.psd`). Not `--onefile`: it unpacks to a temp folder,
   so `scores.json` would be lost. When frozen, `main.py` switches the working directory to the exe's folder, so assets,
   `crash.log` and `scores.json` sit next to the exe. `dist/`, `build/` and `*.spec` are ignored by git.
 - `main.py:enter_floor` loads the run's current floor (`floors.build_floor`, see "Generated floors"). Only the smoke run
@@ -100,7 +100,8 @@ utilities/              "Managers" (modules used as singletons via module global
   monster_ai.py, pathfinder.py   Monster behaviour + A* (pathfinding lib); all monsters share two grids per floor, walkers and
                           flyers (checked by tools/check_pathfinder.py)
   cutscene_manager.py     Boss entry cutscene
-  menu.py                 Main/pause/settings/score menus (pygame surfaces wrapped as GL textures)
+  menu.py                 Main/pause/settings/score menus; all text is runic text (runic_text.py, runic_glyphs.py,
+                          gui shader effect 3: blood palette, crimson hover glow), checked headlessly by tools/check_menu_text.py
   opengl_menu_wraper.py   Wraps a pygame surface into a GL quad/texture (menu, cursor, fade)
   fade_overlay.py         Fade in/out between levels
   gui_manager.py, gui_renderer.py   In-game HUD (health, boss bar, weapon/ammo, consumables, dmg overlay)
