@@ -409,13 +409,13 @@ purchase). The textures get about 8 px bigger on each side. Negligible. The titl
 
 #### Automated
 
-- [x] 3.1 No code loads a removed file
-- [x] 3.2 The removed files are gone
-- [x] 3.3 The old name is gone from code and build
-- [x] 3.4 Everything compiles
-- [x] 3.5 The text check still passes
+- [x] 3.1 No code loads a removed file — 1c8800e
+- [x] 3.2 The removed files are gone — 1c8800e
+- [x] 3.3 The old name is gone from code and build — 1c8800e
+- [x] 3.4 Everything compiles — 1c8800e
+- [x] 3.5 The text check still passes — 1c8800e
 
 #### Manual
 
-- [x] 3.6 The game launches with the caption "Gorefall" and the menus are unchanged
-- [x] 3.7 build.ps1 builds dist/Gorefall/Gorefall.exe and it runs
+- [x] 3.6 The game launches with the caption "Gorefall" and the menus are unchanged — 1c8800e
+- [x] 3.7 build.ps1 builds dist/Gorefall/Gorefall.exe and it runs — 1c8800e
