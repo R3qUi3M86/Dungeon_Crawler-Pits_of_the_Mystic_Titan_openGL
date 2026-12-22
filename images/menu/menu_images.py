@@ -1,10 +1,14 @@
 import numpy as np
 import pygame
 from utilities.constants import *
-from utilities.texture_loader import get_texture
+from utilities.texture_loader import get_texture, get_texture_layers
 
+#Background: layer 0 the painting, layer 1 its blood mask (R = how wet the blood is, G = how much the fire lights it),
+#drawn with gui shader effect 4 (utilities/shader.py MenuBlood). The mask is built by tools/make_menu_blood_mask.py and
+#then cleaned up by hand.
 menu_background = pygame.image.load("images/menu/main.png").convert()
-menu_background_texel = get_texture(menu_background)
+menu_blood_mask = pygame.image.load("images/menu/main_blood.png").convert()
+menu_background_texel = get_texture_layers([menu_background, menu_blood_mask])
 
 #Slider: the art's blue parts (the fill bar, the pip's centre) are recoloured on load onto the menu text's blood ramp
 #(old blood -> ruby -> crimson, like utilities/shader.py RUNIC_*), keeping their shading; the pip's gold frame stays.

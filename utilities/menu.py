@@ -210,7 +210,7 @@ def GL_wrap_menu_objects():
 
 #Drawing
 def draw_menu_elements():
-    menu_bg_w.draw_object(1)
+    menu_bg_w.draw_object(1, effect=(4, pygame.time.get_ticks() / 1000.0, 0, 0))  #firelit blood (gui shader effect 4)
 
     if main_menu:
         draw_game_title()

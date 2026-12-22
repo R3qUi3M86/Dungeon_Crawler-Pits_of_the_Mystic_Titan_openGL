@@ -833,6 +833,65 @@ vec4 RunicText(float highlight, float palette){
     return col;
 }
 
+//Menu background (effect 4): the painting (layer 0) with its blood lit as if the fire's light changes. Layer 1 is the
+//blood mask (images/menu/main_blood.png): R = how wet the blood is, G = how much the fire on the right lights it.
+//time: seconds (effect_params.y). Subtle on purpose: the blood should look wet and lit, never filtered.
+const vec2 MENU_BG_SIZE = vec2(1480.0, 854.0);              //the painting in px (the quad is the same size)
+const vec3 MENU_FIRE_EMBER = vec3(255.0, 92.0, 13.0) / 255.0; //art style: Ember
+const vec3 MENU_FIRE_HOT = vec3(255.0, 219.0, 115.0) / 255.0; //art style: White heat
+const vec3 MENU_GLINT_RED = vec3(204.0, 26.0, 26.0) / 255.0;  //art style: Hit red
+const float MENU_FIRE_WARMTH = 0.08;    //steady extra light on fully fire-lit blood...
+const float MENU_FIRE_FLICKER = 0.13;   //...and its flicker, +- on fully fire-lit blood
+const float MENU_FIRE_GLOW = 0.06;      //warm colour added by the firelight (lets dark blood pick up a glow)
+const float MENU_SHEEN_STRENGTH = 0.14; //the drifting wet glint's peak, added on fully wet blood
+const float MENU_SHEEN_SCALE = 60.0;    //glint noise cell size in px (stretched 1.6x horizontally)
+const vec2 MENU_SHEEN_DRIFT = vec2(0.12, -0.04); //glint drift in noise cells per second
+const float MENU_SWING_DEPTH = 0.05;    //very slow brightness swing of the blood, +-...
+const float MENU_SWING_PERIOD = 11.0;   //...over this many seconds
+
+float bgHash(vec2 p){
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float bgNoise(vec2 p){
+    vec2 cell = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(bgHash(cell), bgHash(cell + vec2(1.0, 0.0)), u.x),
+               mix(bgHash(cell + vec2(0.0, 1.0)), bgHash(cell + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+//-1..1: a few incommensurate sines plus noise that varies slowly across the picture, so it moves like firelight and
+//not like a dimmer switch
+float MenuFireFlicker(float time, vec2 px){
+    float waves = 0.5 * sin(time * 7.3) + 0.3 * sin(time * 11.9 + 1.7) + 0.2 * sin(time * 3.1 + 0.4);
+    float gusts = bgNoise(vec2(time * 4.0, px.x / 180.0 + px.y / 400.0)) * 2.0 - 1.0;
+    return clamp(0.55 * waves + 0.6 * gusts, -1.0, 1.0);
+}
+
+vec4 MenuBlood(float time){
+    vec4 texel = SetAlpha(texture(s_texture, vec3(v_texture, z_texture0)));
+    vec3 mask = texture(s_texture, vec3(v_texture, 1.0)).rgb;
+    float wet = mask.r;
+    float fire = mask.g;
+    if (wet <= 0.002){
+        return texel;
+    }
+    vec2 px = vec2(v_texture.x, 1.0 - v_texture.y) * MENU_BG_SIZE;  //image px, y down like the painting
+    float flicker = MenuFireFlicker(time, px);
+
+    float light = fire * (MENU_FIRE_WARMTH + MENU_FIRE_FLICKER * flicker);
+    vec3 col = texel.rgb * (1.0 + light) + MENU_FIRE_EMBER * MENU_FIRE_GLOW * fire * (1.0 + flicker) * 0.5;
+
+    vec2 sheenUv = px / vec2(MENU_SHEEN_SCALE * 1.6, MENU_SHEEN_SCALE) + MENU_SHEEN_DRIFT * time;
+    float glint = smoothstep(0.68, 0.95, bgNoise(sheenUv)) * wet * MENU_SHEEN_STRENGTH;
+    glint *= 0.7 + 0.3 * flicker * fire;
+    col += mix(MENU_GLINT_RED, MENU_FIRE_HOT, 0.25 + 0.5 * fire) * glint;
+
+    col *= 1.0 + wet * MENU_SWING_DEPTH * sin(time * 6.2832 / MENU_SWING_PERIOD);
+    return vec4(clamp(col, 0.0, 1.0), texel.a);
+}
+
 void main()
 {
     float effectNo = effect_params[0];
@@ -841,6 +900,10 @@ void main()
 
     if (effectNo == 3){
         texel = RunicText(effect_params[1], effect_params[2]);
+    }
+
+    if (effectNo == 4){  //menu background
+        texel = MenuBlood(effect_params[1]);
     }
     
     if (effectNo == 1){
