@@ -1,17 +1,18 @@
-#Menu text drawn from fonts/ComicRunes.ttf, styled like the pre-made menu text images: runic_glyphs renders the glyph
-#maps (shape, height, shadow) on the CPU once per text change; the gui shader's runic effect (3) lights and colours them.
+#Menu text drawn from fonts/ComicRunes.ttf in the blood palette: runic_glyphs renders the glyph maps (shape, height,
+#shadow, halo) on the CPU once per text change; the gui shader's runic effect (3) lights and colours them.
 #Create each RunicText once and change it with set_text(): every GL_wraper holds GL buffers that are never freed.
-#Sizes matching the image text (measured): buttons ~62, screen titles ~61-66, the game title ~78.
+#Sizes in use: buttons ~62, screen titles ~61-66, the game title ~110.
 from OpenGL.GL import glDeleteTextures, GL_NEAREST
 from settings import screen_height
 from sounds import sound_player
 from utilities.opengl_menu_wraper import GL_wraper
 from utilities.texture_loader import get_texture
-from utilities.runic_glyphs import render_glyph_maps
+from utilities.runic_glyphs import render_glyph_maps, PADDING
 
 TEXT_EFFECT = 3
-BUTTON_PALETTE = 0      #slate, glows cyan on hover (like the image buttons)
-TITLE_PALETTE = 1       #teal-steel (like the screen title images)
+BUTTON_PALETTE = 0      #dark ruby, glows crimson with a red halo on hover / keyboard selection
+TITLE_PALETTE = 1       #old blood, a step darker than the buttons
+GAME_TITLE_PALETTE = 2  #old blood that glows evenly over the whole word, with a faint halo even at rest
 HIGHLIGHT_STEP = 0.05   #per menu frame: ~20 frames (~0.33 s) from idle to fully lit, like the image buttons
 
 class RunicText():
@@ -22,6 +23,7 @@ class RunicText():
         self.palette = palette
         self.text = None
         self.rect = None
+        self.hit_rect = None    #the glyph box: rect without the PADDING (the halo / shadow margin), used for hover
         self.wrapper: GL_wraper = None
         self.set_text(text)
 
@@ -32,6 +34,7 @@ class RunicText():
         self.text = text
         surface = render_glyph_maps(text, self.size)
         self.rect = surface.get_rect(center=self.center)
+        self.hit_rect = self.rect.inflate(-2*PADDING, -2*PADDING)
         texture = get_texture(surface, GL_NEAREST)  #pixel-aligned quad: nearest keeps the glyphs sharp (linear blurs them)
 
         if self.wrapper is None:
@@ -54,7 +57,7 @@ class RunicButton(RunicText):
         self.selected = False
 
     def is_hovered(self, m_x, m_y):
-        return self.rect.collidepoint(m_x, m_y)
+        return self.hit_rect.collidepoint(m_x, m_y)
 
     def update(self, m_x, m_y):
         """Animate the highlight; returns True while the mouse is over the button."""
@@ -66,6 +69,10 @@ class RunicButton(RunicText):
         else:
             self.highlight = max(0.0, self.highlight - HIGHLIGHT_STEP)
         return hovered
+
+    def fade(self):
+        """Dim towards idle without a hit test or sound: for buttons that are not on the current screen."""
+        self.highlight = max(0.0, self.highlight - HIGHLIGHT_STEP)
 
     def draw(self, depth, alpha=1.0):
         super().draw(depth, self.highlight, alpha)

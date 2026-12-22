@@ -793,10 +793,18 @@ vec4 Over(vec4 dst, vec3 src_rgb, float src_a){ //straight-alpha 'src over dst'
     return vec4(rgb, out_a);
 }
 
-//Runic menu text (effect 3), styled like the pre-made menu text images. The texture comes from utilities/runic_glyphs.py:
-//A = glyph, R = blurred glyph (height map: rounded, tube-like strokes), G = soft drop shadow. Lit from the top-left.
-//highlight (0..1, linear in time) = hover glow: eased (slow start), spreading from the middle of the text outward,
-//from the idle palette to flat bright cyan. palette: 0 = button (slate), 1 = title (teal-steel). uv.y = 1 is the top.
+//Runic menu text (effect 3) in the blood palette. The texture comes from utilities/runic_glyphs.py: A = glyph,
+//R = blurred glyph (height map: rounded, tube-like strokes), G = soft drop shadow, B = halo (wide glyph blur).
+//Lit from the top-left. highlight (0..1, linear in time) = hover glow: eased (slow start), spreading from the middle of
+//the text outward, from the idle colour to bright crimson, with a red halo bleeding around the glyphs.
+//palette: 0 = button (dark ruby), 1 = title/label (old blood), 2 = game title (old blood, glows evenly over the whole
+//word and always keeps a faint halo; the menu pulses its highlight). uv.y = 1 is the top.
+const vec3 RUNIC_BUTTON_IDLE = vec3(110.0, 18.0, 26.0) / 255.0;
+const vec3 RUNIC_TITLE_IDLE = vec3(88.0, 16.0, 16.0) / 255.0;
+const vec3 RUNIC_LIT = vec3(204.0, 26.0, 26.0) / 255.0;
+const vec3 RUNIC_HALO = vec3(142.0, 15.0, 15.0) / 255.0;
+const float RUNIC_HALO_STRENGTH = 0.8;
+const float RUNIC_TITLE_BASE_HALO = 0.15;
 vec4 RunicText(float highlight, float palette){
     vec2 px = 1.0 / vec2(textureSize(s_texture, 0).xy);
     vec4 maps = texture(s_texture, vec3(v_texture, z_texture0));
@@ -808,15 +816,18 @@ vec4 RunicText(float highlight, float palette){
     float vertical = mix(0.90, 1.06, smoothstep(0.2, 0.85, v_texture.y));
     float edge = mix(0.96, 1.0, smoothstep(0.1, 0.45, maps.r));
 
-    float from_middle = abs(v_texture.x - 0.5) * 2.0;
+    bool game_title = palette > 1.5;
+    float from_middle = game_title ? 0.0 : abs(v_texture.x - 0.5) * 2.0;  //the title pulses evenly
     float glow = pow(clamp(highlight * 1.25 - from_middle * 0.25, 0.0, 1.0), 3.0);
-    vec3 idle = palette > 0.5 ? vec3(96.0, 126.0, 140.0) / 255.0 : vec3(80.0, 89.0, 105.0) / 255.0;
-    vec3 base = mix(idle, vec3(134.0, 208.0, 214.0) / 255.0, glow);
+    vec3 idle = palette > 0.5 ? RUNIC_TITLE_IDLE : RUNIC_BUTTON_IDLE;
+    vec3 base = mix(idle, RUNIC_LIT, glow);
     float shading = 1.0 + (lit - 1.0) * mix(1.0, 0.5, glow);  //the lit glow is flatter
     edge = edge + (1.0 - edge) * glow * 0.5;
     vec3 fill = clamp(base * shading * vertical * edge, 0.0, 1.0);
 
+    float halo_glow = game_title ? max(glow, RUNIC_TITLE_BASE_HALO) : glow;
     vec4 col = vec4(0.0, 0.0, 0.0, maps.g);
+    col = Over(col, RUNIC_HALO, maps.b * halo_glow * RUNIC_HALO_STRENGTH);
     col = Over(col, fill, maps.a);
     col.a *= v_color.a;
     return col;

@@ -425,9 +425,11 @@ def check_smoke_run(frame_time):
 def check_next_level_travel():
     if collision_manager.moving_to_next_level and not fade_overlay.fading_out and not fade_overlay.fading_in:
         fade_overlay.fading_out = True
+        fadeout_music()  #the floor's track fades with the screen
     elif collision_manager.moving_to_next_level and fade_overlay.fading_in:
         collision_manager.moving_to_next_level = False
         if entity_manager.hero.is_living:
+            play_music(BETWEEN_FLOORS_TRACK, BETWEEN_FLOORS_START, BETWEEN_FLOORS_FADE_MS)  #upgrade cards and shop; enter_floor plays the next floor's track
             for weapons in upgrades.floor_offer_weapons(owned_weapons()):  #two picks: the sword, then the other weapons
                 offer_upgrade(f"{run_state.floor_label()} cleared. {upgrades.weapons_label(weapons)}", weapons)
             offer_shop()

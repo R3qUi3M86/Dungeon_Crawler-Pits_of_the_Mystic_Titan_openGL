@@ -41,8 +41,13 @@ the_dungeons = 'sounds/music/The_Dungeons.mp3'
 the_cathedral = 'sounds/music/The_Cathedral.mp3'
 the_crater = 'sounds/music/The_Crater.mp3'
 the_boss = 'sounds/music/The_Boss.mp3'
+the_bone_circle = 'sounds/music/The_Bone_Circle.mp3'
 
-music_tracks = [the_docks, the_dungeons, the_crater, the_cathedral, the_boss, the_winnowing_hall]
+#the boss track stays at 4 (cutscene_manager) and the menu track last (play_music(-1))
+music_tracks = [the_docks, the_dungeons, the_crater, the_cathedral, the_boss, the_bone_circle, the_winnowing_hall]
+BETWEEN_FLOORS_TRACK = 5  #The Bone Circle: the upgrade cards and the shop after a floor exit
+BETWEEN_FLOORS_START = 24.0  #seconds: skip the intro
+BETWEEN_FLOORS_FADE_MS = 500  #a fast fade-in
 
 ###Sound Effects
 blank_sound = pygame.mixer.Sound('sounds/attack/hit/BLANK.wav')
@@ -383,9 +388,10 @@ def play_consumable_use_sound(consumable_name):
     else:
         consumable_artifact_use.play()
 
-def play_music(track_no):
+def play_music(track_no, start=0.0, fade_ms=0):
+    """start: seconds into the track to begin at (the loop still restarts from 0); fade_ms: fade-in length."""
     pygame.mixer.music.load(music_tracks[track_no])
-    pygame.mixer.music.play(-1)
+    pygame.mixer.music.play(-1, start, fade_ms)
 
 def increment_ambient_sound_timer():
     global ambient_sound_timer
