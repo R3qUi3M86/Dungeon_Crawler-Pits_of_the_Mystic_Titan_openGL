@@ -105,7 +105,9 @@ utilities/              "Managers" (modules used as singletons via module global
                           The background is a two-layer texture (images/menu/main.png + its blood mask main_blood.png, R wet /
                           G firelight) drawn with gui shader effect 4: firelit blood and the sword drip (MenuBlood, SwordDrip).
                           The mask was built by tools/make_menu_blood_mask.py, then cleaned up by hand (the tool refuses to
-                          overwrite it without --force)
+                          overwrite it without --force). The upgrade screen draws the altar (images/menu/between_levels.png, zoomed 1.3x (menu_images UPGRADE_BG_*),
+                          still) instead; its three cards sit above the altar's bowls (UPGRADE_COLUMNS_X), each value line in two
+                          rows, and tools/check_upgrades.py checks that names and rows fit between the columns
   opengl_menu_wraper.py   Wraps a pygame surface into a GL quad/texture (menu, cursor, fade)
   fade_overlay.py         Fade in/out between levels
   gui_manager.py, gui_renderer.py   In-game HUD (health, boss bar, weapon/ammo, consumables, dmg overlay)

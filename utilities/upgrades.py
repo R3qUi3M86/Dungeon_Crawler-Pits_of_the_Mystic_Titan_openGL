@@ -223,6 +223,12 @@ def describe(stats, card_id, stacks, floor_number=0):
         lines.append(f"{mod.label}  {format_number(before)}{mod.unit} {ARROW} {format_number(after)}{mod.unit}")
     return f"{card.name} {roman(stack)}", lines
 
+def split_line(line):
+    """A describe() line as the upgrade screen shows it, in two rows: (label, 'before to after'). A line without the
+    double-space separator (the gold purse) is one row: (line, '')."""
+    label, _, change = line.partition("  ")
+    return label, change
+
 #Checks
 def validate(stats):
     """Raise ValueError if a card names a weapon or stat the run stats don't have (called when the hero's stats are

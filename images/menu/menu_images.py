@@ -2,6 +2,7 @@ import numpy as np
 import pygame
 from utilities.constants import *
 from utilities.texture_loader import get_texture, get_texture_layers
+from settings import screen_width, screen_height
 
 #Background: layer 0 the painting, layer 1 its blood mask (R = how wet the blood is, G = how much the fire lights it),
 #drawn with gui shader effect 4 (utilities/shader.py MenuBlood). The mask is built by tools/make_menu_blood_mask.py and
@@ -9,6 +10,25 @@ from utilities.texture_loader import get_texture, get_texture_layers
 menu_background = pygame.image.load("images/menu/main.png").convert()
 menu_blood_mask = pygame.image.load("images/menu/main_blood.png").convert()
 menu_background_texel = get_texture_layers([menu_background, menu_blood_mask])
+
+#Upgrade screen (between floors): the altar with three bowls, one per card; a still image. The picture fitted to the
+#screen is zoomed in around a point above the middle, so the face fills the centre and the bowls move down and apart,
+#leaving room for the cards above them. Both values are in screen px of the fitted (unzoomed) picture.
+UPGRADE_BG_ZOOM = 1.3
+UPGRADE_BG_ZOOM_CENTER_Y = 180          #stays in place; everything below moves down, everything beside moves out
+UPGRADE_BG_BOWL_DX = round(293 * UPGRADE_BG_ZOOM)  #the side bowls' x from the screen centre (293 px unzoomed)
+
+def zoomed_upgrade_background():
+    picture = pygame.image.load("images/menu/between_levels.png").convert()
+    fit = picture.get_width() / screen_width  #picture px per fitted screen px (the picture is 16:9 like the screen)
+    left = screen_width / 2 * (1 - 1 / UPGRADE_BG_ZOOM)
+    top = UPGRADE_BG_ZOOM_CENTER_Y * (1 - 1 / UPGRADE_BG_ZOOM)
+    crop = pygame.Rect(round(left * fit), round(top * fit),
+                       round(screen_width / UPGRADE_BG_ZOOM * fit), round(screen_height / UPGRADE_BG_ZOOM * fit))
+    return pygame.transform.smoothscale(picture.subsurface(crop), (screen_width, screen_height))
+
+upgrade_background = zoomed_upgrade_background()
+upgrade_background_texel = get_texture(upgrade_background)
 
 #Slider: the art's blue parts (the fill bar, the pip's centre) are recoloured on load onto the menu text's blood ramp
 #(old blood -> ruby -> crimson, like utilities/shader.py RUNIC_*), keeping their shading; the pip's gold frame stays.

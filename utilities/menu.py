@@ -37,6 +37,7 @@ going_to_main_menu = False
 
 #Background image
 menu_bg_w: GL_wraper = None
+upgrade_bg_w: GL_wraper = None  #the upgrade screen's altar (images/menu/between_levels.png)
 menu_background_image = pygame.transform.scale(menu_background,(1480,854))
 menu_bg_img_rect = menu_background_image.get_rect()
 menu_bg_img_rect.center = screen_width//2, screen_height//2
@@ -141,15 +142,23 @@ map_table_count = 0
 
 #Upgrade screen (floor cleared): 1 of 3 upgrade cards (utilities/upgrades.py), shown in the run on the black fade.
 #Each card is a column: its name is the button, its value lines light up with it. A pick is required (ESC does nothing).
-UPGRADE_COLUMNS_X = (-400, 0, 400)
-UPGRADE_NAME_Y = 300
-UPGRADE_LINE_Y = 370
-UPGRADE_LINE_STEP = 40
+#The background is the zoomed altar (images/menu/between_levels.png, menu_images.UPGRADE_BG_*): each card hangs above
+#one of its three bowls, every value line split in two rows (label, then 'before to after'; upgrades.split_line), ending
+#above the bowls (their tops at y ~485). tools/check_upgrades.py checks that the widest name and row fit between the
+#columns. A size-28 row is 30 px tall with its shadow, 35 with its halo.
+UPGRADE_COLUMNS_X = (-UPGRADE_BG_BOWL_DX, 0, UPGRADE_BG_BOWL_DX)  #the bowls
+UPGRADE_TITLE_Y = 80
+UPGRADE_SUBTITLE_Y = 140
+UPGRADE_NAME_Y = 198
+UPGRADE_LINE_Y = 246        #the first label row
+UPGRADE_ROW_STEP = 34       #label row -> its 'before to after' row
+UPGRADE_LINE_STEP = 84      #one value line (two rows) -> the next; the last row of 3 ends at y ~454
+UPGRADE_HINT_Y = 698        #on the floor below the plinths
 UPGRADE_LINES = upgrades.MAX_CARD_LINES  #value lines per card (checked by tools/check_upgrades.py)
 upgrade_texts = None        #dict of RunicText, see build_upgrade_texts
 upgrade_buttons = []        #one RunicButton per card (the card names), left to right
 upgrade_selected = None     #keyboard-selected index into upgrade_buttons
-upgrade_line_counts = []    #value lines shown per card
+upgrade_rows_shown = []     #per card, the RunicText rows that have text
 upgrade_choice = None       #index of the picked card, read by main after menu() returns
 
 #Shop screen (after the upgrade card on a floor exit): a vertical list of stock entries (name button + detail line) and
@@ -182,6 +191,7 @@ def build_menu_texts():
     menu_buttons = {name: RunicButton(text, MENU_BUTTON_SIZE, center) for name, (text, center) in MENU_BUTTON_SPECS.items()}
 
 def GL_wrap_menu_objects():
+    global upgrade_bg_w
     global menu_bg_w
     global sfx_slider_bar_w
     global music_slider_bar_w
@@ -191,6 +201,8 @@ def GL_wrap_menu_objects():
     global music_slider_pip_w
 
     menu_bg_w = GL_wraper(menu_bg_img_rect, menu_background_texel, None)
+    upgrade_bg_w = GL_wraper(upgrade_background.get_rect(), upgrade_background_texel, None)
+    upgrade_bg_w.update_position((0, 0))  #menu coordinates: (0, 0) is the screen centre; the altar doesn't pan
     build_menu_texts()
 
     sfx_slider_bar_w = GL_wraper(sfx_slider_bar_rect, slider_bar_texel, None)
@@ -210,7 +222,10 @@ def GL_wrap_menu_objects():
 
 #Drawing
 def draw_menu_elements():
-    menu_bg_w.draw_object(1, effect=(4, pygame.time.get_ticks() / 1000.0, 0, 0))  #firelit blood (gui shader effect 4)
+    if upgrade_menu:
+        upgrade_bg_w.draw_object(1)  #the altar
+    else:
+        menu_bg_w.draw_object(1, effect=(4, pygame.time.get_ticks() / 1000.0, 0, 0))  #firelit blood (gui shader effect 4)
 
     if main_menu:
         draw_game_title()
@@ -298,8 +313,8 @@ def draw_upgrade_screen():
     upgrade_texts["subtitle"].draw(1000)
     for index, button in enumerate(upgrade_buttons):
         button.draw(1000)
-        for line in upgrade_texts["lines"][index][:upgrade_line_counts[index]]:
-            line.draw(1000, highlight=button.highlight)
+        for row in upgrade_rows_shown[index]:
+            row.draw(1000, highlight=button.highlight)
     upgrade_texts["hint"].draw(1000)
 
 def draw_shop_screen():
@@ -477,11 +492,14 @@ def build_upgrade_texts():
     global upgrade_texts
     global upgrade_buttons
 
-    upgrade_texts = {"title": RunicText("", 66, (0, 120)),
-                     "subtitle": RunicText("Choose an upgrade", 44, (0, 195)),
-                     "lines": [[RunicText("", 28, (x, UPGRADE_LINE_Y + i*UPGRADE_LINE_STEP)) for i in range(UPGRADE_LINES)]
+    upgrade_texts = {"title": RunicText("", 66, (0, UPGRADE_TITLE_Y)),
+                     "subtitle": RunicText("Choose an upgrade", 44, (0, UPGRADE_SUBTITLE_Y)),
+                     #per card, per value line: (label row, 'before to after' row)
+                     "lines": [[(RunicText("", 28, (x, UPGRADE_LINE_Y + i*UPGRADE_LINE_STEP)),
+                                 RunicText("", 28, (x, UPGRADE_LINE_Y + i*UPGRADE_LINE_STEP + UPGRADE_ROW_STEP)))
+                                for i in range(UPGRADE_LINES)]
                                for x in UPGRADE_COLUMNS_X],
-                     "hint": RunicText("Click a card, or use the arrows and Enter", 30, (0, 620))}
+                     "hint": RunicText("Click a card, or use the arrows and Enter", 30, (0, UPGRADE_HINT_Y))}
     upgrade_buttons = [RunicButton("Card", 44, (x, UPGRADE_NAME_Y)) for x in UPGRADE_COLUMNS_X]
 
 def show_upgrade_choice(title, cards):
@@ -489,19 +507,24 @@ def show_upgrade_choice(title, cards):
     card, as utilities/upgrades.describe() gives them. The run goes on: in_game stays True. The pick ends menu() with
     a fade to black (use_upgrade_button), so the game's own fade-in shows the next floor."""
     global upgrade_menu, main_menu, pause_menu, settings_menu, yes_or_no_menu, results_menu, map_select_menu
-    global upgrade_choice, upgrade_line_counts, selected_button
+    global upgrade_choice, upgrade_rows_shown, selected_button
 
     if upgrade_texts is None:
         build_upgrade_texts()
 
     upgrade_texts["title"].set_text(title)
-    upgrade_line_counts = []
+    upgrade_rows_shown = []
     for index, (name, lines) in enumerate(cards):
         upgrade_buttons[index].set_text(name)
-        lines = lines[:UPGRADE_LINES]
-        for line, text in zip(upgrade_texts["lines"][index], lines):
-            line.set_text(text)
-        upgrade_line_counts.append(len(lines))
+        shown = []
+        for (label_row, change_row), text in zip(upgrade_texts["lines"][index], lines[:UPGRADE_LINES]):
+            label, change = upgrades.split_line(text)
+            label_row.set_text(label)
+            shown.append(label_row)
+            if change:
+                change_row.set_text(change)
+                shown.append(change_row)
+        upgrade_rows_shown.append(shown)
 
     upgrade_choice = None
     selected_button = None
