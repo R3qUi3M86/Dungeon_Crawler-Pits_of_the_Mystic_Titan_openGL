@@ -300,30 +300,30 @@ the landing (about x 860-940, y 400-520), with an early return elsewhere.
 
 #### Automated
 
-- [x] 1.1 The mask tool runs and writes a 1480x854 RGB mask
-- [x] 1.2 Running the tool again without --force refuses and leaves the file as it was
-- [x] 1.3 The changed modules compile
-- [x] 1.4 Menu text check still passes
+- [x] 1.1 The mask tool runs and writes a 1480x854 RGB mask — 6beafba
+- [x] 1.2 Running the tool again without --force refuses and leaves the file as it was — 6beafba
+- [x] 1.3 The changed modules compile — 6beafba
+- [x] 1.4 Menu text check still passes — 6beafba
 
 #### Manual
 
-- [x] 1.5 The game starts to the main menu with no shader-compile error
-- [x] 1.6 Blood on the pile and the sword flickers softly warm, strongest near the fire, with a slow drifting glint
-- [x] 1.7 The painting outside the blood looks exactly as before
-- [x] 1.8 Every background screen shows the effect, fixed to the painting while it pans
-- [x] 1.9 Gate: the user has cleaned up and committed the blood mask
+- [x] 1.5 The game starts to the main menu with no shader-compile error — 6beafba
+- [x] 1.6 Blood on the pile and the sword flickers softly warm, strongest near the fire, with a slow drifting glint — 6beafba
+- [x] 1.7 The painting outside the blood looks exactly as before — 6beafba
+- [x] 1.8 Every background screen shows the effect, fixed to the painting while it pans — 6beafba
+- [x] 1.9 Gate: the user has cleaned up and committed the blood mask — 6beafba
 
 ### Phase 2: Sword drip, final tune and docs
 
 #### Automated
 
-- [ ] 2.1 The changed modules compile
-- [ ] 2.2 Menu text check still passes
+- [x] 2.1 The changed modules compile
+- [x] 2.2 Menu text check still passes
 
 #### Manual
 
-- [ ] 2.3 Trickle, bead, break, fall and splash every 3-5 s, each drip different
-- [ ] 2.4 The drip stays sharp and fixed to the sword while the background pans
-- [ ] 2.5 The bead's highlight flickers with the firelight
-- [ ] 2.6 The blood light looks right on the hand-cleaned mask
-- [ ] 2.7 No regressions in the menu text, sliders, upgrade and shop screens
+- [x] 2.3 Trickle, bead, break, fall and splash every 3-5 s, each drip different
+- [x] 2.4 The drip stays sharp and fixed to the sword while the background pans
+- [x] 2.5 The bead's highlight flickers with the firelight
+- [x] 2.6 The blood light looks right on the hand-cleaned mask
+- [x] 2.7 No regressions in the menu text, sliders, upgrade and shop screens

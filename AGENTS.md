@@ -101,7 +101,11 @@ utilities/              "Managers" (modules used as singletons via module global
                           flyers (checked by tools/check_pathfinder.py)
   cutscene_manager.py     Boss entry cutscene
   menu.py                 Main/pause/settings/score menus; all text is runic text (runic_text.py, runic_glyphs.py,
-                          gui shader effect 3: blood palette, crimson hover glow), checked headlessly by tools/check_menu_text.py
+                          gui shader effect 3: blood palette, crimson hover glow), checked headlessly by tools/check_menu_text.py.
+                          The background is a two-layer texture (images/menu/main.png + its blood mask main_blood.png, R wet /
+                          G firelight) drawn with gui shader effect 4: firelit blood and the sword drip (MenuBlood, SwordDrip).
+                          The mask was built by tools/make_menu_blood_mask.py, then cleaned up by hand (the tool refuses to
+                          overwrite it without --force)
   opengl_menu_wraper.py   Wraps a pygame surface into a GL quad/texture (menu, cursor, fade)
   fade_overlay.py         Fade in/out between levels
   gui_manager.py, gui_renderer.py   In-game HUD (health, boss bar, weapon/ammo, consumables, dmg overlay)
@@ -156,7 +160,8 @@ changes what a printed seed gives.
     (translation, rotation, scale) vectors, texture-array layer + alpha-map layer, object type, an alpha
     threshold (wall hiding / dissolve) and effect params (e.g. a directional blur). A `switcher` uniform
     selects the fragment path (0 = lit world sprite, 1-4 = unlit variants used by the menu, cursor and fade).
-  - `gui_shader` (`vertex_src2` / `fragment_src2`): HUD, with texture overlay and an HP-bar mask effect.
+  - `gui_shader` (`vertex_src2` / `fragment_src2`): HUD and menus. `effect_params.x` picks the effect: 1 texture overlay,
+    2 HP-bar mask, 3 runic text, 4 menu background (time in `.y`; the gui shader has no time uniform).
 - Orthographic projection with the screen size, look-at camera following the hero (`shader.update_camera`).
 - `instance_renderer.py` keeps one VAO + instance VBO per object type (`TYPE_TILE=0, CHARACTER=1, ITEM=2,
   EFFECT=3, PROJECTILE=4` in `constants.py`). The tiles are one static buffer per floor, uploaded once

@@ -28,7 +28,7 @@ Not: clean high fantasy, heroic shine, saturated cartoon colours, comedy gore, n
 | --- | --- | --- |
 | Sprites (`images/characters/*/sprite_sheet.png`) | Pre-rendered 3D, late-90s dark-fantasy-shooter style, 8 directions, small (about 60-100 px) | Keep. All new art must agree with them |
 | Overkill / death frames | Red gib bursts, bodies collapse into a red smear | Keep; this is the gore baseline |
-| Menu background (`images/menu/main.png`, 1280x720) | Painted cave, blue-grey, a "cut-out" filter look, one small orange fire | Replace (brief M below) |
+| Menu background (`images/menu/main.png`, 1480x854) | Replaced: the hero on a pile of bodies in a gothic nave, fire on the right. Its blood flickers in the firelight and blood drips from the sword (gui shader effect 4, blood mask `main_blood.png`) | Keep |
 | Upgrade / shop screen | No art of its own: the same cave background, runic text on top | Give it its own background (brief U below) |
 | Title and buttons (runic text, `utilities/runic_text.py`) | ComicRunes lettering drawn at runtime: dark ruby buttons and old-blood titles that glow crimson with a red halo on hover; the "Gorefall" title pulses | Keep; colours are constants in `utilities/shader.py` (`RUNIC_*`) |
 
