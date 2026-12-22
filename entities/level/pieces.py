@@ -286,7 +286,7 @@ PIECES = [
          "XXXX   t     t  XXXX",
          "XXXX            XXXX",
          "XX                XX",
-         "DX       ~~~      XD",
+         "DX      ~~~~      XD",
          "DX      ~~~~      XD",
          "DX                XD",
          "XX                XX",

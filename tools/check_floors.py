@@ -61,6 +61,15 @@ def thin_walls(layout):
     return [(row, col) for row, line in enumerate(layout) for col, cell in enumerate(line) if cell in sp.WALL_LIKE
             and not any(all(is_wall(row + up + i, col + left + j) for i in (0, 1) for j in (0, 1)) for up in (-1, 0) for left in (-1, 0))]
 
+def thin_liquids(layout):
+    """Water and lava cells that aren't part of any 2 x 2 block of the same liquid: the sprite picker has no tile for a
+    liquid strip 1 tile wide (e.g. a pond row that sticks out one tile further than the row next to it)."""
+    def same(row, col, liquid):
+        return sp.cell_at(layout, (row, col)) == liquid
+
+    return [(row, col) for row, line in enumerate(layout) for col, cell in enumerate(line) if cell in (WATER, LAVA)
+            and not any(all(same(row + up + i, col + left + j, cell) for i in (0, 1) for j in (0, 1)) for up in (-1, 0) for left in (-1, 0))]
+
 def solid_cells(items):
     return {tuple(tile) for tile, name in items if name in pieces.SOLID_DECOR}
 
@@ -173,6 +182,9 @@ def piece_problems(piece):
     thin = thin_walls(room.tiles)
     if thin:
         problems.append(f"wall thinner than 2 x 2 at {thin[0]}")
+    thin = thin_liquids(room.tiles)
+    if thin:
+        problems.append(f"liquid thinner than 2 x 2 at {thin[0]}")
     if problems or not sides:
         return problems or ["no doorway"]
 
@@ -262,6 +274,7 @@ def check_bad_pieces():
               "a weapon cell in an ordinary room": ("'W' cells", {"rows": with_row(3, "XX   W      XX")}),
               "lava without min_depth": ("lava before", {"rows": with_row(11, "XX     vv   XX", with_row(12, "XX     vv   XX", tall))}),
               "solid decor closing a corner": ("can't be reached", {"rows": with_row(7, "XXu         XX", with_row(8, "XX u        XX"))}),
+              "a water tile sticking out of a pond": ("liquid thinner than 2 x 2", {"rows": with_row(11, "XX    ~~~   XX", with_row(12, "XX     ~~   XX", tall))}),
               "liquid against a wall corner": ("no sprite", {"min_depth": LAVA_DEPTH, "rows": with_row(11, "XX   XXvv   XX", with_row(12, "XX   XXvv   XX", tall))})}
     for text, (expected, changes) in broken.items():
         problems = piece_problems({**good, **changes})
@@ -297,6 +310,9 @@ def floor_problems(floor, depth, weapon):
     thin = thin_walls(layout)
     if thin:
         problems.append(f"{len(thin)} cells of wall thinner than 2 x 2, e.g. {thin[0]}")
+    thin = thin_liquids(layout)
+    if thin:
+        problems.append(f"{len(thin)} cells of liquid thinner than 2 x 2, e.g. {thin[0]}")
 
     start, exits = sp.find_start_tile(layout), sp.find_exit_tiles(layout)
     if start is None or sum(row.count(ENTRANCE) for row in layout) != 6:
