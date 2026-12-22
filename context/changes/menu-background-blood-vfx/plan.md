@@ -317,13 +317,13 @@ the landing (about x 860-940, y 400-520), with an early return elsewhere.
 
 #### Automated
 
-- [x] 2.1 The changed modules compile
-- [x] 2.2 Menu text check still passes
+- [x] 2.1 The changed modules compile — 41b2215
+- [x] 2.2 Menu text check still passes — 41b2215
 
 #### Manual
 
-- [x] 2.3 Trickle, bead, break, fall and splash every 3-5 s, each drip different
-- [x] 2.4 The drip stays sharp and fixed to the sword while the background pans
-- [x] 2.5 The bead's highlight flickers with the firelight
-- [x] 2.6 The blood light looks right on the hand-cleaned mask
-- [x] 2.7 No regressions in the menu text, sliders, upgrade and shop screens
+- [x] 2.3 Trickle, bead, break, fall and splash every 3-5 s, each drip different — 41b2215
+- [x] 2.4 The drip stays sharp and fixed to the sword while the background pans — 41b2215
+- [x] 2.5 The bead's highlight flickers with the firelight — 41b2215
+- [x] 2.6 The blood light looks right on the hand-cleaned mask — 41b2215
+- [x] 2.7 No regressions in the menu text, sliders, upgrade and shop screens — 41b2215

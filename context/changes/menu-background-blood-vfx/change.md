@@ -1,7 +1,7 @@
 ---
 change_id: menu-background-blood-vfx
 title: Menu background VFX: blood dripping from the hero's sword and firelit, shimmering blood
-status: implementing
+status: implemented
 created: 2026-12-22
 updated: 2026-12-22
 archived_at: null
