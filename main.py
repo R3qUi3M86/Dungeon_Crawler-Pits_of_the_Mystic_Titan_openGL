@@ -5,6 +5,10 @@ import random
 import faulthandler
 import traceback
 
+#Packaged exe (PyInstaller, see build.ps1): every asset/save path is relative, so run from the exe's own folder
+if getattr(sys, 'frozen', False):
+    os.chdir(os.path.dirname(sys.executable))
+
 #Crash log: a native crash (access violation in a C extension) closes the window with no traceback, so faulthandler
 #writes the Python stack of every thread to crash.log; uncaught Python exceptions go there too. Set up before any
 #pygame/OpenGL import, since the crashes happen during startup loading. *.log is ignored by git
@@ -421,11 +425,13 @@ def check_smoke_run(frame_time):
 def check_next_level_travel():
     if collision_manager.moving_to_next_level and not fade_overlay.fading_out and not fade_overlay.fading_in:
         fade_overlay.fading_out = True
+        fadeout_music()  #the floor's track fades with the screen
     elif collision_manager.moving_to_next_level and fade_overlay.fading_in:
         collision_manager.moving_to_next_level = False
         if entity_manager.hero.is_living:
+            play_music(BETWEEN_FLOORS_TRACK, BETWEEN_FLOORS_START, BETWEEN_FLOORS_FADE_MS)  #upgrade cards and shop; enter_floor plays the next floor's track
             for weapons in upgrades.floor_offer_weapons(owned_weapons()):  #two picks: the sword, then the other weapons
-                offer_upgrade(f"{run_state.floor_label()} cleared. {upgrades.weapons_label(weapons)}", weapons)
+                offer_upgrade(f"{run_state.floor_label()} cleared", weapons)
             offer_shop()
             start_next_level()
         #else: killed during the fade - stay on this floor (not cleared); the death sequence ends the run here

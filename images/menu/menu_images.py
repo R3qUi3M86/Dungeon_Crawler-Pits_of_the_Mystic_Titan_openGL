@@ -1,247 +1,78 @@
+import os
+import numpy as np
 import pygame
 from utilities.constants import *
-from utilities.texture_loader import get_texture
+from utilities.texture_loader import get_texture, get_texture_layers
+from settings import screen_width, screen_height
 
+#Background: layer 0 the painting, layer 1 its blood mask (R = how wet the blood is, G = how much the fire lights it),
+#drawn with gui shader effect 4 (utilities/shader.py MenuBlood). The mask is built by tools/make_menu_blood_mask.py and
+#then cleaned up by hand.
 menu_background = pygame.image.load("images/menu/main.png").convert()
-menu_background_texel = get_texture(menu_background)
+menu_blood_mask = pygame.image.load("images/menu/main_blood.png").convert()
+menu_background_texel = get_texture_layers([menu_background, menu_blood_mask])
 
-#Slider
-slider_pip = pygame.image.load("images/menu/slider/slider_pip.png").convert_alpha()
+#Upgrade screen (between floors): the altar with three bowls, one per card; a still image. The picture fitted to the
+#screen is zoomed in around a point above the middle, so the face fills the centre and the bowls move down and apart,
+#leaving room for the cards above them. Both values are in screen px of the fitted (unzoomed) picture.
+UPGRADE_BG_ZOOM = 1.3
+UPGRADE_BG_ZOOM_CENTER_Y = 180          #stays in place; everything below moves down, everything beside moves out
+UPGRADE_BG_BOWL_DX = round(293 * UPGRADE_BG_ZOOM)  #the side bowls' x from the screen centre (293 px unzoomed)
+
+def zoomed_upgrade_background():
+    picture = pygame.image.load("images/menu/between_levels.png").convert()
+    fit = picture.get_width() / screen_width  #picture px per fitted screen px (the picture is 16:9 like the screen)
+    left = screen_width / 2 * (1 - 1 / UPGRADE_BG_ZOOM)
+    top = UPGRADE_BG_ZOOM_CENTER_Y * (1 - 1 / UPGRADE_BG_ZOOM)
+    crop = pygame.Rect(round(left * fit), round(top * fit),
+                       round(screen_width / UPGRADE_BG_ZOOM * fit), round(screen_height / UPGRADE_BG_ZOOM * fit))
+    return pygame.transform.smoothscale(picture.subsurface(crop), (screen_width, screen_height))
+
+upgrade_background = zoomed_upgrade_background()
+upgrade_background_texel = get_texture(upgrade_background)
+
+#Shop screen: the Tollkeeper at the head of a stair down (art-style.md brief S). Optional until the art exists: without
+#the file the shop keeps the menu painting. Scaled to cover the screen (cropped evenly if it isn't 16:9).
+SHOP_BACKGROUND_FILE = "images/menu/shop.png"
+
+def cover_screen(picture):
+    scale = max(screen_width / picture.get_width(), screen_height / picture.get_height())
+    size = (max(screen_width, round(picture.get_width() * scale)), max(screen_height, round(picture.get_height() * scale)))
+    scaled = pygame.transform.smoothscale(picture, size)
+    return scaled.subsurface(pygame.Rect((size[0] - screen_width) // 2, (size[1] - screen_height) // 2,
+                                         screen_width, screen_height)).copy()
+
+if os.path.exists(SHOP_BACKGROUND_FILE):
+    shop_background = cover_screen(pygame.image.load(SHOP_BACKGROUND_FILE).convert())
+    shop_background_texel = get_texture(shop_background)
+else:
+    shop_background = shop_background_texel = None
+
+#Slider: the art's blue parts (the fill bar, the pip's centre) are recoloured on load onto the menu text's blood ramp
+#(old blood -> ruby -> crimson, like utilities/shader.py RUNIC_*), keeping their shading; the pip's gold frame stays.
+SLIDER_DARK = np.array([61, 8, 6])      #the darkest blue maps to old blood...
+SLIDER_LIT = np.array([204, 26, 26])    #...the bright blue to crimson (RUNIC_LIT)...
+SLIDER_HOT = np.array([246, 92, 78])    #...and the brightest highlights to a hot red
+SLIDER_RAMP_KNEE = 0.92                 #brightness where crimson is reached; below it the ramp eases in (power 1.6)
+
+def blood_tint(surface):
+    """Recolour the bluish pixels (blue clearly above red) of a surface in place onto the blood ramp; returns it."""
+    rgb = pygame.surfarray.pixels3d(surface)
+    src = rgb.astype(np.float32)
+    blue = src[:, :, 2] > src[:, :, 0] + 15
+    lum = (src.max(axis=2) / 242.0)[..., None]  #242 = the fill art's brightest channel
+    ramp = np.where(lum < SLIDER_RAMP_KNEE,
+                    SLIDER_DARK + (SLIDER_LIT - SLIDER_DARK) * (lum / SLIDER_RAMP_KNEE) ** 1.6,
+                    SLIDER_LIT + (SLIDER_HOT - SLIDER_LIT) * np.clip((lum - SLIDER_RAMP_KNEE) / (1 - SLIDER_RAMP_KNEE), 0, 1))
+    rgb[blue] = np.clip(ramp, 0, 255).astype(np.uint8)[blue]
+    del rgb
+    return surface
+
+slider_pip = blood_tint(pygame.image.load("images/menu/slider/slider_pip.png").convert_alpha())
 slider_bar = pygame.image.load("images/menu/slider/slider_bar.png").convert_alpha()
-slider_fill = pygame.image.load("images/menu/slider/slider_fill.png").convert_alpha()
+slider_fill = blood_tint(pygame.image.load("images/menu/slider/slider_fill.png").convert_alpha())
 slider_mask = pygame.image.load("images/menu/slider/slider_mask.png").convert_alpha()
 slider_pip_texel = get_texture(slider_pip)
 slider_bar_texel = get_texture(slider_bar)
 
-#Texts
-game_title_text = pygame.image.load("images/menu/title.png").convert_alpha()
-game_paused_text = pygame.image.load("images/menu/game_paused.png").convert_alpha()
-settings_text = pygame.image.load("images/menu/settings.png").convert_alpha()
-sound_volume_text = pygame.image.load("images/menu/sound_volume.png").convert_alpha()
-leave_question_text = pygame.image.load("images/menu/leave_game_question.png").convert_alpha()
-quit_question_text = pygame.image.load("images/menu/quit_question.png").convert_alpha()
-scores_text = pygame.image.load("images/menu/scores.png").convert_alpha()
-game_title_text_texel = get_texture(game_title_text)
-game_paused_text_texel = get_texture(game_paused_text)
-settings_text_texel = get_texture(settings_text)
-sound_volume_text_texel = get_texture(sound_volume_text)
-leave_question_text_texel = get_texture(leave_question_text)
-quit_question_text_texel = get_texture(quit_question_text)
-scores_text_texel = get_texture(scores_text)
-
-#Buttons
-new_game_button_01 = pygame.image.load("images/menu/buttons/new_game/new_game_01.png").convert_alpha()
-new_game_button_02 = pygame.image.load("images/menu/buttons/new_game/new_game_02.png").convert_alpha()
-new_game_button_03 = pygame.image.load("images/menu/buttons/new_game/new_game_03.png").convert_alpha()
-new_game_button_04 = pygame.image.load("images/menu/buttons/new_game/new_game_04.png").convert_alpha()
-new_game_button_05 = pygame.image.load("images/menu/buttons/new_game/new_game_05.png").convert_alpha()
-new_game_button_06 = pygame.image.load("images/menu/buttons/new_game/new_game_06.png").convert_alpha()
-new_game_button_07 = pygame.image.load("images/menu/buttons/new_game/new_game_07.png").convert_alpha()
-new_game_button_08 = pygame.image.load("images/menu/buttons/new_game/new_game_08.png").convert_alpha()
-new_game_button_09 = pygame.image.load("images/menu/buttons/new_game/new_game_09.png").convert_alpha()
-new_game_button_10 = pygame.image.load("images/menu/buttons/new_game/new_game_10.png").convert_alpha()
-
-new_game_button = [new_game_button_01,new_game_button_02,new_game_button_03,new_game_button_04,new_game_button_05,
-                   new_game_button_06,new_game_button_07,new_game_button_08,new_game_button_09,new_game_button_10]
-
-new_game_button_texels = []
-for i, new_game_button_img in enumerate(new_game_button):
-    new_game_button_texel = get_texture(new_game_button_img)
-    new_game_button_texels.append(new_game_button_texel)
-
-settings_button_01 = pygame.image.load("images/menu/buttons/settings/settings_01.png").convert_alpha()
-settings_button_02 = pygame.image.load("images/menu/buttons/settings/settings_02.png").convert_alpha()
-settings_button_03 = pygame.image.load("images/menu/buttons/settings/settings_03.png").convert_alpha()
-settings_button_04 = pygame.image.load("images/menu/buttons/settings/settings_04.png").convert_alpha()
-settings_button_05 = pygame.image.load("images/menu/buttons/settings/settings_05.png").convert_alpha()
-settings_button_06 = pygame.image.load("images/menu/buttons/settings/settings_06.png").convert_alpha()
-settings_button_07 = pygame.image.load("images/menu/buttons/settings/settings_07.png").convert_alpha()
-settings_button_08 = pygame.image.load("images/menu/buttons/settings/settings_08.png").convert_alpha()
-settings_button_09 = pygame.image.load("images/menu/buttons/settings/settings_09.png").convert_alpha()
-settings_button_10 = pygame.image.load("images/menu/buttons/settings/settings_10.png").convert_alpha()
-
-settings_button = [settings_button_01,settings_button_02,settings_button_03,settings_button_04,settings_button_05,
-                   settings_button_06,settings_button_07,settings_button_08,settings_button_09,settings_button_10]
-
-settings_button_texels = []
-for i, settings_button_img in enumerate(settings_button):
-    settings_button_texel = get_texture(settings_button_img)
-    settings_button_texels.append(settings_button_texel)
-
-quit_button_01 = pygame.image.load("images/menu/buttons/quit/quit_01.png").convert_alpha()
-quit_button_02 = pygame.image.load("images/menu/buttons/quit/quit_02.png").convert_alpha()
-quit_button_03 = pygame.image.load("images/menu/buttons/quit/quit_03.png").convert_alpha()
-quit_button_04 = pygame.image.load("images/menu/buttons/quit/quit_04.png").convert_alpha()
-quit_button_05 = pygame.image.load("images/menu/buttons/quit/quit_05.png").convert_alpha()
-quit_button_06 = pygame.image.load("images/menu/buttons/quit/quit_06.png").convert_alpha()
-quit_button_07 = pygame.image.load("images/menu/buttons/quit/quit_07.png").convert_alpha()
-quit_button_08 = pygame.image.load("images/menu/buttons/quit/quit_08.png").convert_alpha()
-quit_button_09 = pygame.image.load("images/menu/buttons/quit/quit_09.png").convert_alpha()
-quit_button_10 = pygame.image.load("images/menu/buttons/quit/quit_10.png").convert_alpha()
-
-quit_button = [quit_button_01,quit_button_02,quit_button_03,quit_button_04,quit_button_05,
-               quit_button_06,quit_button_07,quit_button_08,quit_button_09,quit_button_10]
-
-quit_button_texels = []
-for i, quit_button_img in enumerate(quit_button):
-    quit_button_texel = get_texture(quit_button_img)
-    quit_button_texels.append(quit_button_texel)
-
-effects_01 = pygame.image.load("images/menu/buttons/sfx/effects_01.png").convert_alpha()
-effects_02 = pygame.image.load("images/menu/buttons/sfx/effects_02.png").convert_alpha()
-effects_03 = pygame.image.load("images/menu/buttons/sfx/effects_03.png").convert_alpha()
-effects_04 = pygame.image.load("images/menu/buttons/sfx/effects_04.png").convert_alpha()
-effects_05 = pygame.image.load("images/menu/buttons/sfx/effects_05.png").convert_alpha()
-effects_06 = pygame.image.load("images/menu/buttons/sfx/effects_06.png").convert_alpha()
-effects_07 = pygame.image.load("images/menu/buttons/sfx/effects_07.png").convert_alpha()
-effects_08 = pygame.image.load("images/menu/buttons/sfx/effects_08.png").convert_alpha()
-effects_09 = pygame.image.load("images/menu/buttons/sfx/effects_09.png").convert_alpha()
-effects_10 = pygame.image.load("images/menu/buttons/sfx/effects_10.png").convert_alpha()
-
-effects_button = [effects_01,effects_02,effects_03,effects_04,effects_05,
-                  effects_06,effects_07,effects_08,effects_09,effects_10]
-
-effects_button_texels = []
-for i, effects_button_img in enumerate(effects_button):
-    effects_button_texel = get_texture(effects_button_img)
-    effects_button_texels.append(effects_button_texel)
-
-music_01 = pygame.image.load("images/menu/buttons/music/music_01.png").convert_alpha()
-music_02 = pygame.image.load("images/menu/buttons/music/music_02.png").convert_alpha()
-music_03 = pygame.image.load("images/menu/buttons/music/music_03.png").convert_alpha()
-music_04 = pygame.image.load("images/menu/buttons/music/music_04.png").convert_alpha()
-music_05 = pygame.image.load("images/menu/buttons/music/music_05.png").convert_alpha()
-music_06 = pygame.image.load("images/menu/buttons/music/music_06.png").convert_alpha()
-music_07 = pygame.image.load("images/menu/buttons/music/music_07.png").convert_alpha()
-music_08 = pygame.image.load("images/menu/buttons/music/music_08.png").convert_alpha()
-music_09 = pygame.image.load("images/menu/buttons/music/music_09.png").convert_alpha()
-music_10 = pygame.image.load("images/menu/buttons/music/music_10.png").convert_alpha()
-
-music_button = [music_01,music_02,music_03,music_04,music_05,
-                music_06,music_07,music_08,music_09,music_10]
-
-music_button_texels = []
-for i, music_button_img in enumerate(music_button):
-    music_button_texel = get_texture(music_button_img)
-    music_button_texels.append(music_button_texel)
-
-yes_01 = pygame.image.load("images/menu/buttons/yes/yes_01.png").convert_alpha()
-yes_02 = pygame.image.load("images/menu/buttons/yes/yes_02.png").convert_alpha()
-yes_03 = pygame.image.load("images/menu/buttons/yes/yes_03.png").convert_alpha()
-yes_04 = pygame.image.load("images/menu/buttons/yes/yes_04.png").convert_alpha()
-yes_05 = pygame.image.load("images/menu/buttons/yes/yes_05.png").convert_alpha()
-yes_06 = pygame.image.load("images/menu/buttons/yes/yes_06.png").convert_alpha()
-yes_07 = pygame.image.load("images/menu/buttons/yes/yes_07.png").convert_alpha()
-yes_08 = pygame.image.load("images/menu/buttons/yes/yes_08.png").convert_alpha()
-yes_09 = pygame.image.load("images/menu/buttons/yes/yes_09.png").convert_alpha()
-yes_10 = pygame.image.load("images/menu/buttons/yes/yes_10.png").convert_alpha()
-
-yes_button = [yes_01,yes_02,yes_03,yes_04,yes_05,
-              yes_06,yes_07,yes_08,yes_09,yes_10]
-
-yes_button_texels = []
-for i, yes_button_img in enumerate(yes_button):
-    yes_button_texel = get_texture(yes_button_img)
-    yes_button_texels.append(yes_button_texel)
-
-no_01 = pygame.image.load("images/menu/buttons/no/no_01.png").convert_alpha()
-no_02 = pygame.image.load("images/menu/buttons/no/no_02.png").convert_alpha()
-no_03 = pygame.image.load("images/menu/buttons/no/no_03.png").convert_alpha()
-no_04 = pygame.image.load("images/menu/buttons/no/no_04.png").convert_alpha()
-no_05 = pygame.image.load("images/menu/buttons/no/no_05.png").convert_alpha()
-no_06 = pygame.image.load("images/menu/buttons/no/no_06.png").convert_alpha()
-no_07 = pygame.image.load("images/menu/buttons/no/no_07.png").convert_alpha()
-no_08 = pygame.image.load("images/menu/buttons/no/no_08.png").convert_alpha()
-no_09 = pygame.image.load("images/menu/buttons/no/no_09.png").convert_alpha()
-no_10 = pygame.image.load("images/menu/buttons/no/no_10.png").convert_alpha()
-
-no_button = [no_01,no_02,no_03,no_04,no_05,
-             no_06,no_07,no_08,no_09,no_10]
-
-no_button_texels = []
-for i, no_button_img in enumerate(no_button):
-    no_button_texel = get_texture(no_button_img)
-    no_button_texels.append(no_button_texel)
-
-back_01 = pygame.image.load("images/menu/buttons/back/back_01.png").convert_alpha()
-back_02 = pygame.image.load("images/menu/buttons/back/back_02.png").convert_alpha()
-back_03 = pygame.image.load("images/menu/buttons/back/back_03.png").convert_alpha()
-back_04 = pygame.image.load("images/menu/buttons/back/back_04.png").convert_alpha()
-back_05 = pygame.image.load("images/menu/buttons/back/back_05.png").convert_alpha()
-back_06 = pygame.image.load("images/menu/buttons/back/back_06.png").convert_alpha()
-back_07 = pygame.image.load("images/menu/buttons/back/back_07.png").convert_alpha()
-back_08 = pygame.image.load("images/menu/buttons/back/back_08.png").convert_alpha()
-back_09 = pygame.image.load("images/menu/buttons/back/back_09.png").convert_alpha()
-back_10 = pygame.image.load("images/menu/buttons/back/back_10.png").convert_alpha()
-
-back_button = [back_01,back_02,back_03,back_04,back_05,
-               back_06,back_07,back_08,back_09,back_10]
-
-back_button_texels = []
-for i, back_button_img in enumerate(back_button):
-    back_button_texel = get_texture(back_button_img)
-    back_button_texels.append(back_button_texel)
-
-resume_01 = pygame.image.load("images/menu/buttons/resume/resume_01.png").convert_alpha()
-resume_02 = pygame.image.load("images/menu/buttons/resume/resume_02.png").convert_alpha()
-resume_03 = pygame.image.load("images/menu/buttons/resume/resume_03.png").convert_alpha()
-resume_04 = pygame.image.load("images/menu/buttons/resume/resume_04.png").convert_alpha()
-resume_05 = pygame.image.load("images/menu/buttons/resume/resume_05.png").convert_alpha()
-resume_06 = pygame.image.load("images/menu/buttons/resume/resume_06.png").convert_alpha()
-resume_07 = pygame.image.load("images/menu/buttons/resume/resume_07.png").convert_alpha()
-resume_08 = pygame.image.load("images/menu/buttons/resume/resume_08.png").convert_alpha()
-resume_09 = pygame.image.load("images/menu/buttons/resume/resume_09.png").convert_alpha()
-resume_10 = pygame.image.load("images/menu/buttons/resume/resume_10.png").convert_alpha()
-
-resume_button = [resume_01,resume_02,resume_03,resume_04,resume_05,
-                 resume_06,resume_07,resume_08,resume_09,resume_10]
-
-resume_button_texels = []
-for i, resume_button_img in enumerate(resume_button):
-    resume_button_texel = get_texture(resume_button_img)
-    resume_button_texels.append(resume_button_texel)
-
-leave_game_01 = pygame.image.load("images/menu/buttons/leave_game/leave_game_01.png").convert_alpha()
-leave_game_02 = pygame.image.load("images/menu/buttons/leave_game/leave_game_02.png").convert_alpha()
-leave_game_03 = pygame.image.load("images/menu/buttons/leave_game/leave_game_03.png").convert_alpha()
-leave_game_04 = pygame.image.load("images/menu/buttons/leave_game/leave_game_04.png").convert_alpha()
-leave_game_05 = pygame.image.load("images/menu/buttons/leave_game/leave_game_05.png").convert_alpha()
-leave_game_06 = pygame.image.load("images/menu/buttons/leave_game/leave_game_06.png").convert_alpha()
-leave_game_07 = pygame.image.load("images/menu/buttons/leave_game/leave_game_07.png").convert_alpha()
-leave_game_08 = pygame.image.load("images/menu/buttons/leave_game/leave_game_08.png").convert_alpha()
-leave_game_09 = pygame.image.load("images/menu/buttons/leave_game/leave_game_09.png").convert_alpha()
-leave_game_10 = pygame.image.load("images/menu/buttons/leave_game/leave_game_10.png").convert_alpha()
-
-leave_game_button = [leave_game_01,leave_game_02,leave_game_03,leave_game_04,leave_game_05,
-                     leave_game_06,leave_game_07,leave_game_08,leave_game_09,leave_game_10]
-
-leave_game_button_texels = []
-for i, leave_game_button_img in enumerate(leave_game_button):
-    leave_game_button_texel = get_texture(leave_game_button_img)
-    leave_game_button_texels.append(leave_game_button_texel)
-
-NEW_GAME_BUTTON = "new game button"
-SETTINGS_BUTTON = "settings button"
-QUIT_BUTTON = "quit button"
-EFFECTS_BUTTON = "effects button"
-MUSIC_BUTTON = "music button"
-YES_BUTTON = "yes button"
-NO_BUTTON = "no button"
-BACK_BUTTON = "back button"
-RESUME_BUTTON = "resume button"
-LEAVE_GAME_BUTTON = "leave game button"
-
-MAIN_MENU_BUTTONS = [QUIT_BUTTON,SETTINGS_BUTTON,NEW_GAME_BUTTON]
-SETTINGS_MENU_BUTTONS = [BACK_BUTTON, MUSIC_BUTTON, EFFECTS_BUTTON]
-PAUSE_MENU_BUTTONS = [RESUME_BUTTON,LEAVE_GAME_BUTTON, SETTINGS_BUTTON]
-YES_NO_MENU_BUTTONS = [YES_BUTTON,NO_BUTTON]
-MENU_BUTTON_IMAGE_SETS = {NEW_GAME_BUTTON:new_game_button,
-                           SETTINGS_BUTTON:settings_button, 
-                           QUIT_BUTTON:quit_button, 
-                           RESUME_BUTTON:resume_button, 
-                           BACK_BUTTON:back_button,
-                           EFFECTS_BUTTON:effects_button,
-                           MUSIC_BUTTON:music_button,
-                           LEAVE_GAME_BUTTON:leave_game_button,
-                           YES_BUTTON:yes_button,
-                           NO_BUTTON:no_button}
+#Menu text and buttons are drawn as runic text (utilities/runic_text.py), not images

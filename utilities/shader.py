@@ -793,10 +793,18 @@ vec4 Over(vec4 dst, vec3 src_rgb, float src_a){ //straight-alpha 'src over dst'
     return vec4(rgb, out_a);
 }
 
-//Runic menu text (effect 3), styled like the pre-made menu text images. The texture comes from utilities/runic_glyphs.py:
-//A = glyph, R = blurred glyph (height map: rounded, tube-like strokes), G = soft drop shadow. Lit from the top-left.
-//highlight (0..1, linear in time) = hover glow: eased (slow start), spreading from the middle of the text outward,
-//from the idle palette to flat bright cyan. palette: 0 = button (slate), 1 = title (teal-steel). uv.y = 1 is the top.
+//Runic menu text (effect 3) in the blood palette. The texture comes from utilities/runic_glyphs.py: A = glyph,
+//R = blurred glyph (height map: rounded, tube-like strokes), G = soft drop shadow, B = halo (wide glyph blur).
+//Lit from the top-left. highlight (0..1, linear in time) = hover glow: eased (slow start), spreading from the middle of
+//the text outward, from the idle colour to bright crimson, with a red halo bleeding around the glyphs.
+//palette: 0 = button (dark ruby), 1 = title/label (old blood), 2 = game title (old blood, glows evenly over the whole
+//word and always keeps a faint halo; the menu pulses its highlight). uv.y = 1 is the top.
+const vec3 RUNIC_BUTTON_IDLE = vec3(110.0, 18.0, 26.0) / 255.0;
+const vec3 RUNIC_TITLE_IDLE = vec3(88.0, 16.0, 16.0) / 255.0;
+const vec3 RUNIC_LIT = vec3(204.0, 26.0, 26.0) / 255.0;
+const vec3 RUNIC_HALO = vec3(142.0, 15.0, 15.0) / 255.0;
+const float RUNIC_HALO_STRENGTH = 0.8;
+const float RUNIC_TITLE_BASE_HALO = 0.15;
 vec4 RunicText(float highlight, float palette){
     vec2 px = 1.0 / vec2(textureSize(s_texture, 0).xy);
     vec4 maps = texture(s_texture, vec3(v_texture, z_texture0));
@@ -808,18 +816,229 @@ vec4 RunicText(float highlight, float palette){
     float vertical = mix(0.90, 1.06, smoothstep(0.2, 0.85, v_texture.y));
     float edge = mix(0.96, 1.0, smoothstep(0.1, 0.45, maps.r));
 
-    float from_middle = abs(v_texture.x - 0.5) * 2.0;
+    bool game_title = palette > 1.5;
+    float from_middle = game_title ? 0.0 : abs(v_texture.x - 0.5) * 2.0;  //the title pulses evenly
     float glow = pow(clamp(highlight * 1.25 - from_middle * 0.25, 0.0, 1.0), 3.0);
-    vec3 idle = palette > 0.5 ? vec3(96.0, 126.0, 140.0) / 255.0 : vec3(80.0, 89.0, 105.0) / 255.0;
-    vec3 base = mix(idle, vec3(134.0, 208.0, 214.0) / 255.0, glow);
+    vec3 idle = palette > 0.5 ? RUNIC_TITLE_IDLE : RUNIC_BUTTON_IDLE;
+    vec3 base = mix(idle, RUNIC_LIT, glow);
     float shading = 1.0 + (lit - 1.0) * mix(1.0, 0.5, glow);  //the lit glow is flatter
     edge = edge + (1.0 - edge) * glow * 0.5;
     vec3 fill = clamp(base * shading * vertical * edge, 0.0, 1.0);
 
+    float halo_glow = game_title ? max(glow, RUNIC_TITLE_BASE_HALO) : glow;
     vec4 col = vec4(0.0, 0.0, 0.0, maps.g);
+    col = Over(col, RUNIC_HALO, maps.b * halo_glow * RUNIC_HALO_STRENGTH);
     col = Over(col, fill, maps.a);
     col.a *= v_color.a;
     return col;
+}
+
+//Menu background (effect 4): the painting (layer 0) with its blood lit as if the fire's light changes. Layer 1 is the
+//blood mask (images/menu/main_blood.png): R = how wet the blood is, G = how much the fire on the right lights it.
+//time: seconds (effect_params.y). Subtle on purpose: the blood should look wet and lit, never filtered.
+const vec2 MENU_BG_SIZE = vec2(1480.0, 854.0);              //the painting in px (the quad is the same size)
+const vec3 MENU_FIRE_EMBER = vec3(255.0, 92.0, 13.0) / 255.0; //art style: Ember
+const vec3 MENU_FIRE_HOT = vec3(255.0, 219.0, 115.0) / 255.0; //art style: White heat
+const vec3 MENU_GLINT_RED = vec3(204.0, 26.0, 26.0) / 255.0;  //art style: Hit red
+const float MENU_FIRE_WARMTH = 0.08;    //steady extra light on fully fire-lit blood...
+const float MENU_FIRE_FLICKER = 0.13;   //...and its flicker, +- on fully fire-lit blood
+const float MENU_FIRE_GLOW = 0.06;      //warm colour added by the firelight (lets dark blood pick up a glow)
+const float MENU_SHEEN_STRENGTH = 0.14; //the drifting wet glint's peak, added on fully wet blood
+const float MENU_SHEEN_SCALE = 60.0;    //glint noise cell size in px (stretched 1.6x horizontally)
+const vec2 MENU_SHEEN_DRIFT = vec2(0.12, -0.04); //glint drift in noise cells per second
+const float MENU_SWING_DEPTH = 0.05;    //very slow brightness swing of the blood, +-...
+const float MENU_SWING_PERIOD = 11.0;   //...over this many seconds
+
+float bgHash(vec2 p){
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float bgNoise(vec2 p){
+    vec2 cell = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(bgHash(cell), bgHash(cell + vec2(1.0, 0.0)), u.x),
+               mix(bgHash(cell + vec2(0.0, 1.0)), bgHash(cell + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+//-1..1: a few incommensurate sines plus noise that varies slowly across the picture, so it moves like firelight and
+//not like a dimmer switch
+float MenuFireFlicker(float time, vec2 px){
+    float waves = 0.5 * sin(time * 7.3) + 0.3 * sin(time * 11.9 + 1.7) + 0.2 * sin(time * 3.1 + 0.4);
+    float gusts = bgNoise(vec2(time * 4.0, px.x / 180.0 + px.y / 400.0)) * 2.0 - 1.0;
+    return clamp(0.55 * waves + 0.6 * gusts, -1.0, 1.0);
+}
+
+//The sword drip, drawn by formula in image px (y down). Each drip: a trickle slides down the blade's lower edge into the
+//painted strand and down to its end (leaving a fading wet trail), a bead swells there, stretches, breaks off, falls onto
+//the pile and splashes. One drip per DRIP_SLOT seconds, started DRIP_JITTER * hash later, so drips come 3-5 s apart;
+//size, timings and landing are hashed per drip. Points measured on the painting (images/menu/main.png).
+const vec2 DRIP_TRICKLE_START = vec2(926.0, 417.0);  //on the blade's lower edge
+const vec2 DRIP_STRAND_TOP = vec2(876.0, 455.0);     //where the painted strand leaves the blade
+const vec2 DRIP_STRAND_END = vec2(875.0, 482.0);     //the strand's end: the bead swells here
+const float DRIP_LAND_Y = 512.0;                     //the top of the pile under the strand
+const vec4 DRIP_BOX = vec4(855.0, 410.0, 945.0, 528.0); //(x0, y0, x1, y1): nothing of the drip is drawn outside
+const float DRIP_SLOT = 4.0;
+const float DRIP_JITTER = 1.0;
+const float DRIP_TRICKLE_TIME = 0.8;     //+ up to 0.4 s
+const float DRIP_SWELL_TIME = 0.6;       //+ up to 0.4 s
+const float DRIP_BREAK_TIME = 0.15;
+const float DRIP_SPLASH_TIME = 0.3;
+const float DRIP_RADIUS = 1.8;           //the bead at break-off, + up to 0.8 px
+const float DRIP_HEAD_RADIUS = 1.4;      //the trickle's head
+const float DRIP_TRAIL_HALF_WIDTH = 0.9;
+const float DRIP_TRAIL_FADE = 1.2;       //seconds for the wet trail to dry into the painting
+const float DRIP_TRAIL_ALPHA = 0.5;
+const float DRIP_GRAVITY = 1150.0;       //px/s^2: the ~28 px fall takes about 0.2 s
+const vec3 DRIP_BLOOD = vec3(142.0, 15.0, 15.0) / 255.0;  //art style: Fresh blood
+const vec3 DRIP_RIM = vec3(61.0, 8.0, 6.0) / 255.0;       //art style: Old blood
+const vec3 DRIP_BEAD = vec3(74.0, 20.0, 15.0) / 255.0;    //the bead and drop: the painted strand is about (55, 28, 22)
+
+//Straight-alpha 'over' for the drip layer (the gui Over() takes a vec4 destination)
+vec4 DripOver(vec4 dst, vec3 rgb, float a){
+    return a > 0.0 ? Over(dst, rgb, clamp(a, 0.0, 1.0)) : dst;
+}
+
+//A blob (ellipse) of blood lit from the fire on the right: dark rim, a highlight up and to the right
+vec4 DripBlob(vec4 acc, vec2 px, vec2 centre, vec2 radius, float flicker){
+    vec2 q = (px - centre) / radius;
+    float nd = length(q);
+    float d = (nd - 1.0) * min(radius.x, radius.y);
+    float a = (1.0 - smoothstep(-0.5, 0.5, d)) * smoothstep(0.3, 0.75, min(radius.x, radius.y));  //thin shapes fade, never shimmer
+    if (a <= 0.0){
+        return acc;
+    }
+    vec3 col = mix(DRIP_BEAD, DRIP_RIM * 0.7, smoothstep(0.4, 1.0, nd));
+    float spec = 1.0 - smoothstep(0.05, 0.4, length(q - vec2(0.35, -0.35)));
+    col = mix(col, mix(MENU_GLINT_RED, MENU_FIRE_HOT, 0.35), spec * (0.45 + 0.2 * flicker));
+    return DripOver(acc, col, a * 0.95);
+}
+
+//Distance from p to the segment a-b, and how far along it (0..1) the nearest point is
+vec2 SegmentDistance(vec2 p, vec2 a, vec2 b){
+    vec2 ab = b - a;
+    float h = clamp(dot(p - a, ab) / dot(ab, ab), 0.0, 1.0);
+    return vec2(length(p - a - ab * h), h);
+}
+
+//One drip, t seconds after it started (t >= 0); n: the drip's number (seeds its hashes)
+vec4 DripAt(vec2 px, float t, float n, float flicker){
+    vec4 acc = vec4(0.0);
+    float trickleTime = DRIP_TRICKLE_TIME + 0.4 * bgHash(vec2(n, 1.0));
+    float swellTime = DRIP_SWELL_TIME + 0.4 * bgHash(vec2(n, 2.0));
+    float radius = DRIP_RADIUS + 0.8 * bgHash(vec2(n, 3.0));
+    float landY = DRIP_LAND_Y + (bgHash(vec2(n, 4.0)) - 0.5) * 8.0;
+
+    //Trickle: the head runs the path (blade edge, then the strand), easing in; the trail behind it dries
+    float len1 = length(DRIP_STRAND_TOP - DRIP_TRICKLE_START);
+    float len2 = length(DRIP_STRAND_END - DRIP_STRAND_TOP);
+    float pathLen = len1 + len2;
+    float headS = pathLen * pow(min(t / trickleTime, 1.0), 1.3);
+    vec2 seg1 = SegmentDistance(px, DRIP_TRICKLE_START, DRIP_STRAND_TOP);
+    vec2 seg2 = SegmentDistance(px, DRIP_STRAND_TOP, DRIP_STRAND_END);
+    vec2 near = seg1.x < seg2.x ? vec2(seg1.x, seg1.y * len1) : vec2(seg2.x, len1 + seg2.y * len2);
+    if (near.y <= headS){
+        float passedAt = trickleTime * pow(near.y / pathLen, 1.0 / 1.3);
+        float dry = 1.0 - smoothstep(0.0, DRIP_TRAIL_FADE, t - passedAt);
+        float a = (1.0 - smoothstep(DRIP_TRAIL_HALF_WIDTH - 0.5, DRIP_TRAIL_HALF_WIDTH + 0.5, near.x)) * dry * DRIP_TRAIL_ALPHA;
+        acc = DripOver(acc, mix(DRIP_BEAD, DRIP_BLOOD, 0.3), a);
+    }
+    if (t < trickleTime){
+        vec2 head = headS < len1 ? mix(DRIP_TRICKLE_START, DRIP_STRAND_TOP, headS / len1)
+                                 : mix(DRIP_STRAND_TOP, DRIP_STRAND_END, (headS - len1) / len2);
+        return DripBlob(acc, px, head, vec2(DRIP_HEAD_RADIUS), flicker);
+    }
+
+    //Swell, then stretch and break: the bead hangs from the strand's end on a neck that thins to nothing
+    float tb = t - trickleTime;
+    if (tb < swellTime + DRIP_BREAK_TIME){
+        float r = mix(DRIP_HEAD_RADIUS, radius, smoothstep(0.0, 1.0, tb / swellTime));
+        float u = clamp((tb - swellTime) / DRIP_BREAK_TIME, 0.0, 1.0);
+        vec2 centre = DRIP_STRAND_END + vec2(0.0, r * 0.7 + 3.0 * u);
+        vec2 neck = SegmentDistance(px, DRIP_STRAND_END, centre);
+        float neckRadius = r * 0.55 * (1.0 - u);
+        float a = (1.0 - smoothstep(neckRadius - 0.5, neckRadius + 0.5, neck.x)) * smoothstep(0.3, 0.75, neckRadius);
+        acc = DripOver(acc, DRIP_BEAD, a * 0.95);
+        return DripBlob(acc, px, centre, vec2(r * (1.0 - 0.15 * u), r * (1.0 + 0.5 * u)), flicker);
+    }
+
+    //Fall under gravity, stretched by its speed; what is left on the strand shrinks back
+    float tf = tb - swellTime - DRIP_BREAK_TIME;
+    float y0 = DRIP_STRAND_END.y + radius * 0.7 + 3.0;
+    float landTime = sqrt(2.0 * max(landY - radius - y0, 1.0) / DRIP_GRAVITY);
+    if (tf < 0.25){
+        acc = DripBlob(acc, px, DRIP_STRAND_END + vec2(0.0, 1.0), vec2(radius * 0.5 * (1.0 - tf / 0.25)), flicker);
+    }
+    if (tf < landTime){
+        float speed = DRIP_GRAVITY * tf;
+        vec2 centre = vec2(DRIP_STRAND_END.x, y0 + 0.5 * DRIP_GRAVITY * tf * tf);
+        return DripBlob(acc, px, centre, vec2(radius * 0.85, radius * (1.15 + min(speed / 600.0, 0.5))), flicker);
+    }
+
+    //Splash: a flat ring spreading on the pile and a few droplets kicked up, fading out
+    float ts = tf - landTime;
+    if (ts < DRIP_SPLASH_TIME){
+        float k = ts / DRIP_SPLASH_TIME;
+        float fade = pow(1.0 - k, 1.5);
+        vec2 land = vec2(DRIP_STRAND_END.x, landY);
+        vec2 ringRadius = vec2(1.5 + 5.0 * k, 0.8 + 1.4 * k);
+        float ring = abs(length((px - land) / ringRadius) - 1.0) * ringRadius.y;
+        acc = DripOver(acc, DRIP_BEAD, (1.0 - smoothstep(0.4, 1.1, ring)) * fade * 0.9);
+        for (int i = 0; i < 3; i++){
+            float hx = bgHash(vec2(n, 10.0 + float(i)));
+            float hy = bgHash(vec2(n, 20.0 + float(i)));
+            vec2 drop = land + vec2((hx - 0.5) * 80.0 * ts, -(40.0 + 40.0 * hy) * ts + 0.5 * DRIP_GRAVITY * 0.6 * ts * ts);
+            if (drop.y <= landY + 1.0){
+                vec4 droplet = DripBlob(vec4(0.0), px, drop, vec2(0.85), flicker);
+                acc = DripOver(acc, droplet.rgb, droplet.a * fade);
+            }
+        }
+    }
+    return acc;
+}
+
+//The drip layer (straight alpha) at image px: the current drip and, early in its slot, the one before (still splashing)
+vec4 SwordDrip(vec2 px, float time, float flicker){
+    if (px.x < DRIP_BOX.x || px.x > DRIP_BOX.z || px.y < DRIP_BOX.y || px.y > DRIP_BOX.w){
+        return vec4(0.0);
+    }
+    float n = floor(time / DRIP_SLOT);
+    vec4 acc = vec4(0.0);
+    for (int back = 1; back >= 0; back--){
+        float m = n - float(back);
+        float t = time - m * DRIP_SLOT - DRIP_JITTER * bgHash(vec2(m, 0.0));
+        if (t >= 0.0){
+            vec4 drip = DripAt(px, t, m, flicker);
+            acc = DripOver(acc, drip.rgb, drip.a);
+        }
+    }
+    return acc;
+}
+
+vec4 MenuBlood(float time){
+    vec4 texel = SetAlpha(texture(s_texture, vec3(v_texture, z_texture0)));
+    vec3 mask = texture(s_texture, vec3(v_texture, 1.0)).rgb;
+    float wet = mask.r;
+    float fire = mask.g;
+    vec2 px = vec2(v_texture.x, 1.0 - v_texture.y) * MENU_BG_SIZE;  //image px, y down like the painting
+    float flicker = MenuFireFlicker(time, px);
+    vec3 col = texel.rgb;
+
+    if (wet > 0.002){
+        float light = fire * (MENU_FIRE_WARMTH + MENU_FIRE_FLICKER * flicker);
+        col = col * (1.0 + light) + MENU_FIRE_EMBER * MENU_FIRE_GLOW * fire * (1.0 + flicker) * 0.5;
+
+        vec2 sheenUv = px / vec2(MENU_SHEEN_SCALE * 1.6, MENU_SHEEN_SCALE) + MENU_SHEEN_DRIFT * time;
+        float glint = smoothstep(0.68, 0.95, bgNoise(sheenUv)) * wet * MENU_SHEEN_STRENGTH;
+        glint *= 0.7 + 0.3 * flicker * fire;
+        col += mix(MENU_GLINT_RED, MENU_FIRE_HOT, 0.25 + 0.5 * fire) * glint;
+
+        col *= 1.0 + wet * MENU_SWING_DEPTH * sin(time * 6.2832 / MENU_SWING_PERIOD);
+    }
+
+    vec4 drip = SwordDrip(px, time, flicker);
+    col = mix(col, drip.rgb, drip.a);
+    return vec4(clamp(col, 0.0, 1.0), texel.a);
 }
 
 void main()
@@ -830,6 +1049,10 @@ void main()
 
     if (effectNo == 3){
         texel = RunicText(effect_params[1], effect_params[2]);
+    }
+
+    if (effectNo == 4){  //menu background
+        texel = MenuBlood(effect_params[1]);
     }
     
     if (effectNo == 1){

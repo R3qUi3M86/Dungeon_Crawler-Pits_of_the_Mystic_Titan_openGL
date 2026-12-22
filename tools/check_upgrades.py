@@ -1,6 +1,7 @@
 #Headless check of the floor upgrade cards (utilities/upgrades.py) against the run-stat rules (utilities/run_stats.py),
 #without opening the game window: every stack of every card changes its stat, caps and hard minimums hold, offers follow
-#the rules over many seeds. Prints the before -> after text of every card stack and how often each card is offered.
+#the rules over many seeds, every card name and value row fits its column on the upgrade screen. Prints the before -> after
+#text of every card stack and how often each card is offered.
 #Run from the repo root: ./venv/Scripts/python.exe tools/check_upgrades.py [seeds per scenario, default 10000]
 #Exits 1 on the first broken rule.
 import os
@@ -60,6 +61,36 @@ def check_minimums(stats, where):
         if value < minimum - EPSILON:
             fail(f"{where}: {name} = {value} below its minimum {minimum}")
 
+#The upgrade screen (utilities/menu.py): card columns UPGRADE_COLUMN_GAP apart (UPGRADE_COLUMNS_X: the altar's bowls,
+#images/menu/menu_images.py UPGRADE_BG_BOWL_DX = round(293 * UPGRADE_BG_ZOOM); keep in sync),
+#names at size 44, value lines split in two rows at size 28 (upgrades.split_line). A name or row wider than the gap
+#minus the margin could touch the neighbouring card's.
+UPGRADE_COLUMN_GAP = 381
+UPGRADE_COLUMN_MARGIN = 12
+UPGRADE_NAME_SIZE = 44
+UPGRADE_ROW_SIZE = 28
+MAX_RUN_STACK = 8        #one card per floor exit (run_state.GENERATED_FLOORS = 5), with room to grow: deeper stacks only
+                        #happen in the limit checks below
+card_texts = []         #(title, lines) of every card stack up to MAX_RUN_STACK that check_cards describes
+
+def check_card_widths():
+    """Every card name and value row fits its column on the upgrade screen."""
+    os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+    import pygame
+    from utilities.runic_glyphs import get_font
+    pygame.font.init()
+    texts = list(card_texts) + [up.describe(new_stats(), up.GOLD_PURSE, {}, floor) for floor in range(1, 7)]
+    limit = UPGRADE_COLUMN_GAP - UPGRADE_COLUMN_MARGIN
+    widest = 0
+    for title, lines in texts:
+        sized = [(title, UPGRADE_NAME_SIZE)] + [(row, UPGRADE_ROW_SIZE) for line in lines for row in up.split_line(line) if row]
+        for text, size in sized:
+            width = get_font(size).size(text)[0]
+            widest = max(widest, width)
+            if width > limit:
+                fail(f"upgrade screen: '{text}' @{size} is {width} px wide, the columns allow {limit}")
+    print(f"Upgrade screen: widest card name or row {widest} px (limit {limit})")
+
 def check_cards():
     """Every stack of every card moves its stats the way its step says; caps keep the capped stats in range."""
     print("Card stacks (before -> after):")
@@ -77,6 +108,8 @@ def check_cards():
                 if (after - before) * mod.step(stack) <= 0:
                     fail(f"{card.id} stack {stack}: {mod.stat} {before} -> {after} (step {mod.step(stack)} rounded or clamped away)")
             title, lines = up.describe(stats, card.id, stacks)
+            if stack <= MAX_RUN_STACK:
+                card_texts.append((title, lines))
             if stack <= 3 or stack == stacks_for(card):
                 print(f"  {title:<18} " + " | ".join(lines))
             stacks[card.id] = up.apply_card(stats, card.id, stacks)
@@ -195,6 +228,7 @@ def main():
     seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 10000
     up.validate(new_stats())
     check_cards()
+    check_card_widths()
     check_test_build()
     check_offers(seeds)
     check_behaviour_offers(seeds)

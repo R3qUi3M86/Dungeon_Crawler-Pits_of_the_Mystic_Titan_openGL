@@ -1,4 +1,4 @@
-# AGENTS.md — Pits of the Mystic Titan (OpenGL port)
+# AGENTS.md — Gorefall (formerly Pits of the Mystic Titan, OpenGL port)
 
 ## What this is
 
@@ -45,6 +45,10 @@ start menu also offers the boss floor, the old handmade levels 1-3 and the test 
     `main.py`).
 - Window: 1280x720, OpenGL context created in `settings.py` at import time (importing almost any module
   opens the window, because `settings` is imported everywhere).
+- Packaging: `./build.ps1` (add `-Console` to keep a console window) builds a one-folder PyInstaller exe in
+  `dist/Gorefall/`, copying only the runtime assets (no `.psd`). Not `--onefile`: it unpacks to a temp folder,
+  so `scores.json` would be lost. When frozen, `main.py` switches the working directory to the exe's folder, so assets,
+  `crash.log` and `scores.json` sit next to the exe. `dist/`, `build/` and `*.spec` are ignored by git.
 - `main.py:enter_floor` loads the run's current floor (`floors.build_floor`, see "Generated floors"). Only the smoke run
   (`PITS_SMOKE=<frames>`) starts on the test map.
 
@@ -96,7 +100,14 @@ utilities/              "Managers" (modules used as singletons via module global
   monster_ai.py, pathfinder.py   Monster behaviour + A* (pathfinding lib); all monsters share two grids per floor, walkers and
                           flyers (checked by tools/check_pathfinder.py)
   cutscene_manager.py     Boss entry cutscene
-  menu.py                 Main/pause/settings/score menus (pygame surfaces wrapped as GL textures)
+  menu.py                 Main/pause/settings/score menus; all text is runic text (runic_text.py, runic_glyphs.py,
+                          gui shader effect 3: blood palette, crimson hover glow), checked headlessly by tools/check_menu_text.py.
+                          The background is a two-layer texture (images/menu/main.png + its blood mask main_blood.png, R wet /
+                          G firelight) drawn with gui shader effect 4: firelit blood and the sword drip (MenuBlood, SwordDrip).
+                          The mask was built by tools/make_menu_blood_mask.py, then cleaned up by hand (the tool refuses to
+                          overwrite it without --force). The upgrade screen draws the altar (images/menu/between_levels.png, zoomed 1.3x (menu_images UPGRADE_BG_*),
+                          still) instead; its three cards sit above the altar's bowls (UPGRADE_COLUMNS_X), each value line in two
+                          rows, and tools/check_upgrades.py checks that names and rows fit between the columns
   opengl_menu_wraper.py   Wraps a pygame surface into a GL quad/texture (menu, cursor, fade)
   fade_overlay.py         Fade in/out between levels
   gui_manager.py, gui_renderer.py   In-game HUD (health, boss bar, weapon/ammo, consumables, dmg overlay)
@@ -151,7 +162,8 @@ changes what a printed seed gives.
     (translation, rotation, scale) vectors, texture-array layer + alpha-map layer, object type, an alpha
     threshold (wall hiding / dissolve) and effect params (e.g. a directional blur). A `switcher` uniform
     selects the fragment path (0 = lit world sprite, 1-4 = unlit variants used by the menu, cursor and fade).
-  - `gui_shader` (`vertex_src2` / `fragment_src2`): HUD, with texture overlay and an HP-bar mask effect.
+  - `gui_shader` (`vertex_src2` / `fragment_src2`): HUD and menus. `effect_params.x` picks the effect: 1 texture overlay,
+    2 HP-bar mask, 3 runic text, 4 menu background (time in `.y`; the gui shader has no time uniform).
 - Orthographic projection with the screen size, look-at camera following the hero (`shader.update_camera`).
 - `instance_renderer.py` keeps one VAO + instance VBO per object type (`TYPE_TILE=0, CHARACTER=1, ITEM=2,
   EFFECT=3, PROJECTILE=4` in `constants.py`). The tiles are one static buffer per floor, uploaded once

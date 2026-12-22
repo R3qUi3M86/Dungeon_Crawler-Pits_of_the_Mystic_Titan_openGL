@@ -1,5 +1,5 @@
 ---
-project: Pits of the Mystic Titan (OpenGL port)
+project: Gorefall (formerly Pits of the Mystic Titan; OpenGL port)
 version: 1
 status: draft                    # draft | active | locked
 created: 2026-12-03
@@ -12,7 +12,7 @@ milestone_seq: 1
 milestone_status: open
 ---
 
-# Roadmap: Pits of the Mystic Titan
+# Roadmap: Gorefall
 
 > Derived from the user's milestone description (design discussion, 2026-12-03) + auto-researched codebase baseline.
 > Edit-in-place; archive when superseded.
@@ -37,7 +37,7 @@ milestone_status: open
 
 ## Vision recap
 
-Pits of the Mystic Titan is a top-down action dungeon crawler whose combat recently got much deeper (sword dash, crossbow charged shot, necrolight black hole), but it has only four hand-placed levels that become repetitive once learned. The roguelite direction was chosen because it puts the most pressure on the core gameplay: every run must stay fun with different layouts, enemies and builds. A hand-authored "adventure mode" may come later and would reuse the systems built here.
+Gorefall (formerly Pits of the Mystic Titan) is a top-down action dungeon crawler whose combat recently got much deeper (sword dash, crossbow charged shot, necrolight black hole), but it has only four hand-placed levels that become repetitive once learned. The roguelite direction was chosen because it puts the most pressure on the core gameplay: every run must stay fun with different layouts, enemies and builds. A hand-authored "adventure mode" may come later and would reuse the systems built here.
 
 ## North star
 

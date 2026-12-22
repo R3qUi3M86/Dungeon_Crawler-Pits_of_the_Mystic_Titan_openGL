@@ -1,16 +1,19 @@
 #CPU half of the runic menu text: renders a ComicRunes string into an RGBA surface the gui shader's runic effect (3)
-#lights and colours. Channels: A = glyph (1 px bolder than the font, like the pre-made menu images), R = blurred glyph
-#used as a height map (rounded, tube-like strokes), G = soft drop shadow (blurred glyph shifted down-right).
+#lights and colours. Channels: A = glyph (1 px bolder than the font), R = blurred glyph used as a height map (rounded,
+#tube-like strokes), G = soft drop shadow (blurred glyph shifted down-right), B = halo (a wide blur of the glyph, ~1 at
+#the strokes, fading outward; the shader draws the crimson hover glow from it).
 #Pure: pygame + numpy only, no GL and no window, so it can be rendered and compared offscreen.
 import numpy as np
 import pygame
 
 FONT_PATH = "fonts/ComicRunes.ttf"
-PADDING = 10            #>= shadow offset (4) + shadow blur reach (~4) + 2: textures repeat, edge texels must stay empty
+PADDING = 14            #>= halo blur reach (3 * HALO_SIGMA ~11) + 2: textures repeat, edge texels must stay empty
 HEIGHT_SIGMA = 1.6      #blur of the height map: how round the strokes look
 SHADOW_SIGMA = 1.3      #softness of the drop shadow
 SHADOW_OFFSET = 3, 4    #px right, down (measured on new_game_01.png)
 SHADOW_STRENGTH = 0.8
+HALO_SIGMA = 3.5        #reach of the hover halo around the strokes
+HALO_GAIN = 2.2         #a thin stroke blurred this wide drops to ~0.3-0.5; scaled so the halo is ~1 right at the strokes
 fonts = {}
 
 def get_font(size):
@@ -51,12 +54,13 @@ def render_glyph_maps(text, size):
     dx, dy = SHADOW_OFFSET
     shifted[dx:, dy:] = mask[:w - dx, :h - dy]
     shadow = np.clip(gaussian_blur(shifted, SHADOW_SIGMA) * SHADOW_STRENGTH, 0, 1)
+    halo = np.clip(gaussian_blur(mask, HALO_SIGMA) * HALO_GAIN, 0, 1)
 
     surface = pygame.Surface((w, h), pygame.SRCALPHA)
     rgb = pygame.surfarray.pixels3d(surface)
     rgb[:, :, 0] = np.clip(height * 255, 0, 255).astype(np.uint8)
     rgb[:, :, 1] = np.clip(shadow * 255, 0, 255).astype(np.uint8)
-    rgb[:, :, 2] = 0
+    rgb[:, :, 2] = np.clip(halo * 255, 0, 255).astype(np.uint8)
     del rgb
     alpha = pygame.surfarray.pixels_alpha(surface)
     alpha[:, :] = np.clip(mask * 255, 0, 255).astype(np.uint8)
